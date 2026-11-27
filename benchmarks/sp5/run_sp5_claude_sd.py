@@ -87,6 +87,7 @@ if __name__ == "__main__":
           f"<m>={tuple(round(float(x),3) for x in mm.mean_magnetization(m))}", flush=True)
 
     zl = mm.ZhangLiSTTGPU(g, J, POL, XI)   # keep a Python ref alive: add() stores a raw ptr
+    zl.thiaville_u = True                  # mumax3 u convention (matched comparison)
     torques = mm.SpinTorqueSumGPU()
     torques.add(zl)
     dt = 5e-14

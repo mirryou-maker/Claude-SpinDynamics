@@ -12,6 +12,7 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cmath>
 
+#include "gpu_test_tol.hpp"
 #include "micromag/demag_gpu.hpp"
 #include "micromag/depondt_integrator_gpu.hpp"
 #include "micromag/effective_field_gpu_iface.hpp"
@@ -67,7 +68,7 @@ TEST_CASE("DepondtMertensGPU T=0: |m| exact + damps to easy axis",
 
     const double dev = max_norm_dev(m_out);
     INFO("max ||m|-1| = " << dev);
-    REQUIRE(dev < 1e-10);                 // invariant #1 (no renormalize)
+    REQUIRE(dev < micromag::gtol(1e-10, 5e-5));                 // invariant #1 (no renormalize)
 
     double mz = 0; for (Index i = 0; i < m_out.size(); ++i) mz += m_out[i].z;
     mz /= m_out.size();
@@ -105,7 +106,7 @@ TEST_CASE("DepondtMertensGPU T>0: |m| exact + noise active (free spin)",
 
     VectorField3D m_out(g);
     integ.download(m_out);
-    REQUIRE(max_norm_dev(m_out) < 1e-10);          // |m| exact under noise
+    REQUIRE(max_norm_dev(m_out) < micromag::gtol(1e-10, 5e-5));          // |m| exact under noise
 
     double moved = 0;                               // spin left +z (noise active)
     for (Index i = 0; i < m_out.size(); ++i)
@@ -138,7 +139,7 @@ TEST_CASE("DepondtMertensGPU: adaptive keeps |m| exact and adapts dt",
     for (int k = 0; k < 3000; ++k) integ.step(mat, demag, fields, /*T_K=*/0.0);
 
     VectorField3D m_out(g); integ.download(m_out);
-    REQUIRE(max_norm_dev(m_out) < 1e-10);          // |m| exact under adaptive
+    REQUIRE(max_norm_dev(m_out) < micromag::gtol(1e-10, 5e-5));          // |m| exact under adaptive
     INFO("dt0 = " << dt0 << "  dt_final = " << integ.dt());
     REQUIRE(integ.dt() != dt0);                     // controller moved dt
     double mz = 0; for (Index i=0;i<m_out.size();++i) mz += m_out[i].z;
@@ -181,7 +182,7 @@ TEST_CASE("DepondtMertensGPU FDT: Langevin <mz> in a field", "[depondt][gpu]") {
     }
     const double mz_mean = acc / nsamp;
     INFO("<mz> = " << mz_mean << "  Langevin L(3) = " << L);
-    REQUIRE(max_norm_dev(m) < 1e-10);
+    REQUIRE(max_norm_dev(m) < micromag::gtol(1e-10, 5e-5));
     REQUIRE_THAT(mz_mean, WithinAbs(L, 0.06));
 }
 

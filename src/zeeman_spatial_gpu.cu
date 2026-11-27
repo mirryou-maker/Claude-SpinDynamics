@@ -1,7 +1,7 @@
-﻿// zeeman_spatial_gpu.cu ??ZeemanFieldSpatialGPU: per-cell Zeeman on GPU.
+﻿// zeeman_spatial_gpu.cu — ZeemanFieldSpatialGPU: per-cell Zeeman on GPU.
 //
 // Kernel: H_out[c*N+idx] += H_field[c*N+idx]  (direct device-buffer add)
-// Memory layout: [3횞N] component-major (same as all other GPU fields).
+// Memory layout: [3×N] component-major (same as all other GPU fields).
 
 #ifdef MICROMAG_CUDA
 
@@ -27,7 +27,7 @@
 namespace micromag {
 
 // ---------------------------------------------------------------------------
-// CUDA kernel ??per-cell add (d_H_field not function of m)
+// CUDA kernel — per-cell add (d_H_field not function of m)
 // ---------------------------------------------------------------------------
 __global__ static void zeeman_spatial_kernel(
     GReal* __restrict__       H_out,
@@ -63,7 +63,7 @@ ZeemanFieldSpatialGPU::~ZeemanFieldSpatialGPU() {
 }
 
 // ---------------------------------------------------------------------------
-// set_field ??host->device upload (interleaved VectorField3D -> component-major)
+// set_field — host->device upload (interleaved VectorField3D -> component-major)
 // ---------------------------------------------------------------------------
 void ZeemanFieldSpatialGPU::set_field(const VectorField3D& H_field) {
     // Cache a CPU copy for the fallback accumulate() path.

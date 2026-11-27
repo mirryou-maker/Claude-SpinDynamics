@@ -139,6 +139,89 @@ TEST_CASE("RK4IntegratorGPU 10 steps vs CPU", "[integ][gpu]") {
 }
 
 // ---------------------------------------------------------------------------
+// Compensated state update (float32 slow-dynamics fix, 2026-11).
+// (a) On SP#4 for 10 steps the compensated path matches the CPU reference
+//     exactly as the plain path does.
+// (b) A single spin at 45 deg precessing by ~1e-9 rad per step: in float32 the
+//     per-step change of the O(1) components is below their round-off, so the
+//     plain update stalls; the compensated update must track the float64 CPU
+//     reference (5 % of the accumulated change). In the f64 build both pass.
+// ---------------------------------------------------------------------------
+TEST_CASE("RK4IntegratorGPU: compensated update matches CPU", "[integ][gpu]") {
+    StructuredGrid g(200, 50, 1, 2.5e-9, 2.5e-9, 3.0e-9);
+    Material mat = Material::permalloy();
+    const Real dt = 5e-14;
+    Vec3 Hext{-24.6e3, 4.3e3, 0.0};
+    VectorField3D m0(g);
+    m0.set_uniform({1.0, 0.1, 0.0});
+    m0.normalize();
+    EffectiveFieldSum heff_cpu;
+    heff_cpu.add(std::make_shared<ExchangeField>());
+    heff_cpu.add(std::make_shared<DemagField>(g));
+    heff_cpu.add(std::make_shared<ZeemanField>(Hext));
+    VectorField3D m_cpu(g);
+    for (Index i = 0; i < g.size(); ++i) m_cpu[i] = m0[i];
+    RK4Integrator cpu(dt);
+    for (int k = 0; k < 10; ++k) cpu.step(m_cpu, mat, heff_cpu);
+
+    DemagFieldGPU demag_gpu(g); ExchangeFieldGPU exch_gpu(g); ZeemanFieldGPU zeeman_gpu(g, Hext);
+    RK4IntegratorGPU gpu(g, dt);
+    gpu.set_compensated(true);
+    REQUIRE(gpu.compensated());
+    gpu.upload(m0);
+    for (int k = 0; k < 10; ++k) gpu.step(mat, demag_gpu, exch_gpu, zeeman_gpu);
+    VectorField3D m_gpu(g);
+    gpu.download(m_gpu);
+    REQUIRE(max_abs_diff(m_cpu, m_gpu) < micromag::gtol(1e-10));
+}
+
+TEST_CASE("RK4IntegratorGPU: compensated update resolves sub-round-off increments",
+          "[integ][gpu]") {
+    StructuredGrid g(1, 1, 1, 5e-9, 5e-9, 5e-9);
+    Material mat = Material::permalloy();
+    mat.alpha = 0.0;
+    const Real dt = 1e-13;
+    const int nsteps = 10000;
+    // omega = gamma0*mu0*H ~ 1e4 rad/s  ->  ~1e-9 rad per step
+    const Vec3 Hext{0.0, 0.0, 1e4 / (constants::gamma_0 * constants::mu_0)};
+    VectorField3D m0(g);
+    m0.set_uniform({std::sqrt(0.5), std::sqrt(0.5), 0.0});
+
+    EffectiveFieldSum heff_cpu;
+    heff_cpu.add(std::make_shared<DemagField>(g));
+    heff_cpu.add(std::make_shared<ZeemanField>(Hext));
+    VectorField3D m_cpu(g);
+    m_cpu[0] = m0[0];
+    RK4Integrator cpu(dt);
+    for (int k = 0; k < nsteps; ++k) cpu.step(m_cpu, mat, heff_cpu);
+    const double change = std::abs(m_cpu[0].x - m0[0].x);
+    REQUIRE(change > 1e-6);
+
+    DemagFieldGPU demag_gpu(g); ExchangeFieldGPU exch_gpu(g); ZeemanFieldGPU zeeman_gpu(g, Hext);
+    RK4IntegratorGPU gpu(g, dt);
+    gpu.set_compensated(true);
+    gpu.upload(m0);
+    for (int k = 0; k < nsteps; ++k) gpu.step(mat, demag_gpu, exch_gpu, zeeman_gpu);
+    VectorField3D m_gpu(g);
+    gpu.download(m_gpu);
+    INFO("CPU change " << change << "  GPU(comp) change " << std::abs(m_gpu[0].x - m0[0].x));
+    REQUIRE(std::abs(m_gpu[0].x - m_cpu[0].x) < 0.05 * change);
+    REQUIRE(std::abs(m_gpu[0].y - m_cpu[0].y) < 0.05 * change);
+
+#ifdef MICROMAG_FLOAT32
+    // Negative control: without compensation the float32 update stalls, so the
+    // test above can only pass because of the compensated path.
+    RK4IntegratorGPU plain(g, dt);
+    plain.upload(m0);
+    for (int k = 0; k < nsteps; ++k) plain.step(mat, demag_gpu, exch_gpu, zeeman_gpu);
+    VectorField3D m_plain(g);
+    plain.download(m_plain);
+    INFO("GPU(plain f32) change " << std::abs(m_plain[0].x - m0[0].x));
+    REQUIRE(std::abs(m_plain[0].x - m_cpu[0].x) > 0.5 * change);
+#endif
+}
+
+// ---------------------------------------------------------------------------
 // T4: fused local-field kernel == per-cell fallback path
 //
 // run_stage() takes a fast path that fuses Exchange+Zeeman+Anisotropy into one

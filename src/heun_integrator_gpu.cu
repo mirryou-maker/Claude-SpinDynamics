@@ -1,26 +1,26 @@
-﻿// heun_integrator_gpu.cu ??G8: GPU Heun integrator (SLLG finite-T)
+﻿// heun_integrator_gpu.cu — G8: GPU Heun integrator (SLLG finite-T)
 //
 // Stratonovich Heun scheme:
-//   1. Generate 管^n once per step: N(0, ?) via cuRAND
-//      ? = sqrt(2慣 k_B T / (關? Ms 款? V ?t))  [A/m]
+//   1. Generate η^n once per step: N(0, σ) via cuRAND
+//      σ = sqrt(2α k_B T / (μ₀ Ms γ₀ V Δt))  [A/m]
 //
 //   Predictor:
-//     H = H_eff(m^n) + 管^n
+//     H = H_eff(m^n) + η^n
 //     k1 = f(m^n, H)
-//     m_pred = normalize(m^n + dt쨌k1)
+//     m_pred = normalize(m^n + dt·k1)
 //
-//   Corrector (SAME 管^n ??Stratonovich):
-//     H = H_eff(m_pred) + 管^n
+//   Corrector (SAME η^n — Stratonovich):
+//     H = H_eff(m_pred) + η^n
 //     k2 = f(m_pred, H)
-//     m^{n+1} = normalize(m^n + dt/2쨌(k1 + k2))
+//     m^{n+1} = normalize(m^n + dt/2*(k1 + k2))
 //
 // T_K=0: ?=0, cuRAND skipped, gives deterministic Heun ODE integrator.
 //
 // GPUMagState buffer reuse:
-//   d_m_     ??m^n
-//   d_m0_    ??m_pred
-//   d_ki_    ??k1
-//   d_k_acc_ ??k2
+//   d_m_     → m^n
+//   d_m0_    → m_pred
+//   d_ki_    → k1
+//   d_k_acc_ → k2
 
 #ifdef MICROMAG_CUDA
 
@@ -130,7 +130,7 @@ HeunIntegratorGPU::~HeunIntegratorGPU() {
 }
 
 // ---------------------------------------------------------------------------
-// run_half ??accumulate fields into d_H, compute torque into d_ki
+// run_half — accumulate fields into d_H, compute torque into d_ki
 // ---------------------------------------------------------------------------
 void HeunIntegratorGPU::run_half(
     const Material& mat,
@@ -253,13 +253,13 @@ void HeunIntegratorGPU::step(
 
     // T>0: thermal noise — cannot use Graph (cuRAND must run each step)
     if (thermal) {
-        // ? = sqrt(2慣 k_B T / (關? Ms 款? V dt))
+        // σ = sqrt(2α k_B T / (μ₀ Ms γ₀ V dt))
         const Real V   = dx_ * dy_ * dz_;
         const Real num = 2.0 * mat.alpha * constants::k_B * T_K;
         const Real den = constants::mu_0 * constants::mu_0 * mat.Ms * constants::gamma_0 * V * h;
         const double sig = std::sqrt(num / den);
 
-        // cuRAND: fills d_noise_[N_pad_] with N(0, sig) ??type matches GReal.
+        // cuRAND: fills d_noise_[N_pad_] with N(0, sig) -- type matches GReal.
 #ifdef MICROMAG_FLOAT32
         CURAND_CHECK(curandGenerateNormal(
             static_cast<curandGenerator_t>(curand_gen_),
@@ -289,7 +289,7 @@ void HeunIntegratorGPU::step(
 }
 
 // ---------------------------------------------------------------------------
-// run_half ??FieldSumGPU overload
+// run_half — FieldSumGPU overload
 // ---------------------------------------------------------------------------
 void HeunIntegratorGPU::run_half(
     const Material& mat,

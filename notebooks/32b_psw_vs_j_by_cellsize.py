@@ -23,7 +23,7 @@ Ms, A, Ku, alpha, P = 1.0e6, 1.5e-11, 1.0e6, 0.02, 0.5
 L, tz = 80e-9, 1.5e-9
 l_ex = np.sqrt(2*A/(mu0*Ms**2))
 MESHES = [8, 16, 32, 64]
-JC0 = {8: 0.75e12, 16: 0.60e12, 32: 0.60e12, 64: 0.60e12}   # from nb32 (T=0)
+JC0 = {8: 0.347e12, 16: 0.246e12, 32: 0.244e12, 64: 0.244e12}   # from nb32 (T=0, resolved to <1 %), re-measured 2026-11-27 after the torque fixes
 N_TRIALS = {8: 96, 16: 96, 32: 64, 64: 24}
 t_max = 2.0e-9
 JFAC = np.round(np.arange(0.50, 1.301, 0.05), 4)            # dense, no early stop

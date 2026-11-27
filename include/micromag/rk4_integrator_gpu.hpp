@@ -56,7 +56,8 @@ public:
     RK4IntegratorGPU& operator=(const RK4IntegratorGPU&) = delete;
 
     // Upload initial m; download current m for monitoring.
-    void upload(const VectorField3D& m)        { state_.upload(m);   }
+    // upload() also clears the compensation residual (if enabled).
+    void upload(const VectorField3D& m);
     void download(VectorField3D& m) const      { state_.download(m); }
 
     // One complete RK4 step — entirely on GPU, no PCIe.
@@ -89,7 +90,17 @@ public:
     // Call after modifying the field set (e.g. adding a field to FieldSumGPU).
     void invalidate_graph();
 
+    // Compensated state update (opt-in, default off). Keeps the per-cell
+    // rounding residual of the stored m in an extra [3N] buffer and folds it
+    // back in at the next step, so that in the float32 build increments below
+    // the round-off of m are not lost (slow dynamics with small dt). No effect
+    // on the result in float64 beyond round-off; costs one 3N buffer.
+    void set_compensated(bool on);
+    bool compensated() const { return d_res_ != nullptr; }
+
 private:
+    void* d_res_ = nullptr;   // GReal[3N] residual (compensated mode)
+    void  finalize_(double h, void* stream);
     GPUMagState state_;
     Real        dt_;
 

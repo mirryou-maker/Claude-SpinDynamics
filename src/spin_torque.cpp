@@ -15,9 +15,9 @@ SlonczewskiSTT::SlonczewskiSTT(Real J, Real P, Real d, Vec3 p, Real beta,
 }
 
 Real SlonczewskiSTT::a_J(Real Ms, Real mdotp) const {
-    // base = γ₀ħJ/(2·e·Ms·d); ε(m·p) = P·Λ²/((Λ²+1)+(Λ²−1)(m·p))  (mumax3 form)
+    // base = γ₀ħJ/(e·Ms·d); ε(m·p) = P·Λ²/((Λ²+1)+(Λ²−1)(m·p))  (mumax3 form)
     const Real base = constants::gamma_0 * constants::hbar * J_
-                      / (Real{2} * constants::e_charge * Ms * d_);
+                      / (constants::e_charge * Ms * d_);
     const Real lam2 = lambda_ * lambda_;
     const Real eps  = P_ * lam2 / ((lam2 + Real{1}) + (lam2 - Real{1}) * mdotp);
     return base * eps;
@@ -27,8 +27,13 @@ void SlonczewskiSTT::accumulate(const VectorField3D& m,
                                  const Material& mat,
                                  VectorField3D& dm_out) const {
     const Real base = constants::gamma_0 * constants::hbar * J_
-                      / (Real{2} * constants::e_charge * mat.Ms * d_);
+                      / (constants::e_charge * mat.Ms * d_);
     const Real lam2 = lambda_ * lambda_;
+    // Gilbert-form T = aJ[m×(m×p)] − β aJ[m×p]; aJ is angle dependent but the
+    // Gilbert->LL map is linear, so precompute the two multipliers of aJ.
+    const TorqueCoeffs k = gilbert_form_
+        ? gilbert_to_ll_mxmxv(Real{1}, -beta_, mat.alpha)
+        : TorqueCoeffs{Real{1}, -beta_};
 
     const Index N = m.size();
     #pragma omp parallel for schedule(static) if(N > 4096)
@@ -36,10 +41,9 @@ void SlonczewskiSTT::accumulate(const VectorField3D& m,
         Vec3 mi      = m[i];
         const Real eps = P_ * lam2 / ((lam2 + Real{1}) + (lam2 - Real{1}) * mi.dot(p_));
         const Real aJ  = base * eps;
-        const Real bJ  = -beta_ * aJ;
         Vec3 mxp     = mi.cross(p_);
         Vec3 mxmxp   = mi.cross(mxp);
-        dm_out[i]   += mxmxp * aJ + mxp * bJ;
+        dm_out[i]   += mxmxp * (aJ * k.c1) + mxp * (aJ * k.c2);
     }
 }
 
@@ -65,6 +69,9 @@ void SpinOrbitTorque::accumulate(const VectorField3D& m,
                                   const Material& mat,
                                   VectorField3D& dm_out) const {
     const Real a = a_SOT(mat.Ms);
+    const TorqueCoeffs k = gilbert_form_
+        ? gilbert_to_ll_mxmxv(a * eta_DL_, a * eta_FL_, mat.alpha)
+        : TorqueCoeffs{a * eta_DL_, a * eta_FL_};
 
     const Index N = m.size();
     #pragma omp parallel for schedule(static) if(N > 4096)
@@ -72,7 +79,7 @@ void SpinOrbitTorque::accumulate(const VectorField3D& m,
         Vec3 mi      = m[i];
         Vec3 mxs     = mi.cross(sigma_);
         Vec3 mxmxs   = mi.cross(mxs);
-        dm_out[i]   += mxmxs * (a * eta_DL_) + mxs * (a * eta_FL_);
+        dm_out[i]   += mxmxs * k.c1 + mxs * k.c2;
     }
 }
 
@@ -105,6 +112,10 @@ void ZhangLiSTT::accumulate(const VectorField3D& m,
     const Real Jmag = J_.norm();
     if (Jmag < 1e-30) return;
     const Vec3 Jhat = J_ / Jmag;
+    // Gilbert-form T = u[X − ξ m×X], X = (ĵ·∇)m  ->  LL coefficients.
+    const TorqueCoeffs k = gilbert_form_
+        ? gilbert_to_ll_zhangli(u_val, -xi_ * u_val, mat.alpha)
+        : TorqueCoeffs{u_val, -xi_ * u_val};
 
     // Compute (ĵ·∇)m  at each cell via finite differences (Neumann BC)
     // Then add u*(grad_m - xi*m×grad_m) to dm_out
@@ -145,8 +156,12 @@ void ZhangLiSTT::accumulate(const VectorField3D& m,
         // (ĵ·∇)m = Jhat.x * ∂m/∂x + Jhat.y * ∂m/∂y + Jhat.z * ∂m/∂z
         Vec3 grad_m = dm_dx * Jhat.x + dm_dy * Jhat.y + dm_dz * Jhat.z;
 
-        // τ_ZL = u [(ĵ·∇)m − ξ m×(ĵ·∇)m]
-        dm_out[idx] += (grad_m - mi.cross(grad_m) * xi_) * u_val;
+        // LL contribution c_a·X + c_n·m×X (see header). In the Gilbert path the
+        // adiabatic X is written −m×(m×X) as in mumax3, which drops the O(dx²)
+        // component of the discrete gradient parallel to m.
+        const Vec3 mxX = mi.cross(grad_m);
+        const Vec3 Xperp = gilbert_form_ ? (mi.cross(mxX) * Real{-1}) : grad_m;
+        dm_out[idx] += Xperp * k.c1 + mxX * k.c2;
     }
 }
 

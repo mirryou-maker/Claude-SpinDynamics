@@ -63,6 +63,11 @@ void bind_dynamics(py::module_& m) {
 
     py::class_<ISpinTorque, std::shared_ptr<ISpinTorque>>(m, "ISpinTorque")
         .def("accumulate", &ISpinTorque::accumulate)
+        .def_property("gilbert_form", &ISpinTorque::gilbert_form,
+                      &ISpinTorque::set_gilbert_form,
+                      "True (default): Gilbert-form torque converted to the LL RHS "
+                      "with mat.alpha, as in mumax3. False: legacy pre-2026-11 "
+                      "unconverted torque (reproduce old results only).")
         .def_property_readonly("name", &ISpinTorque::name);
 
     py::class_<SlonczewskiSTT, ISpinTorque, std::shared_ptr<SlonczewskiSTT>>(

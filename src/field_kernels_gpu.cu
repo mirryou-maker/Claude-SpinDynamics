@@ -1,9 +1,9 @@
-﻿// field_kernels_gpu.cu ??G2 + Phase E: GPU Zeeman, Uniaxial, and Cubic-Anisotropy fields
+﻿// field_kernels_gpu.cu — G2 + Phase E: GPU Zeeman, Uniaxial, and Cubic-Anisotropy fields
 //
 // Zeeman:     H_out[idx] += H_ext                        (uniform, m-independent)
-// Anisotropy: H_out[idx] += (2K/關?Ms)(m[idx]쨌청) 청      (per-cell dot product)
+// Anisotropy: H_out[idx] += (2K/μ₀Ms)(m[idx]·û) û      (per-cell dot product)
 //
-// Memory layout: [3횞N] component-major, buf[c*N + idx]  (x-fastest)
+// Memory layout: [3×N] component-major, buf[c*N + idx]  (x-fastest)
 // Same convention as ExchangeFieldGPU / DemagFieldGPU.
 
 #ifdef MICROMAG_CUDA
@@ -49,12 +49,12 @@ __global__ static void zeeman_kernel(
     H_out[2*N + idx] += Hz;
 }
 
-// Uniaxial anisotropy: H_out[idx] += factor 횞 (m[idx]쨌청) 횞 청
-// 청 = (ux,uy,uz) is assumed pre-normalised by the caller.
+// Uniaxial anisotropy: H_out[idx] += factor × (m[idx]·û) × û
+// û = (ux,uy,uz) is assumed pre-normalised by the caller.
 __global__ static void anisotropy_kernel(
     GReal* __restrict__       H_out,
     const GReal* __restrict__ m,
-    double factor,              // 2K / (關? Ms)
+    double factor,              // 2K / (μ₀ Ms)
     double k2_factor,           // 4*Ku2 / (mu0 Ms), 2nd-order uniaxial term
     double ux, double uy, double uz,
     int N)
@@ -204,7 +204,7 @@ ZeemanFieldGPU::~ZeemanFieldGPU() {
     if (stream_ && stream_owned_) cudaStreamDestroy(static_cast<cudaStream_t>(stream_));
 }
 
-// Standalone path: H_ext is uniform ??direct CPU add, no PCIe needed
+// Standalone path: H_ext is uniform → direct CPU add, no PCIe needed
 void ZeemanFieldGPU::accumulate(const VectorField3D& m,
                                   const Material& /*mat*/,
                                   VectorField3D& H_out) const {
@@ -223,7 +223,7 @@ ScalarField3D ZeemanFieldGPU::energy_density(const VectorField3D& m,
     return cpu.energy_density(m, mat);
 }
 
-// GPU-pointer path: used by G6 full-LLG pipeline (d_m is ignored ??Zeeman ??f(m))
+// GPU-pointer path: used by G6 full-LLG pipeline (d_m is ignored — Zeeman ≠ f(m))
 void ZeemanFieldGPU::accumulate_gpu_ptr(const GReal* /*d_m*/,
                                           const Material& /*mat*/,
                                           GReal* d_H_out) const {
@@ -314,9 +314,9 @@ ScalarField3D UniaxialAnisotropyFieldGPU::energy_density(const VectorField3D& m,
 }
 
 // Per-cell uniaxial anisotropy kernel
-// d_K:    [N]   ??K_uniaxial per cell
-// d_axis: [3N]  ??easy_axis per cell (component-major: [ux0..uxN-1 | uy | uz])
-// d_Ms:   [N]   ??Ms per cell
+// d_K:    [N]   — K_uniaxial per cell
+// d_axis: [3N]  — easy_axis per cell (component-major: [ux0..uxN-1 | uy | uz])
+// d_Ms:   [N]   — Ms per cell
 // Per-cell K1/easy_axis/Ms; Ku2 is uniform (from mat) matching the CPU
 // UniaxialAnisotropyField per-cell convention.
 __global__ static void anisotropy_kernel_percell(
@@ -421,9 +421,9 @@ void UniaxialAnisotropyFieldGPU::clear_material_field() {
 // CubicAnisotropyFieldGPU
 // ===========================================================================
 
-// e = Kc1*(a1짼a2짼 + a2짼a3짼 + a3짼a1짼) + Kc2*(a1짼a2짼a3짼),  ai = m쨌ci
-// H = pre1*(a1(a2짼+a3짼)c1 + a2(a1짼+a3짼)c2 + a3(a1짼+a2짼)c3)
-//   + pre2*(a1a2짼a3짼c1 + a1짼a2a3짼c2 + a1짼a2짼a3c3)
+// e = Kc1*(a1²a2² + a2²a3² + a3²a1²) + Kc2*(a1²a2²a3²),  ai = m·ci
+// H = pre1*(a1(a2²+a3²)c1 + a2(a1²+a3²)c2 + a3(a1²+a2²)c3)
+//   + pre2*(a1a2²a3²c1 + a1²a2a3²c2 + a1²a2²a3c3)
 // pre1 = -2Kc1/(mu0*Ms),  pre2 = -2Kc2/(mu0*Ms)
 __global__ static void cubic_anisotropy_kernel(
     GReal* __restrict__       H_out,
@@ -465,9 +465,9 @@ CubicAnisotropyFieldGPU::CubicAnisotropyFieldGPU(const StructuredGrid& grid,
 }
 
 // Per-cell cubic anisotropy kernel
-// d_Kc1, d_Kc2: [N] ??per-cell coupling constants
-// d_c1, d_c2, d_c3: [3N] component-major ??per-cell cubic axes
-// d_Ms: [N] ??per-cell Ms
+// d_Kc1, d_Kc2: [N] — per-cell coupling constants
+// d_c1, d_c2, d_c3: [3N] component-major — per-cell cubic axes
+// d_Ms: [N] — per-cell Ms
 __global__ static void cubic_anisotropy_kernel_percell(
     GReal* __restrict__       H_out,
     const GReal* __restrict__ m,

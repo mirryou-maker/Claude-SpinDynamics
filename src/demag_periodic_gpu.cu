@@ -1,6 +1,6 @@
 ﻿// DemagFieldPeriodicGPU: cuFFT periodic-BC demag without zero-padding.
 // Kernel precomputed on CPU (periodic Newell image sum), uploaded once.
-// Pipeline per step: pack ??H2D ??R2C batch ??MAC ??C2R batch ??scale ??D2H ??unpack.
+// Pipeline per step: pack → H2D → R2C batch → MAC → C2R batch → scale → D2H → unpack.
 
 #ifdef MICROMAG_CUDA
 
@@ -84,7 +84,7 @@ __global__ static void add_all3(
 }
 
 // ===========================================================================
-// CPU Newell helpers (periodic image sum ??identical to demag_periodic.cpp)
+// CPU Newell helpers (periodic image sum — identical to demag_periodic.cpp)
 // ===========================================================================
 static double nf(double x, double y, double z) {
     x=std::abs(x); y=std::abs(y); z=std::abs(z);
@@ -166,7 +166,7 @@ DemagFieldPeriodicGPU::DemagFieldPeriodicGPU(const StructuredGrid& grid, int n_r
     CUDA_CHECK(cudaMallocHost(&h_M_pinned_, 3*real_sz_*sizeof(GReal)));
     CUDA_CHECK(cudaMallocHost(&h_H_pinned_, 3*real_sz_*sizeof(GReal)));
 
-    // cuFFT plans ??(nz, ny, nx) in C row-major (x fastest after transpose)
+    // cuFFT plans — (nz, ny, nx) in C row-major (x fastest after transpose)
     const int dims[3] = {(int)nz_, (int)ny_, (int)nx_};
 
     // Single-transform plan for kernel precompute
@@ -238,7 +238,7 @@ void DemagFieldPeriodicGPU::set_stream(void* s) {
 }
 
 // ===========================================================================
-// precompute_kernel ??CPU periodic Newell sum ??H2D ??cuFFT ??zero k=0
+// precompute_kernel — CPU periodic Newell sum → H2D → cuFFT → zero k=0
 // ===========================================================================
 void DemagFieldPeriodicGPU::precompute_kernel() {
     auto s = static_cast<cudaStream_t>(stream_);
@@ -288,7 +288,7 @@ void DemagFieldPeriodicGPU::precompute_kernel() {
 }
 
 // ===========================================================================
-// GPU-pointer path: d_m [3횞N component-major, on-GPU] ??d_H_out [3횞N, on-GPU]
+// GPU-pointer path: d_m [3×N component-major, on-GPU] → d_H_out [3×N, on-GPU]
 // ===========================================================================
 void DemagFieldPeriodicGPU::accumulate_gpu_ptr(const GReal* d_m,
                                                  const Material& mat,
@@ -297,10 +297,10 @@ void DemagFieldPeriodicGPU::accumulate_gpu_ptr(const GReal* d_m,
     const size_t N3 = 3*real_sz_;
     constexpr int BLK = 256;
 
-    // 1. Copy d_m ??d_M_all_ (both component-major 3횞N)
+    // 1. Copy d_m → d_M_all_ (both component-major 3×N)
     CUDA_CHECK(cudaMemcpyAsync(d_M_all_, d_m, N3*sizeof(GReal), cudaMemcpyDeviceToDevice, s));
 
-    // 2. Batch R2C FFT: d_M_all_ ??d_MF_all_
+    // 2. Batch R2C FFT: d_M_all_ → d_MF_all_
     CUFFT_CHECK(GREAL_CUFFT_EXEC_FWD(handle(plan_fwd_batch_),
         reinterpret_cast<GREAL_CUFFT_REAL*>(d_M_all_),
         reinterpret_cast<GREAL_CUFFT_COMPLEX*>(d_MF_all_)));
@@ -319,12 +319,12 @@ void DemagFieldPeriodicGPU::accumulate_gpu_ptr(const GReal* d_m,
         cplx_sz_);
     MICROMAG_KERNEL_CHECK();
 
-    // 4. Batch C2R IFFT: d_HF_all_ ??d_H_all_
+    // 4. Batch C2R IFFT: d_HF_all_ → d_H_all_
     CUFFT_CHECK(GREAL_CUFFT_EXEC_INV(handle(plan_inv_batch_),
         reinterpret_cast<GREAL_CUFFT_COMPLEX*>(d_MF_all_),
         reinterpret_cast<GREAL_CUFFT_REAL*>(d_M_all_)));
 
-    // 5. Scale: H_demag = -1/N * IFFT(K쨌MF)
+    // 5. Scale: H_demag = -1/N * IFFT(K·MF)
     // M was packed as Ms*m, so the factor is just -1/N (not -Ms/N).
     const double scale = -1.0 / static_cast<double>(real_sz_);
     scale_all3<<<(int)((N3+BLK-1)/BLK), BLK, 0, s>>>(
@@ -342,7 +342,7 @@ void DemagFieldPeriodicGPU::accumulate_gpu_ptr(const GReal* d_m,
 }
 
 // ===========================================================================
-// CPU-path: pack m ??GPU ??compute ??download ??unpack to H_out
+// CPU-path: pack m → GPU → compute → download → unpack to H_out
 // ===========================================================================
 void DemagFieldPeriodicGPU::accumulate(const VectorField3D& m,
                                          const Material& mat,
@@ -351,7 +351,7 @@ void DemagFieldPeriodicGPU::accumulate(const VectorField3D& m,
     const size_t N  = real_sz_;
     const size_t N3 = 3*N;
 
-    // Pack m ??h_M_pinned_ (component-major: Mx|My|Mz, each N doubles)
+    // Pack m → h_M_pinned_ (component-major: Mx|My|Mz, each N doubles)
     for (size_t i=0; i<N; ++i) {
         const Vec3& v = m[static_cast<Index>(i)];
         h_M_pinned_[i]       = static_cast<GReal>(mat.Ms * v.x);
@@ -364,7 +364,7 @@ void DemagFieldPeriodicGPU::accumulate(const VectorField3D& m,
         N3*sizeof(GReal), cudaMemcpyHostToDevice, s));
 
 
-    // GPU compute via ptr path (copies d_M_all_ to itself ??no-op copy)
+    // GPU compute via ptr path (copies d_M_all_ to itself — no-op copy)
     // Avoid double-copy: call the inner pipeline directly
     constexpr int BLK = 256;
     const int gcx = (int)((cplx_sz_+BLK-1)/BLK);
@@ -399,7 +399,7 @@ void DemagFieldPeriodicGPU::accumulate(const VectorField3D& m,
         N3*sizeof(GReal), cudaMemcpyDeviceToHost, s));
     CUDA_CHECK(cudaStreamSynchronize(s));
 
-    // Unpack: add H_demag to H_out (component-major ??Vec3 cell-major)
+    // Unpack: add H_demag to H_out (component-major → Vec3 cell-major)
     for (size_t i=0; i<N; ++i) {
         H_out[static_cast<Index>(i)].x += static_cast<double>(h_H_pinned_[i]);
         H_out[static_cast<Index>(i)].y += static_cast<double>(h_H_pinned_[i+N]);

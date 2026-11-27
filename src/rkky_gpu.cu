@@ -1,8 +1,8 @@
-﻿// rkky_gpu.cu ??RKKYFieldGPU: interlayer RKKY coupling on GPU.
+﻿// rkky_gpu.cu — RKKYFieldGPU: interlayer RKKY coupling on GPU.
 //
 // Kernel: H_out[idx] += factor * d_ref[idx]
 // factor = -J / (mu_0 * Ms * d_spacer)
-// Memory layout: [3횞N] component-major (same as all other GPU fields).
+// Memory layout: [3×N] component-major (same as all other GPU fields).
 
 #ifdef MICROMAG_CUDA
 
@@ -66,7 +66,7 @@ RKKYFieldGPU::~RKKYFieldGPU() {
 }
 
 // ---------------------------------------------------------------------------
-// set_ref ??upload reference layer CPU -> device (interleaved -> component-major)
+// set_ref — upload reference layer CPU -> device (interleaved -> component-major)
 // ---------------------------------------------------------------------------
 void RKKYFieldGPU::set_ref(const VectorField3D& ref_m) {
     std::vector<double> buf(3 * N_);
@@ -113,9 +113,9 @@ Real RKKYFieldGPU::energy(const VectorField3D& m, const Material& mat) const {
     std::vector<double> h_ref(3 * N_);
     CUDA_CHECK(cudaMemcpy(h_ref.data(), d_ref_, 3*N_*sizeof(double),
                           cudaMemcpyDeviceToHost));
-    // E = -mu_0 * Ms * sum(m 쨌 H_RKKY) * dV
-    //   = mu_0 * Ms * (J/(mu_0*Ms*d)) * sum(m 쨌 m_ref) * dV
-    //   = (J/d) * sum(m 쨌 m_ref) * dV
+    // E = -mu_0 * Ms * sum(m · H_RKKY) * dV
+    //   = mu_0 * Ms * (J/(mu_0*Ms*d)) * sum(m · m_ref) * dV
+    //   = (J/d) * sum(m · m_ref) * dV
     double dot_sum = 0.0;
     for (Index i = 0; i < static_cast<Index>(N_); ++i) {
         dot_sum += m[i].x * h_ref[0*N_ + i]

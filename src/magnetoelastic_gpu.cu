@@ -1,7 +1,7 @@
-﻿// magnetoelastic_gpu.cu ??GPU magnetoelastic field
+﻿// magnetoelastic_gpu.cu — GPU magnetoelastic field
 //
 // CUDA kernel: all N cells in parallel.
-// Memory layout: [3횞N] component-major, buf[c*N + idx].
+// Memory layout: [3×N] component-major, buf[c*N + idx].
 
 #ifdef MICROMAG_CUDA
 
@@ -31,8 +31,8 @@ namespace micromag {
 // CUDA kernel
 // ===========================================================================
 __global__ static void magnetoelastic_kernel(
-    GReal* __restrict__       H_out,  // [3횞N] accumulate
-    const GReal* __restrict__ m,      // [3횞N]
+    GReal* __restrict__       H_out,  // [3xN] accumulate
+    const GReal* __restrict__ m,      // [3xN]
     double p1, double p2,              // -2B1/(mu0Ms), -2B2/(mu0Ms)
     double exx, double eyy, double ezz,
     double exy, double exz, double eyz,
@@ -95,7 +95,7 @@ void MagnetoelasticFieldGPU::accumulate(const VectorField3D& m,
     auto* dm = static_cast<GReal*>(d_m_scratch_);
     auto* dH = static_cast<GReal*>(d_H_scratch_);
 
-    // Pack VectorField3D ??component-major host buffer
+    // Pack VectorField3D → component-major host buffer
     std::vector<GReal> h_m(3 * N_);
     for (Index i = 0; i < static_cast<Index>(N_); ++i) {
         h_m[i]        = static_cast<GReal>(m[i].x);

@@ -19,6 +19,37 @@ namespace micromag {
 // Both STT and SOT are evaluated at the intermediate RK4 stages (they depend
 // on m through the cross-products, but NOT on H_eff).
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Gilbert -> Landau-Lifshitz conversion of a spin torque.
+//
+// Every torque below is *defined* in the Gilbert form of the LLG equation,
+//     dm/dt = -γ m×H + α m×dm/dt + T,
+// which is how Slonczewski, spin-orbit and Zhang-Li torques are written in
+// the literature and in mumax3. The integrators evaluate the explicit LL
+// form, so a Gilbert-form torque T (T ⊥ m) must enter as
+//     dm/dt|_T = (T + α m×T) / (1+α²).
+// For T = c1·m×(m×v) + c2·m×v this is
+//     c1' = (c1 + α c2)/(1+α²),   c2' = (c2 − α c1)/(1+α²),
+// and for the Zhang-Li form T = c_a·X + c_n·m×X (X = (u·∇)m ⊥ m)
+//     c_a' = (c_a − α c_n)/(1+α²), c_n' = (c_n + α c_a)/(1+α²).
+// (Matches mumax3 addslonczewskitorque2 / addzhanglitorque2.)
+//
+// Before 2026-11 the torques were added to the LL right-hand side without
+// this conversion; set_gilbert_form(false) restores that legacy behaviour
+// for reproducing old results only.
+// ---------------------------------------------------------------------------
+struct TorqueCoeffs { Real c1, c2; };
+
+inline TorqueCoeffs gilbert_to_ll_mxmxv(Real c1, Real c2, Real alpha) {
+    const Real g = Real{1} / (Real{1} + alpha * alpha);
+    return { (c1 + alpha * c2) * g, (c2 - alpha * c1) * g };
+}
+
+inline TorqueCoeffs gilbert_to_ll_zhangli(Real c_a, Real c_n, Real alpha) {
+    const Real g = Real{1} / (Real{1} + alpha * alpha);
+    return { (c_a - alpha * c_n) * g, (c_n + alpha * c_a) * g };
+}
+
 class ISpinTorque {
 public:
     virtual ~ISpinTorque() = default;
@@ -28,6 +59,14 @@ public:
                             const Material& mat,
                             VectorField3D& dm_out) const = 0;
     virtual const char* name() const = 0;
+
+    // true (default): torque is Gilbert-form and converted to LL with mat.alpha.
+    // false: legacy pre-2026-11 behaviour (added to the LL RHS unconverted).
+    bool gilbert_form() const      { return gilbert_form_; }
+    void set_gilbert_form(bool on) { gilbert_form_ = on; }
+
+protected:
+    bool gilbert_form_ = true;
 };
 
 // ---------------------------------------------------------------------------
@@ -38,7 +77,9 @@ public:
 //
 //   τ_STT = a_J [m×(m×p̂)] + b_J [m×p̂]
 //
-//   a_J = γ₀ħ J P / (2 e Ms d)   [1/s]   (damping-like; sign follows sign(J))
+//   a_J = γ₀ħ J ε(m·p̂) / (e Ms d)  [1/s]  (damping-like; sign follows sign(J));
+//         mumax3 form. Λ=1 (ε=P/2) gives the textbook γ₀ħJP/(2 e Ms d).
+//         (Versions with ε(Λ) before the 2026-11 fix divided by an extra 2.)
 //   b_J = −β a_J                           (field-like; β ~ 0–0.5)
 //
 // sign(a_J) > 0  →  antidamping (can switch m away from p̂)
@@ -53,7 +94,7 @@ public:
     // beta: field-like / damping-like ratio (b_J = −β a_J)
     // Lambda: Slonczewski angular asymmetry (mumax3 `Lambda`); the efficiency is
     //         ε(m·p) = P·Λ²/((Λ²+1)+(Λ²−1)(m·p)). Λ=1 (default) → ε=P/2 (mumax3
-    //         default); Λ→∞ → ε=P (legacy constant form).
+    //         default); Λ→∞ → ε=P.
     SlonczewskiSTT(Real J, Real P, Real d, Vec3 p, Real beta = 0.0,
                    Real Lambda = 1.0);
 
@@ -138,7 +179,10 @@ private:
 // Describes current-driven domain-wall motion for current flowing in-plane.
 // Corresponds to mumax3 J + Pol + xi (DisableZhangLiTorque=false).
 //
-//   τ_ZL = u [(ĵ·∇)m − ξ m×(ĵ·∇)m]    [1/s]
+//   Gilbert form:  T_ZL = u [(ĵ·∇)m − ξ m×(ĵ·∇)m]    [1/s]
+//   added to the LL RHS as (T + α m×T)/(1+α²), i.e.
+//   u/(1+α²) [(1+αξ)(ĵ·∇)m − (ξ−α) m×(ĵ·∇)m]   (mumax3 addzhanglitorque2)
+//   so ξ is the physical non-adiabatic β: ξ=α gives rigid drift v=u.
 //
 //   u  = P μ_B |J| / (e Ms)   [m/s]  (spin-drift velocity)
 //   ξ  = xi (non-adiabaticity parameter, typically 0.01–0.1)

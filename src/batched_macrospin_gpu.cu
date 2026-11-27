@@ -18,6 +18,7 @@
 #include "micromag/gpu_rng.hpp"       // G0-4 device Philox helper
 #include "micromag/gpu_real.hpp"
 #include "micromag/types.hpp"
+#include "micromag/spin_torque.hpp"  // gilbert_to_ll_mxmxv
 
 namespace micromag {
 
@@ -39,11 +40,11 @@ __device__ inline double dot(const D3& a, const D3& b) {
 // ω(m) = ω_LLG + ω_STT.
 //   ω_LLG = gp·(H + α m×H),        H = H_ani(m) + H_ext (+ σ·η if with_noise)
 //   ω_STT = −a_J(m×p̂) − b_J p̂     (so ω_STT×m = a_J[m×(m×p̂)] + b_J[m×p̂])
-// gp = γ₀μ₀/(1+α²).  a_J = base·ε(m·p̂), base = γ₀ħJ/(2 e Ms d), b_J = −β a_J.
+// gp = γ₀μ₀/(1+α²).  a_J = base·ε(m·p̂), base = γ₀ħJ/(e Ms d), b_J = −β a_J.
 __device__ inline D3 omega_of(const D3& m, double gp, double alpha,
                               double two_K1_over_mu0Ms, const D3& easy,
                               const D3& Hext, const D3& eta, double sigma,
-                              double aj_base, double P, double lam2, double beta,
+                              double aj_base, double P, double lam2, double k1, double k2,
                               const D3& p)
 {
     // H_eff (A/m)
@@ -58,8 +59,9 @@ __device__ inline D3 omega_of(const D3& m, double gp, double alpha,
     // STT
     const double mdotp = dot(m, p);
     const double eps = P * lam2 / ((lam2 + 1.0) + (lam2 - 1.0) * mdotp);
-    const double aj = aj_base * eps;
-    const double bj = -beta * aj;
+    // (k1, k2) = Gilbert->LL map of (1, -beta) (host side)
+    const double aj = aj_base * eps * k1;
+    const double bj = aj_base * eps * k2;
     const D3 mxp = cross(m, p);
     w.x += -aj * mxp.x - bj * p.x;
     w.y += -aj * mxp.y - bj * p.y;
@@ -86,8 +88,8 @@ __global__ void macrospin_step_kernel(
     double Ms, double alpha, double gp, double V,
     double two_K1_over_mu0Ms, double ex, double ey, double ez,
     double Hx, double Hy, double Hz,
-    double gamma0_hbar_over_2eMsd,   // base without J: γ₀ħ/(2 e Ms d)
-    double P, double lam2, double beta, double px, double py, double pz,
+    double gamma0_hbar_over_2eMsd,   // base without J: γ₀ħ/(e Ms d)
+    double P, double lam2, double k1, double k2, double px, double py, double pz,
     double dt, unsigned seed,
     // retire/refill state (Phase 2.4): per-replica RNG stream + counters.
     int* __restrict__ active, int* __restrict__ reason,
@@ -128,11 +130,11 @@ __global__ void macrospin_step_kernel(
 
     // predictor
     D3 w1 = omega_of(mv, gp, alpha, two_K1_over_mu0Ms, easy, Hext, eta, sigma,
-                     aj_base, P, lam2, beta, p);
+                     aj_base, P, lam2, k1, k2, p);
     D3 mstar = rotate(mv, w1, dt);
     // corrector (same noise realisation)
     D3 w2 = omega_of(mstar, gp, alpha, two_K1_over_mu0Ms, easy, Hext, eta, sigma,
-                     aj_base, P, lam2, beta, p);
+                     aj_base, P, lam2, k1, k2, p);
     D3 wbar = {0.5*(w1.x+w2.x), 0.5*(w1.y+w2.y), 0.5*(w1.z+w2.z)};
     D3 mnew = rotate(mv, wbar, dt);
 
@@ -232,9 +234,12 @@ void BatchedMacrospinGPU::run(int n_steps) {
         2.0 * double(cfg_.K1) / (constants::mu_0 * double(cfg_.Ms));
     const double gamma0_hbar_over_2eMsd =
         constants::gamma_0 * constants::hbar /
-        (2.0 * constants::e_charge * double(cfg_.Ms) * double(cfg_.d_free));
+        (constants::e_charge * double(cfg_.Ms) * double(cfg_.d_free));
     const double lam2 = double(cfg_.Lambda) * double(cfg_.Lambda);
     const double dt = double(dt_);
+    const TorqueCoeffs stt_k = cfg_.gilbert_form
+        ? gilbert_to_ll_mxmxv(Real{1}, -Real(cfg_.beta), Real(alpha))
+        : TorqueCoeffs{Real{1}, -Real(cfg_.beta)};
 
     GReal* d_m = static_cast<GReal*>(d_m_);
     const double* d_J = static_cast<const double*>(d_J_);
@@ -251,7 +256,7 @@ void BatchedMacrospinGPU::run(int n_steps) {
             two_K1_over_mu0Ms, double(cfg_.easy.x), double(cfg_.easy.y), double(cfg_.easy.z),
             double(cfg_.H_ext.x), double(cfg_.H_ext.y), double(cfg_.H_ext.z),
             gamma0_hbar_over_2eMsd,
-            double(cfg_.P), lam2, double(cfg_.beta),
+            double(cfg_.P), lam2, stt_k.c1, stt_k.c2,
             double(cfg_.p.x), double(cfg_.p.y), double(cfg_.p.z),
             dt, seed_,
             d_active, d_reason, d_scount, d_rngid,

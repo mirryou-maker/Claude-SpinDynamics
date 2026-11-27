@@ -133,6 +133,7 @@ RK4IntegratorGPU::RK4IntegratorGPU(const StructuredGrid& grid, Real dt)
     : state_(grid), dt_(dt) {}
 
 RK4IntegratorGPU::~RK4IntegratorGPU() {
+    if (d_res_) cudaFree(d_res_);
     free_graph_exec(gs1_.exec);
     free_graph_exec(gs2_.exec);
     free_graph_exec(gs3_.exec);
@@ -146,6 +147,35 @@ void RK4IntegratorGPU::set_dt(Real dt) {
 
 void RK4IntegratorGPU::invalidate_graph() {
     gs1_.valid = gs2_.valid = gs3_.valid = false;
+}
+
+void RK4IntegratorGPU::upload(const VectorField3D& m) {
+    state_.upload(m);
+    if (d_res_)
+        CUDA_CHECK(cudaMemset(d_res_, 0, 3 * state_.N() * sizeof(GReal)));
+}
+
+void RK4IntegratorGPU::set_compensated(bool on) {
+    if (on == compensated()) return;
+    if (on) {
+        CUDA_CHECK(cudaMalloc(&d_res_, 3 * state_.N() * sizeof(GReal)));
+        CUDA_CHECK(cudaMemset(d_res_, 0, 3 * state_.N() * sizeof(GReal)));
+    } else {
+        CUDA_CHECK(cudaFree(d_res_));
+        d_res_ = nullptr;
+    }
+    invalidate_graph();   // captured graphs bake in the finalize kernels
+}
+
+void RK4IntegratorGPU::finalize_(double h, void* sv) {
+    const int N = static_cast<int>(state_.N());
+    if (d_res_) {
+        launch_rk4_finalize_normalize_comp(state_.d_m(), state_.d_m0(), state_.d_k_acc(),
+                                           static_cast<GReal*>(d_res_), h, N, sv);
+    } else {
+        launch_rk4_finalize(state_.d_m(), state_.d_m0(), state_.d_k_acc(), h, N, sv);
+        launch_normalize(state_.d_m(), N, sv);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -259,9 +289,7 @@ void RK4IntegratorGPU::step(
             run_stage(mat, demag, exch, zeeman, aniso, h * 0.5,  2.0/6.0);
             run_stage(mat, demag, exch, zeeman, aniso, h * 1.0,  2.0/6.0);
             run_stage(mat, demag, exch, zeeman, aniso, 0.0,      1.0/6.0);
-            launch_rk4_finalize(state_.d_m(), state_.d_m0(), state_.d_k_acc(),
-                                 h, static_cast<int>(state_.N()), sv);
-            launch_normalize(state_.d_m(), static_cast<int>(state_.N()), sv);
+            finalize_(h, sv);
         };
 
         gs1_.valid = do_capture(s, gs1_.exec, body);
@@ -341,9 +369,7 @@ void RK4IntegratorGPU::step(
             run_stage(mat, demag, extra_fields, h * 0.5, 2.0/6.0);
             run_stage(mat, demag, extra_fields, h * 1.0, 2.0/6.0);
             run_stage(mat, demag, extra_fields, 0.0,     1.0/6.0);
-            launch_rk4_finalize(state_.d_m(), state_.d_m0(), state_.d_k_acc(),
-                                 h, static_cast<int>(state_.N()), sv);
-            launch_normalize(state_.d_m(), static_cast<int>(state_.N()), sv);
+            finalize_(h, sv);
         };
 
         gs2_.valid  = do_capture(s, gs2_.exec, body);
@@ -388,9 +414,7 @@ void RK4IntegratorGPU::step(
     run_stage(mat, demag, extra_fields, h * 0.5, 2.0/6.0, &torques);
     run_stage(mat, demag, extra_fields, h * 1.0, 2.0/6.0, &torques);
     run_stage(mat, demag, extra_fields, 0.0,     1.0/6.0, &torques);
-    launch_rk4_finalize(state_.d_m(), state_.d_m0(), state_.d_k_acc(),
-                         h, static_cast<int>(state_.N()), sv);
-    launch_normalize(state_.d_m(), static_cast<int>(state_.N()), sv);
+    finalize_(h, sv);
     state_.sync();
 }
 

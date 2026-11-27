@@ -11,7 +11,7 @@
 //   * uniaxial anisotropy  H_ani = (2K1/μ₀Ms)(m·û)û          (uniform K1, û)
 //   * Zeeman               H_ext                              (uniform, A/m)
 //   * Slonczewski STT      τ = a_J[m×(m×p̂)] + b_J[m×p̂],
-//                          a_J = γ₀ħJ/(2 e Ms d)·ε(m·p̂),  b_J = −β a_J,
+//                          a_J = γ₀ħJ/(e Ms d)·ε(m·p̂),  b_J = −β a_J,
 //                          ε = P·Λ²/((Λ²+1)+(Λ²−1)(m·p̂))     (PER-REPLICA J)
 //   * thermal (FDT)        σ = √(2α k_B T/(μ₀² Ms γ₀ V dt))   (PER-REPLICA T)
 // Integrator: Depondt–Mertens rotation (|m|=1 exact) with the STT folded into
@@ -47,6 +47,7 @@ struct BatchedMacrospinConfig {
     Real P      = 0.5;                // spin polarisation
     Real Lambda = 1.0;                // angular asymmetry (ε = P/2 at Λ=1)
     Real beta   = 0.0;                // field-like ratio (b_J = −β a_J)
+    bool gilbert_form = true;         // STT Gilbert->LL with alpha; false = legacy
     Vec3 p      = {0, 0, 1};          // reference-layer polarisation (normalised)
 };
 
