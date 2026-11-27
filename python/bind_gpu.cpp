@@ -456,6 +456,12 @@ void bind_gpu(py::module_& m) {
              "One full RK4 step with FieldSumGPU + SpinTorqueSumGPU (STT/SOT). "
              "Spin torques are applied after LLG torque at each RK4 stage.")
         .def_property("dt", &RK4IntegratorGPU::dt, &RK4IntegratorGPU::set_dt)
+        .def_property("compensated", &RK4IntegratorGPU::compensated,
+                      &RK4IntegratorGPU::set_compensated,
+                      "Compensated (Kahan-style) state update: keeps the rounding "
+                      "residual of m in an extra 3N buffer so increments below the "
+                      "round-off of m are not lost (float32 build, slow dynamics). "
+                      "Default False.")
         .def("max_angle_gpu", &RK4IntegratorGPU::max_angle_gpu,
              "Maximum misalignment angle between adjacent spins (degrees). "
              "Computed on GPU; only 1 double transferred D2H per call.")
@@ -646,6 +652,7 @@ void bind_gpu(py::module_& m) {
         .def_readwrite("P",      &BatchedMacrospinConfig::P)
         .def_readwrite("Lambda", &BatchedMacrospinConfig::Lambda)
         .def_readwrite("beta",   &BatchedMacrospinConfig::beta)
+        .def_readwrite("gilbert_form", &BatchedMacrospinConfig::gilbert_form)
         .def_readwrite("p",      &BatchedMacrospinConfig::p);
 
     py::class_<BatchedMacrospinGPU>(m, "BatchedMacrospinGPU")
@@ -686,6 +693,7 @@ void bind_gpu(py::module_& m) {
         .def_readwrite("P",      &BatchedLLGConfig::P)
         .def_readwrite("Lambda", &BatchedLLGConfig::Lambda)
         .def_readwrite("beta",   &BatchedLLGConfig::beta)
+        .def_readwrite("gilbert_form", &BatchedLLGConfig::gilbert_form)
         .def_readwrite("p",      &BatchedLLGConfig::p);
 
     py::class_<BatchedLLGGPU>(m, "BatchedLLGGPU")
@@ -713,7 +721,11 @@ void bind_gpu(py::module_& m) {
 
     // Base interface — registered before derived classes
     py::class_<ISpinTorqueGPU, std::shared_ptr<ISpinTorqueGPU>>(
-            m, "ISpinTorqueGPU");
+            m, "ISpinTorqueGPU")
+        .def_property("gilbert_form", &ISpinTorqueGPU::gilbert_form,
+                      &ISpinTorqueGPU::set_gilbert_form,
+                      "True (default): Gilbert-form torque converted to LL with "
+                      "mat.alpha (mumax3). False: legacy unconverted torque.");
 
     py::class_<SpinTorqueSumGPU>(m, "SpinTorqueSumGPU")
         .def(py::init<>(),

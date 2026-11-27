@@ -16,6 +16,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <cmath>
+#include <vector>
 #include <cuda_runtime.h>
 
 #include "micromag/demag_gpu.hpp"
@@ -148,6 +149,53 @@ TEST_CASE("SpinOrbitTorqueGPU: matches CPU reference", "[spin_torque_gpu][gpu]")
 // ---------------------------------------------------------------------------
 // ST3: ZhangLiSTTGPU numerics vs CPU ZhangLiSTT (uniform gradient → zero torque)
 // ---------------------------------------------------------------------------
+// Gilbert->LL fix (2026-11): GPU Zhang-Li must equal the CPU reference on a
+// non-uniform texture with alpha != 0 and xi != alpha, for both the converted
+// (default) and the legacy (gilbert_form=false) paths.
+TEST_CASE("ZhangLiSTTGPU: matches CPU on a wall (alpha, xi != alpha)", "[spin_torque_gpu][gpu]") {
+    const StructuredGrid g(48, 1, 1, 1e-9, 1e-9, 1e-9);
+    const int N = 48;
+    Material mat = make_py();
+    mat.alpha = 0.3;
+    VectorField3D mf(g);
+    std::vector<GReal> h_m(3 * N);
+    for (int i = 0; i < N; ++i) {
+        const double th = 2.0 * std::atan(std::exp((i + 0.5 - 24.0) / 5.0));
+        Vec3 v{std::sin(th), 0.3 * std::sin(th), std::cos(th)};
+        v = v / v.norm();
+        mf[i] = v;
+        h_m[i] = GReal(v.x); h_m[N + i] = GReal(v.y); h_m[2 * N + i] = GReal(v.z);
+    }
+    GReal *d_m = nullptr, *d_dm = nullptr;
+    cudaMalloc(&d_m, 3 * N * sizeof(GReal));
+    cudaMalloc(&d_dm, 3 * N * sizeof(GReal));
+    cudaMemcpy(d_m, h_m.data(), 3 * N * sizeof(GReal), cudaMemcpyHostToDevice);
+
+    for (bool gilbert : {true, false}) {
+        ZhangLiSTT cpu(Vec3{1e12, 0, 0}, 0.6, 0.05);
+        ZhangLiSTTGPU gpu(g, Vec3{1e12, 0, 0}, 0.6, 0.05);
+        cpu.set_gilbert_form(gilbert);
+        gpu.set_gilbert_form(gilbert);
+        VectorField3D dm_cpu(g);
+        dm_cpu.set_uniform(Vec3{0, 0, 0});
+        cpu.accumulate(mf, mat, dm_cpu);
+        cudaMemset(d_dm, 0, 3 * N * sizeof(GReal));
+        gpu.accumulate_gpu_ptr(d_m, mat, d_dm);
+        cudaDeviceSynchronize();
+        std::vector<GReal> h_dm(3 * N);
+        cudaMemcpy(h_dm.data(), d_dm, 3 * N * sizeof(GReal), cudaMemcpyDeviceToHost);
+        double scale = 0;
+        for (int i = 0; i < N; ++i) scale = std::max(scale, dm_cpu[i].norm());
+        for (int i = 0; i < N; ++i) {
+            REQUIRE_THAT(double(h_dm[i]),         WithinAbs(dm_cpu[i].x, micromag::gtol(1e-10) * scale));
+            REQUIRE_THAT(double(h_dm[N + i]),     WithinAbs(dm_cpu[i].y, micromag::gtol(1e-10) * scale));
+            REQUIRE_THAT(double(h_dm[2 * N + i]), WithinAbs(dm_cpu[i].z, micromag::gtol(1e-10) * scale));
+        }
+    }
+    cudaFree(d_m);
+    cudaFree(d_dm);
+}
+
 TEST_CASE("ZhangLiSTTGPU: uniform m gives zero torque", "[spin_torque_gpu][gpu]") {
     StructuredGrid g(4, 4, 1, 5e-9, 5e-9, 5e-9);
     const auto mat = make_py();

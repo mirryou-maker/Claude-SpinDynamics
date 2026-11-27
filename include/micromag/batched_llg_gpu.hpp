@@ -41,6 +41,9 @@ struct BatchedLLGConfig {
     Real P      = 0.5;
     Real Lambda = 1.0;
     Real beta   = 0.0;
+    // Gilbert-form STT converted to LL with alpha (default). false = legacy
+    // pre-2026-11 unconverted torque (reproduce old results only).
+    bool gilbert_form = true;
     Vec3 p      = {0, 0, 1};
 };
 

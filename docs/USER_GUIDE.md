@@ -680,6 +680,24 @@ Interfacial and bulk DMI are provided (`InterfacialDMIFieldGPU`, `BulkDMIFieldGP
 - **Magnetoelastic** anisotropy from a strain tensor.
 - **Surface** (Néel) anisotropy at film interfaces.
 
+### 6.2a Spin torques are Gilbert-form (fixed 2026-11)
+
+All three spin torques below (Slonczewski, SOT, Zhang–Li) are **defined in the Gilbert form** of the LLG
+equation, `dm/dt = −γ m×H + α m×dm/dt + T`, as in the literature and in mumax3. The integrators evaluate
+the explicit Landau–Lifshitz form, so each torque enters as `(T + α m×T)/(1+α²)` (mumax3
+`addslonczewskitorque2` / `addzhanglitorque2`). Consequences:
+
+- For Zhang–Li, **ξ is the physical non-adiabatic β**: ξ = α gives a rigid drift v = u; in the
+  precessional regime of an axially symmetric wall v = u(1+αξ)/(1+α²).
+- A pure damping-like Gilbert torque acquires a field-like part of relative size α in LL form (and vice versa).
+- The conversion uses the uniform `mat.alpha` (batched integrators: `cfg.alpha`); per-cell α from a
+  `MaterialField3D` is not used inside the torque.
+
+**Before 2026-11 the torques were added to the LL right-hand side without this conversion** (ξ then acted
+as β_eff ≈ α + ξ(1+α²); DL/FL mixing by α was missing). `torque.gilbert_form = False` (and
+`cfg.gilbert_form = False` on `BatchedLLGConfig` / `BatchedMacrospinConfig`) restores the old behaviour
+for reproducing earlier results only. Regression tests: `tests/test_stt_gilbert_ll.cpp`.
+
 ### 6.3 Spin-transfer torque (Slonczewski)
 
 Current-perpendicular-to-plane (CPP) STT:
@@ -713,6 +731,11 @@ a_SOT = γ₀ ħ |J_c| |θ_SH| / (2 e Ms d_FM)
 
 Adiabatic + non-adiabatic torque from an in-plane spin-polarized current (used for SP#5 vortex-core
 gyration): parameters current density **J**, polarization **P**, non-adiabaticity **ξ**.
+
+```
+Gilbert form:  T_ZL = u [ (ĵ·∇)m − ξ m×(ĵ·∇)m ],   u = P μ_B |J| / (e Ms)
+LL form used:  u/(1+α²) [ −(1+αξ) m×(m×(ĵ·∇)m) − (ξ−α) m×(ĵ·∇)m ]      (see §6.2a)
+```
 
 ### 6.6 Stochastic LLG (thermal fluctuations)
 
@@ -845,6 +868,12 @@ heff = mm.EffectiveFieldSum()
 heff.add(exch); heff.add(demag); heff.add(zeeman)
 heff.total_energy(m, mat)        # total energy [J]
 ```
+
+> **`DemagFieldPeriodic` is periodic along all three axes** (image sum over ±`n_rep` in x, y and z,
+> k = 0 mode zeroed). One-axis periodicity such as mumax3 `SetPBC(10, 0, 0)` (a track periodic in x,
+> open in y and z) is **not supported**; on a thin film the periodic kernel also removes the
+> thickness-direction shape anisotropy (N_z). For such geometries use the open-BC `DemagField` on a
+> long sample, or mumax3.
 
 ### 8.4 GPU field drop-ins
 

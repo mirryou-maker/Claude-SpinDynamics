@@ -1,9 +1,9 @@
 ﻿#pragma once
-// spin_torque_gpu.hpp ??GPU spin torque kernels (STT, SOT, Zhang-Li).
+// spin_torque_gpu.hpp — GPU spin torque kernels (STT, SOT, Zhang-Li).
 //
-// GPU spin torques add to d_dm_out [1/s] (component-major [3횞N]).
+// GPU spin torques add to d_dm_out [1/s] (component-major [3×N]).
 // They are applied AFTER launch_llg_torque() at each integrator stage:
-//   H_eff ??LLG torque ??+ spin torques ??weighted accumulate ??m update
+//   H_eff → LLG torque → + spin torques → weighted accumulate → m update
 //
 // All classes take StructuredGrid at construction (for N, dx, dy, dz).
 // Interface: ISpinTorqueGPU (pure virtual) + SpinTorqueSumGPU (compositor)
@@ -28,10 +28,10 @@
 namespace micromag {
 
 // ---------------------------------------------------------------------------
-// ISpinTorqueGPU ??abstract interface for GPU spin torques.
+// ISpinTorqueGPU — abstract interface for GPU spin torques.
 //
 // accumulate_gpu_ptr: adds dm/dt [1/s] to d_dm_out in-place.
-// d_m and d_dm_out are component-major [3횞N] on device.
+// d_m and d_dm_out are component-major [3×N] on device.
 // ---------------------------------------------------------------------------
 class ISpinTorqueGPU {
 public:
@@ -41,10 +41,18 @@ public:
 
     // P2: redirect to a shared stream (same pattern as IEffectiveFieldGPU).
     virtual void set_stream(void* /*s*/) {}
+
+    // Gilbert-form torque converted to LL with mat.alpha (default); see
+    // spin_torque.hpp. false = legacy pre-2026-11 unconverted behaviour.
+    bool gilbert_form() const      { return gilbert_form_; }
+    void set_gilbert_form(bool on) { gilbert_form_ = on; }
+
+protected:
+    bool gilbert_form_ = true;
 };
 
 // ---------------------------------------------------------------------------
-// SpinTorqueSumGPU ??ordered compositor of ISpinTorqueGPU pointers.
+// SpinTorqueSumGPU — ordered compositor of ISpinTorqueGPU pointers.
 // ---------------------------------------------------------------------------
 class SpinTorqueSumGPU {
 public:
@@ -72,16 +80,16 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// SlonczewskiSTTGPU ??Slonczewski CPP spin-transfer torque
+// SlonczewskiSTTGPU — Slonczewski CPP spin-transfer torque
 //
-// ? = a_J [m횞(m횞p?)] + b_J [m횞p?]
-//   a_J = 款?침 J P / (2 e Ms d)   [1/s]
-//   b_J = -棺 a_J
+// τ = a_J [m×(m×p̂)] + b_J [m×p̂]
+//   a_J = γ₀ħ J P / (2 e Ms d)   [1/s]
+//   b_J = -β a_J
 // ---------------------------------------------------------------------------
 class SlonczewskiSTTGPU : public ISpinTorqueGPU {
 public:
     // grid  : simulation grid (needed for N)
-    // J     : current density [A/m짼] (signed; >0 = e??from FL to RL)
+    // J     : current density [A/m^2] (signed; >0 = e- from FL to RL)
     // P     : spin polarisation [0,1]
     // d     : free-layer thickness [m]
     // p     : reference polarisation direction (normalised internally)
@@ -113,7 +121,7 @@ public:
     void set_beta(Real beta)     { beta_ = beta; }
     void set_Lambda(Real Lambda) { lambda_ = Lambda; }
 
-    // Damping-like coefficient base·ε(m·p): γ₀ħJ/(2·e·Ms·d)·ε. mdotp = m·p
+    // Damping-like coefficient base·ε(m·p): γ₀ħJ/(e·Ms·d)·ε. mdotp = m·p
     // (default +1, i.e. m ∥ p, where ε = P/2 for every Λ).
     double a_J(double Ms, double mdotp = 1.0) const;
 
@@ -126,15 +134,15 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// SpinOrbitTorqueGPU ??spin Hall effect (SOT)
+// SpinOrbitTorqueGPU — spin Hall effect (SOT)
 //
-// ? = a_SOT [管_DL m횞(m횞??) + 管_FL (m횞??)]
-//   a_SOT = 款?침 J_c 罐_SH / (2 e Ms d_fm)   [1/s]
+// τ = a_SOT [η_DL m×(m×σ̂) + η_FL (m×σ̂)]
+//   a_SOT = γ₀ħ J_c θ_SH / (2 e Ms d_fm)   [1/s]
 // ---------------------------------------------------------------------------
 class SpinOrbitTorqueGPU : public ISpinTorqueGPU {
 public:
     // grid    : simulation grid (needed for N)
-    // J_c     : charge current density [A/m짼] (signed)
+    // J_c     : charge current density [A/m²] (signed)
     // theta_SH: spin Hall angle (signed; e.g. -0.07 for Ta, +0.12 for Pt)
     // d_fm    : FM thickness [m]
     // sigma   : spin-Hall polarisation direction (normalised internally)
@@ -174,18 +182,18 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// ZhangLiSTTGPU ??current-driven domain wall motion (CIP-STT)
+// ZhangLiSTTGPU — current-driven domain wall motion (CIP-STT)
 //
-// ? = u [(캔쨌??m ??刮 m횞(캔쨌??m]
-//   u = P 關_B |J| / (e Ms)   [m/s]
+// dm/dt = u [(u_hat.grad)m - xi m x (u_hat.grad)m]
+//   u = P μ_B |J| / (e Ms)   [m/s]
 // Gradient by finite differences (Neumann BC, 1st-order at boundaries).
 // ---------------------------------------------------------------------------
 class ZhangLiSTTGPU : public ISpinTorqueGPU {
 public:
     // grid : simulation grid (for N, nx, ny, nz, dx, dy, dz)
-    // J    : current density vector [A/m짼], e.g. {1e12, 0, 0}
+    // J    : current density vector [A/m²], e.g. {1e12, 0, 0}
     // P    : spin polarisation [0,1]
-    // xi   : non-adiabaticity parameter (typically 0.01??.1)
+    // xi   : non-adiabaticity parameter (typically 0.01-0.1)
     ZhangLiSTTGPU(const StructuredGrid& grid, Vec3 J, Real P, Real xi);
     ~ZhangLiSTTGPU();
 

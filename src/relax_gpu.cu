@@ -1,9 +1,9 @@
-﻿// relax_gpu.cu ??GPU energy minimisation (RelaxGPU + MinimizeGPU).
+﻿// relax_gpu.cu — GPU energy minimisation (RelaxGPU + MinimizeGPU).
 //
 // All stepping and convergence checking stay on GPU.
 // Only ONE scalar D2H per convergence check (max torque or energy).
 //
-// Memory layout: [3횞N] component-major, x-fastest.
+// Memory layout: [3×N] component-major, x-fastest.
 
 #ifdef MICROMAG_CUDA
 
@@ -63,7 +63,7 @@ static void cub_sum(void*& d_tmp, size_t& cap,
 
 // ===========================================================================
 // Damping-only Euler step:
-//   dm/dt = -款'慣關? m횞(m횞H)   (no precession)
+//   dm/dt = -γ'αμ₀ m×(m×H)   (no precession)
 //   m_new = m + dt * dm/dt,   then normalise
 // ===========================================================================
 __global__ static void damping_euler_kernel(
@@ -81,17 +81,17 @@ __global__ static void damping_euler_kernel(
                  Hy = static_cast<double>(H[1*N+idx]),
                  Hz = static_cast<double>(H[2*N+idx]);
 
-    // mxH = m 횞 H
+    // mxH = m × H
     const double mxHx = my*Hz - mz*Hy;
     const double mxHy = mz*Hx - mx*Hz;
     const double mxHz = mx*Hy - my*Hx;
 
-    // m횞(m횞H)
+    // m×(m×H)
     const double mxmxHx = my*mxHz - mz*mxHy;
     const double mxmxHy = mz*mxHx - mx*mxHz;
     const double mxmxHz = mx*mxHy - my*mxHx;
 
-    // dm = -款'慣關? m횞(m횞H) 횞 dt
+    // dm = -γ'αμ₀ m×(m×H) × dt
     double nx = mx - gp_alpha * mxmxHx * dt;
     double ny = my - gp_alpha * mxmxHy * dt;
     double nz = mz - gp_alpha * mxmxHz * dt;
@@ -127,10 +127,10 @@ __global__ static void torque_sq_kernel(
 }
 
 // ===========================================================================
-// Per-cell energy: e[i] = -mu0/2 * Ms * m[i]쨌H[i] * dV  (exchange + demag)
-// We store just m쨌H (energy density / (mu0*Ms*dV/2))
+// Per-cell energy: e[i] = -mu0/2 * Ms * m[i]·H[i] * dV  (exchange + demag)
+// We store just m·H (energy density / (mu0*Ms*dV/2))
 // For total energy, the caller sums and scales.
-// Actually, let's store m쨌H (dimensionless dot product), and scale later.
+// Actually, let's store m·H (dimensionless dot product), and scale later.
 // ===========================================================================
 __global__ static void mdot_H_kernel(
     double* __restrict__       e_out,  // [N] (w_i) m.H per cell - double for reduction
@@ -149,7 +149,7 @@ __global__ static void mdot_H_kernel(
 }
 
 // ===========================================================================
-// copy [3N] GPU buffer ??another (for trial step in minimize)
+// copy [3N] GPU buffer → another (for trial step in minimize)
 // ===========================================================================
 __global__ static void copy3N_kernel(GReal* dst, const GReal* src, int N3) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -407,7 +407,7 @@ double MinimizeGPU::compute_energy(const Material& mat,
     // H_eff for current d_m_
     compute_H_eff_for(d_m_, mat, demag, exch, zeeman, aniso);
 
-    // Per-cell m쨌H
+    // Per-cell m·H
     const double h_sum = reduce_mdotH_sum(d_m_);
 
     // E = -mu0/2 * sum(Ms_i m.H) * dV. With no per-cell Ms field the
@@ -444,7 +444,7 @@ int MinimizeGPU::run(const Material& mat,
         // Energy before trial step
         const double E0 = reduce_mdotH_sum(d_m_);
 
-        // Trial step: copy m ??m_trial, advance m_trial
+        // Trial step: copy m → m_trial, advance m_trial
         copy3N_kernel<<<(3*N+blk-1)/blk, blk, 0, s>>>(
             d_m_trial_,
             d_m_,
@@ -461,7 +461,7 @@ int MinimizeGPU::run(const Material& mat,
         const double E1 = reduce_mdotH_sum(d_m_trial_);
 
         if (E1 < E0) {
-            // Accept: swap m ??m_trial
+            // Accept: swap m ↔ m_trial
             std::swap(d_m_, d_m_trial_);
             dt = std::min(opts.dt_max, dt * 1.2);
         } else {
@@ -482,7 +482,7 @@ int MinimizeGPU::run(const Material& mat,
 }
 
 // ===========================================================================
-// RelaxGPU ??FieldSumGPU overloads
+// RelaxGPU — FieldSumGPU overloads
 // ===========================================================================
 void RelaxGPU::compute_H_eff(const Material& mat, IDemagGPU& demag,
                                FieldSumGPU& extra_fields) {
@@ -534,7 +534,7 @@ int RelaxGPU::run(const Material& mat, IDemagGPU& demag,
 }
 
 // ===========================================================================
-// MinimizeGPU ??FieldSumGPU overloads
+// MinimizeGPU — FieldSumGPU overloads
 // ===========================================================================
 void MinimizeGPU::compute_H_eff_for(GReal* d_m_src, const Material& mat,
                                      IDemagGPU& demag, FieldSumGPU& extra_fields) {

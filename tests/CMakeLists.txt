@@ -34,6 +34,7 @@ add_executable(unit_tests
     test_exchange.cpp
     test_llg.cpp
     test_spin_torque.cpp
+    test_stt_gilbert_ll.cpp
     test_demag.cpp
     test_demag_periodic.cpp
     test_rkky.cpp
@@ -76,6 +77,7 @@ if(MICROMAG_USE_CUDA)
         test_relax_gpu.cpp              # P4: RelaxGPU + MinimizeGPU tests
         test_field_sum_gpu.cpp          # P2: FieldSumGPU compositor tests
         test_spin_torque_gpu.cpp        # P3: GPU STT/SOT/Zhang-Li tests
+        test_batched_stt_gpu.cpp        # batched (macrospin, LLG) Slonczewski STT vs CPU RK4
         test_new_apis_gpu.cpp           # Priority 1-2: per-cell material, RKKYFieldGPU, ZeemanSpatialGPU
         test_magnetoelastic_gpu.cpp     # MagnetoelasticFieldGPU vs CPU (B1/B2)
         test_surface_anisotropy_gpu.cpp # SurfaceAnisotropyFieldGPU vs CPU (interface PMA)

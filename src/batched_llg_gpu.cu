@@ -15,6 +15,7 @@
 #include "micromag/gpu_rng.hpp"       // G0-4 device Philox helper
 #include "micromag/gpu_real.hpp"
 #include "micromag/types.hpp"
+#include "micromag/spin_torque.hpp"  // gilbert_to_ll_mxmxv
 
 namespace micromag {
 
@@ -97,12 +98,12 @@ __global__ void thermal_kernel(GReal* __restrict__ H, const double* __restrict__
 }
 
 // ω = gp(H + α m×H) + ω_STT,  ω_STT = −a_J(m×p̂) − b_J p̂,
-// a_J = base_r·ε(m·p̂), base_r = γ₀ħ J[r]/(2 e Ms d), b_J = −β a_J.
+// a_J = base_r·ε(m·p̂), base_r = γ₀ħ J[r]/(e Ms d), b_J = −β a_J.
 __global__ void omega_kernel(GReal* __restrict__ w, const GReal* __restrict__ m,
                              const GReal* __restrict__ H, const double* __restrict__ Jarr,
                              int R, long N, double gp, double alpha,
                              double g0hbar_over_2eMsd, double Pval, double lam2,
-                             double beta, double px, double py, double pz)
+                             double k1, double k2, double px, double py, double pz)
 {
     long tid = blockIdx.x * blockDim.x + threadIdx.x;
     if (tid >= R * N) return;
@@ -117,8 +118,10 @@ __global__ void omega_kernel(GReal* __restrict__ w, const GReal* __restrict__ m,
     // STT
     const double mdotp = mx*px + my*py + mz*pz;
     const double eps = Pval * lam2 / ((lam2 + 1.0) + (lam2 - 1.0)*mdotp);
-    const double aj = g0hbar_over_2eMsd * Jarr[r] * eps;
-    const double bj = -beta * aj;
+    // (k1, k2) = Gilbert->LL map of (1, -beta) (host side)
+    const double aj0 = g0hbar_over_2eMsd * Jarr[r] * eps;
+    const double aj = aj0 * k1;
+    const double bj = aj0 * k2;
     const double mpx = my*pz - mz*py, mpy = mz*px - mx*pz, mpz = mx*py - my*px;
     wx += -aj*mpx - bj*px; wy += -aj*mpy - bj*py; wz += -aj*mpz - bj*pz;
     w[base+0*N+idx] = static_cast<GReal>(wx);
@@ -249,10 +252,13 @@ void BatchedLLGGPU::substep_(unsigned long long noise_offset) {
     const double pre_x = preM / (dx_*dx_), pre_y = preM / (dy_*dy_), pre_z = preM / (dz_*dz_);
     const double twoK = 2.0 * double(cfg_.K1) / (constants::mu_0 * double(cfg_.Ms));
     const double g0hbar = constants::gamma_0 * constants::hbar /
-                          (2.0 * constants::e_charge * double(cfg_.Ms) * double(cfg_.d_free));
+                          (constants::e_charge * double(cfg_.Ms) * double(cfg_.d_free));
     const double lam2 = double(cfg_.Lambda) * double(cfg_.Lambda);
     const double V = dx_*dy_*dz_;
     const double dt = double(dt_);
+    const TorqueCoeffs stt_k = cfg_.gilbert_form
+        ? gilbert_to_ll_mxmxv(Real{1}, -Real(cfg_.beta), Real(alpha))
+        : TorqueCoeffs{Real{1}, -Real(cfg_.beta)};
 
     GReal* m  = static_cast<GReal*>(d_m_);
     GReal* m0 = static_cast<GReal*>(d_m0_);
@@ -269,7 +275,7 @@ void BatchedLLGGPU::substep_(unsigned long long noise_offset) {
     if (demag_) demag_->accumulate_add(m0, H, double(cfg_.Ms), nullptr);
     GPU_LAUNCH(thermal_kernel, nblocks(RN), TPB, 0, 0, H, T, R_, N, double(cfg_.Ms), alpha, V, dt, seed_, noise_offset);
     GPU_LAUNCH(omega_kernel, nblocks(RN), TPB, 0, 0, w1, m0, H, J, R_, N, gp, alpha, g0hbar,
-        double(cfg_.P), lam2, double(cfg_.beta), cfg_.p.x, cfg_.p.y, cfg_.p.z);
+        double(cfg_.P), lam2, stt_k.c1, stt_k.c2, cfg_.p.x, cfg_.p.y, cfg_.p.z);
     GPU_LAUNCH(rotate_kernel, nblocks(RN), TPB, 0, 0, m, m0, w1, R_, N, dt);
     // corrector (same noise realisation)
     GPU_LAUNCH(field_kernel, nblocks(RN), TPB, 0, 0, H, m, R_, nx_, ny_, nz_, pre_x, pre_y, pre_z,
@@ -277,7 +283,7 @@ void BatchedLLGGPU::substep_(unsigned long long noise_offset) {
     if (demag_) demag_->accumulate_add(m, H, double(cfg_.Ms), nullptr);
     GPU_LAUNCH(thermal_kernel, nblocks(RN), TPB, 0, 0, H, T, R_, N, double(cfg_.Ms), alpha, V, dt, seed_, noise_offset);
     GPU_LAUNCH(omega_kernel, nblocks(RN), TPB, 0, 0, w2, m, H, J, R_, N, gp, alpha, g0hbar,
-        double(cfg_.P), lam2, double(cfg_.beta), cfg_.p.x, cfg_.p.y, cfg_.p.z);
+        double(cfg_.P), lam2, stt_k.c1, stt_k.c2, cfg_.p.x, cfg_.p.y, cfg_.p.z);
     GPU_LAUNCH(avg_kernel, nblocks(RN3), TPB, 0, 0, w1, w1, w2, RN3);
     GPU_LAUNCH(rotate_kernel, nblocks(RN), TPB, 0, 0, m, m0, w1, R_, N, dt);
     mg::check_last("batched_llg substep");

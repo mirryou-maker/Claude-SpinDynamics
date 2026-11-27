@@ -1,13 +1,13 @@
-﻿// exchange_gpu.cu ??GPU exchange field (Phase G, Step G1)
+﻿// exchange_gpu.cu — GPU exchange field (Phase G, Step G1)
 //
 // Implements the same 6-point Laplacian as ExchangeField (CPU):
-//   H_exch[cell] += (2A / 關?Ms) 횞 誇_짹x,짹y,짹z  (m_neigh ??m_self) / d짼
+//   H_exch[cell] += (2A / μ₀Ms) × Σ_±x,±y,±z  (m_neigh − m_self) / d²
 //
-// Memory layout: [3 횞 N] component-major
+// Memory layout: [3 × N] component-major
 //   buf[c*N + idx],  idx = ix + nx*(iy + ny*iz)  (x-fastest)
-//   c = 0 ??Mx,  1 ??My,  2 ??Mz
+//   c = 0 → Mx,  1 → My,  2 → Mz
 //
-// Neumann BC: out-of-bounds neighbor ??use self ??contribution = 0.
+// Neumann BC: out-of-bounds neighbor → use self → contribution = 0.
 // This exactly matches CPU ExchangeField with BoundaryCondition::Neumann.
 
 #ifdef MICROMAG_CUDA
@@ -42,27 +42,27 @@ namespace micromag {
 // ===========================================================================
 // CUDA kernel: 6-point Laplacian exchange field
 //
-// One thread per cell (1-D launch, idx ??[0, N)).
-// Neumann BC: when idx_neigh == idx (boundary cell), m_neigh ??m_self = 0.
+// One thread per cell (1-D launch, idx ∈ [0, N)).
+// Neumann BC: when idx_neigh == idx (boundary cell), m_neigh − m_self = 0.
 // ===========================================================================
 __global__ static void exchange_kernel(
-    GReal* __restrict__       H_out,   // [3횞N] add into (never zeros)
-    const GReal* __restrict__ m,       // [3횞N] magnetization
+    GReal* __restrict__       H_out,   // [3xN] add into (never zeros)
+    const GReal* __restrict__ m,       // [3xN] magnetization
     int nx, int ny, int nz,
-    double fx,                          // 2A/(關? Ms dx짼)
-    double fy,                          // 2A/(關? Ms dy짼)
-    double fz)                          // 2A/(關? Ms dz짼)
+    double fx,                          // 2A/(μ₀ Ms dx²)
+    double fy,                          // 2A/(μ₀ Ms dy²)
+    double fz)                          // 2A/(μ₀ Ms dz²)
 {
     const int N   = nx * ny * nz;
     const int idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (idx >= N) return;
 
-    // Decompose linear index ??(ix, iy, iz)
+    // Decompose linear index → (ix, iy, iz)
     const int ix = idx % nx;
     const int iy = (idx / nx) % ny;
     const int iz = idx / (nx * ny);
 
-    // Neighbor linear indices; Neumann BC: clamp to self (??zero contribution)
+    // Neighbor linear indices; Neumann BC: clamp to self (-> zero contribution)
     const int idx_xm = (ix > 0)    ? idx - 1      : idx;
     const int idx_xp = (ix < nx-1) ? idx + 1      : idx;
     const int idx_ym = (iy > 0)    ? idx - nx      : idx;
@@ -86,17 +86,18 @@ __global__ static void exchange_kernel(
 }
 
 // ===========================================================================
-// CUDA kernel: 6-point Laplacian ??Neumann BC, 2D shared-memory tile.
+// CUDA kernel: 6-point Laplacian — Neumann BC, 2D shared-memory tile.
 //
-// Block: EXCH_BX횞EXCH_BY = 32횞8 = 256 threads.
-// Shared tile: (BX+2)횞(BY+2) per component = 34횞10 = 340 doubles per comp.
-// Total shared mem: 3 횞 340 횞 8 = 8160 bytes (well within 48KB limit).
+// Block: EXCH_BX×EXCH_BY = 32×8 = 256 threads.
+// Shared tile: (BX+2)×(BY+2) per component = 34×10 = 340 doubles per comp.
+// Total shared mem: 3 × 340 × 8 = 8160 bytes (well within 48KB limit).
 //
 // x,y neighbors are served from the tile; z-neighbors from global memory.
 // Neumann BC: boundary clamping happens via block-level halo indices
 // (halo_ixL/R, halo_iyB/T) that clamp to [0, n-1].  OOB threads load the
 // clamped Neumann extension into their tile slot; in-bounds threads read
-// adjacent slots ??zero contribution at the boundary.  ??// ===========================================================================
+// adjacent slots -> zero contribution at the boundary.
+// ===========================================================================
 #define EXCH_BX 32
 #define EXCH_BY 8
 
@@ -130,7 +131,7 @@ __global__ static void exchange_kernel_smem(
     for (int c = 0; c < 3; ++c) {
         const int base = c * N;
 
-        // Center: clamped index ??OOB threads load Neumann extension
+        // Center: clamped index → OOB threads load Neumann extension
         tile[c][ty + 1][tx + 1] = m[base + cix + nx * (ciy + iz_off)];
 
         // Left halo (tx == 0 loads for entire column)
@@ -174,7 +175,7 @@ __global__ static void exchange_kernel_smem(
 #undef EXCH_BY
 
 // ===========================================================================
-// CUDA kernel: 6-point Laplacian ??periodic BC (wrap-around indices)
+// CUDA kernel: 6-point Laplacian — periodic BC (wrap-around indices)
 // ===========================================================================
 __global__ static void exchange_kernel_periodic(
     GReal* __restrict__       H_out,
@@ -213,7 +214,7 @@ __global__ static void exchange_kernel_periodic(
 }
 
 // ===========================================================================
-// CUDA kernel: 6-point Laplacian ??per-cell A and Ms (Neumann BC)
+// CUDA kernel: 6-point Laplacian — per-cell A and Ms (Neumann BC)
 // ===========================================================================
 __global__ static void exchange_kernel_percell(
     GReal* __restrict__       H_out,
@@ -237,7 +238,7 @@ __global__ static void exchange_kernel_percell(
     const int iy = (idx / nx) % ny;
     const int iz = idx / (nx * ny);
 
-    // Neighbor indices (Neumann: clamp to self ??zero contribution)
+    // Neighbor indices (Neumann: clamp to self → zero contribution)
     const int idx_xm = (ix > 0)    ? idx - 1      : idx;
     const int idx_xp = (ix < nx-1) ? idx + 1      : idx;
     const int idx_ym = (iy > 0)    ? idx - nx      : idx;
@@ -452,7 +453,7 @@ ExchangeFieldGPU::~ExchangeFieldGPU() {
 }
 
 // ===========================================================================
-// accumulate ??upload m, run kernel, download H and add to H_out
+// accumulate — upload m, run kernel, download H and add to H_out
 // ===========================================================================
 void ExchangeFieldGPU::accumulate(const VectorField3D& m,
                                    const Material& mat,
@@ -467,7 +468,7 @@ void ExchangeFieldGPU::accumulate(const VectorField3D& m,
     const double fz  = pre / (dz_ * dz_);
 
     // ------------------------------------------------------------------
-    // 1. Pack VectorField3D ??compact host buffer [Mx|My|Mz]
+    // 1. Pack VectorField3D → compact host buffer [Mx|My|Mz]
     // ------------------------------------------------------------------
     std::vector<GReal> h_m(3 * N_);
     for (Index i = 0; i < static_cast<Index>(N_); ++i) {
@@ -532,7 +533,7 @@ void ExchangeFieldGPU::accumulate(const VectorField3D& m,
 }
 
 // ===========================================================================
-// accumulate_gpu_ptr ??direct GPU-pointer path (no PCIe; used in G6 pipeline)
+// accumulate_gpu_ptr — direct GPU-pointer path (no PCIe; used in G6 pipeline)
 //
 // Caller is responsible for zeroing d_H_out before this call (or relying on
 // prior accumulation order). Uses the same stream_ as accumulate().
@@ -705,7 +706,7 @@ void ExchangeFieldGPU::clear_inter_exchange() {
 }
 
 // ===========================================================================
-// energy ??delegates to CPU ExchangeField (G3+ will add GPU reduction)
+// energy — delegates to CPU ExchangeField (G3+ will add GPU reduction)
 // ===========================================================================
 // Build a CPU mirror carrying this instance's BC, per-cell material, mask,
 // region map and inter-region table so both energy entry points agree with

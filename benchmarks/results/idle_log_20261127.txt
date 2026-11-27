@@ -1,0 +1,8 @@
+﻿start 2026-11-27T09:32:11
+0 %, 2621 MiB, 33
+CPU total %: 35.1
+end 2026-11-27T09:55:54
+CPU total %: 38.9
+rerun start 2026-11-27T09:56:51 CPU%: 33.1 GPU: 0 %
+mumax rerun 2026-11-27T10:09:04 CPU%: 43.1 GPU: 0 %
+mumax rerun2 2026-11-27T10:09:28 CPU%: 64.5 GPU: 0 %

@@ -21,7 +21,7 @@ OUT    = HERE / "_throughput_out"
 
 EXES = {
     "mumax3":   r"D:/Mumax3/mumax3.exe",
-    "mumax-co": r"D:/Claude-Code-R/MuMax-CO/mumax3-src/mumax3.exe",
+    "mumax-co": r"D:/Claude-Code-R/Done/MuMax-CO/mumax3-src/mumax3.exe",
 }
 
 # (id, mx3_stem, nx, ny, nz, dim, large)
@@ -62,8 +62,12 @@ def run_mx3(exe, mx3_path):
     p = subprocess.run([exe, "-f", "-o", str(out_dir), str(mx3_path)],
                        capture_output=True, text=True, timeout=900)
     wall = time.perf_counter() - t0
-    low = (p.stdout + p.stderr).lower()
-    ok = "panic" not in low and ("error" not in low or "no error" in low)
+    # Ignore mumax3's harmless "//CPU info: Unknown, Error: exec: "wmic" ..." banner
+    # (wmic is absent on recent Windows builds); judge success on the rest.
+    lines = [ln for ln in (p.stdout + p.stderr).lower().splitlines()
+             if not ln.startswith("//cpu info")]
+    low = " ".join(lines)
+    ok = p.returncode == 0 and "panic" not in low and ("error" not in low or "no error" in low)
     return wall, ok
 
 
