@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "gpu_test_tol.hpp"
 #include "micromag/grid.hpp"
 #include "micromag/field.hpp"
 #include "micromag/material.hpp"
@@ -76,7 +77,9 @@ TEST_CASE("DemagFieldPeriodicGPU: matches CPU for Mx excitation (8x8x4)", "[dema
     Material mat = Material::permalloy();
 
     auto [Hc, Hg] = demag_per_both(g, mat, Vec3{1, 0, 0});
-    REQUIRE_THAT(max_abs(Hc, Hg), WithinAbs(0.0, 1e4));   // <10kA/m ~ 1e-5 relative
+    // Shared image-sum kernel (demag_tensor.hpp) → double build agrees to
+    // round-off; f32 keeps the historic single-precision tolerance.
+    REQUIRE_THAT(max_abs(Hc, Hg), WithinAbs(0.0, gtol(1e-5, 1e4)));
 }
 
 TEST_CASE("DemagFieldPeriodicGPU: matches CPU for Mz excitation (8x8x4)", "[demag_periodic][gpu]") {
@@ -84,7 +87,7 @@ TEST_CASE("DemagFieldPeriodicGPU: matches CPU for Mz excitation (8x8x4)", "[dema
     Material mat = Material::permalloy();
 
     auto [Hc, Hg] = demag_per_both(g, mat, Vec3{0, 0, 1});
-    REQUIRE_THAT(max_abs(Hc, Hg), WithinAbs(0.0, 1e4));
+    REQUIRE_THAT(max_abs(Hc, Hg), WithinAbs(0.0, gtol(1e-5, 1e4)));
 }
 
 TEST_CASE("DemagFieldPeriodicGPU: matches CPU for random m (16x12x2)", "[demag_periodic][gpu]") {
@@ -106,7 +109,10 @@ TEST_CASE("DemagFieldPeriodicGPU: matches CPU for random m (16x12x2)", "[demag_p
     DemagFieldPeriodic    cpu(g); cpu.accumulate(m, mat, Hc);
     DemagFieldPeriodicGPU gpu(g); gpu.accumulate(m, mat, Hg);
 
-    REQUIRE_THAT(max_abs(Hc, Hg), WithinAbs(0.0, 5e4));  // <50kA/m ~1e-4 rel
+    // Before 2026-12 this needed 5e4 A/m: the GPU class had its own Newell
+    // helper that dropped the x<0 / y<0 atan terms of g(x,y,z) (wrong N_xy,
+    // N_xz, N_yz at negative minimum-image offsets). Now one shared kernel.
+    REQUIRE_THAT(max_abs(Hc, Hg), WithinAbs(0.0, gtol(1e-5, 5e4)));
 }
 
 TEST_CASE("DemagFieldPeriodicGPU: energy matches CPU", "[demag_periodic][gpu]") {
@@ -129,7 +135,7 @@ TEST_CASE("DemagFieldPeriodicGPU: energy matches CPU", "[demag_periodic][gpu]") 
 
     // Use absolute tolerance: energy magnitudes can be very small
     const Real E_ref = std::max(std::abs(E_cpu), std::abs(E_gpu));
-    REQUIRE_THAT(std::abs(E_gpu - E_cpu), WithinAbs(0.0, 1e-4 * E_ref + 1e-30));
+    REQUIRE_THAT(std::abs(E_gpu - E_cpu), WithinAbs(0.0, gtol(1e-11, 1e-4) * E_ref + 1e-30));
 }
 
 TEST_CASE("DemagFieldPeriodicGPU: accumulate is additive (H_out += H_demag)", "[demag_periodic][gpu]") {

@@ -16,7 +16,7 @@ namespace micromag {
 
 MFMImage::MFMImage(const StructuredGrid& grid, Real lift_m, TipMode tip)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.require_uniform_z("MFMImage")),
       lift_m_(lift_m), tip_(tip),
       fft_nx_(nx_ / 2 + 1)
 {

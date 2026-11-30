@@ -312,6 +312,17 @@ int RelaxGPU::run(const Material& mat,
 MinimizeGPU::MinimizeGPU(const StructuredGrid& grid)
     : grid_(&grid), N_(static_cast<size_t>(grid.size())) {
     relax_alloc(N_, d_m_, d_H_, d_max_, stream_, &d_m_trial_, &d_energy_);
+    if (!grid.is_uniform_z()) {
+        // Layered grid: the line-search energy sum must weight each cell by its
+        // volume; store V_i/V_ref (V_ref = layer-0 cell volume) as the weight.
+        vol_w_.resize(N_);
+        const Index nxy = grid.nx() * grid.ny();
+        for (size_t i = 0; i < N_; ++i)
+            vol_w_[i] = grid.dz(static_cast<Index>(i) / nxy) / grid.dz(0);
+        CUDA_CHECK(cudaMalloc(&d_Ms_w_, N_ * sizeof(double)));
+        CUDA_CHECK(cudaMemcpy(d_Ms_w_, vol_w_.data(), N_ * sizeof(double),
+                              cudaMemcpyHostToDevice));
+    }
 }
 
 MinimizeGPU::~MinimizeGPU() {
@@ -325,14 +336,22 @@ void MinimizeGPU::set_Ms_field(const ScalarField3D& Ms) {
         CUDA_CHECK(cudaMalloc(&d_Ms_w_, N_ * sizeof(double)));
     std::vector<double> h(N_);
     for (size_t i = 0; i < N_; ++i)
-        h[i] = static_cast<double>(Ms[static_cast<Index>(i)]);
+        h[i] = vol_w_.empty() ? static_cast<double>(Ms[static_cast<Index>(i)])
+                              : static_cast<double>(Ms[static_cast<Index>(i)]) * vol_w_[i];
     const cudaStream_t s = static_cast<cudaStream_t>(stream_);
     CUDA_CHECK(cudaMemcpyAsync(d_Ms_w_, h.data(), N_ * sizeof(double),
                                cudaMemcpyHostToDevice, s));
     CUDA_CHECK(cudaStreamSynchronize(s));
+    ms_weighted_ = true;
 }
 
 void MinimizeGPU::clear_Ms_field() {
+    ms_weighted_ = false;
+    if (!vol_w_.empty()) {   // layered: revert to pure volume weights
+        CUDA_CHECK(cudaMemcpy(d_Ms_w_, vol_w_.data(), N_ * sizeof(double),
+                              cudaMemcpyHostToDevice));
+        return;
+    }
     if (d_Ms_w_) { cudaFree(d_Ms_w_); d_Ms_w_ = nullptr; }
 }
 
@@ -412,8 +431,9 @@ double MinimizeGPU::compute_energy(const Material& mat,
 
     // E = -mu0/2 * sum(Ms_i m.H) * dV. With no per-cell Ms field the
     // reduction is unweighted and the uniform mat.Ms multiplies here.
-    const double dV = grid_->cell_volume();
-    const double Ms_fac = d_Ms_w_ ? 1.0 : mat.Ms;
+    // Layered grid: weights carry V_i/V_ref, so dV is the layer-0 volume.
+    const double dV = vol_w_.empty() ? grid_->cell_volume() : grid_->cell_volume_layer(0);
+    const double Ms_fac = ms_weighted_ ? 1.0 : mat.Ms;
     return -constants::mu_0 * 0.5 * Ms_fac * h_sum * dV;
 }
 
@@ -557,8 +577,9 @@ double MinimizeGPU::compute_energy(const Material& mat, IDemagGPU& demag,
 
     // E = -mu0/2 * sum(Ms_i m.H) * dV. With no per-cell Ms field the
     // reduction is unweighted and the uniform mat.Ms multiplies here.
-    const double dV = grid_->cell_volume();
-    const double Ms_fac = d_Ms_w_ ? 1.0 : mat.Ms;
+    // Layered grid: weights carry V_i/V_ref, so dV is the layer-0 volume.
+    const double dV = vol_w_.empty() ? grid_->cell_volume() : grid_->cell_volume_layer(0);
+    const double Ms_fac = ms_weighted_ ? 1.0 : mat.Ms;
     return -constants::mu_0 * 0.5 * Ms_fac * h_sum * dV;
 }
 

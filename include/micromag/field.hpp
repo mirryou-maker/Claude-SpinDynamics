@@ -15,6 +15,12 @@ namespace micromag {
 
 // Forward declaration — avoids including geom_mask.hpp here.
 class GeomMask;
+class VectorField3D;
+
+// Volume-weighted mean of a vector field: sum_i v_i V_i / sum_i V_i. On a
+// uniform grid this is the plain cell average (sum_i v_i / N); on a layered
+// grid each layer is weighted by its thickness.
+Vec3 mean_magnetization(const VectorField3D& m);
 
 // ---------------------------------------------------------------------------
 // ScalarField3D — per-cell Real-valued field on a StructuredGrid.

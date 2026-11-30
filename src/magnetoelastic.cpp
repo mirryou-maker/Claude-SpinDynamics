@@ -57,7 +57,8 @@ Real MagnetoelasticField::energy(const VectorField3D& m,
                                   [[maybe_unused]] const Material& mat) const
 {
     const auto& g  = m.grid();
-    const Real  dV = g.dx() * g.dy() * g.dz();
+    const bool  uz = g.is_uniform_z();
+    const Real  dV = uz ? g.dx() * g.dy() * g.dz() : Real{1};  // layered: per-cell below
     const Index N  = g.nx() * g.ny() * g.nz();
     Real E = Real{0};
 
@@ -72,8 +73,9 @@ Real MagnetoelasticField::energy(const VectorField3D& m,
         const Real exz_v = f_exz_ ? (*f_exz_)[i] : exz_;
         const Real eyz_v = f_eyz_ ? (*f_eyz_)[i] : eyz_;
 
-        E += B1_ * (mx*mx*exx_v + my*my*eyy_v + mz*mz*ezz_v)
+        const Real e = B1_ * (mx*mx*exx_v + my*my*eyy_v + mz*mz*ezz_v)
            + Real{2} * B2_ * (mx*my*exy_v + my*mz*eyz_v + mx*mz*exz_v);
+        E += uz ? e : e * g.cell_volume_at(i);
     }
     return E * dV;
 }

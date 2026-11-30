@@ -25,9 +25,40 @@ void bind_core(py::module_& m) {
         .def_property_readonly("nz", &StructuredGrid::nz)
         .def_property_readonly("dx", &StructuredGrid::dx)
         .def_property_readonly("dy", &StructuredGrid::dy)
-        .def_property_readonly("dz", &StructuredGrid::dz)
+        .def_property_readonly("dz", [](const StructuredGrid& g) { return g.dz(); },
+             "Uniform cell thickness; raises on a layered (non-uniform z) grid.")
         .def_property_readonly("size", &StructuredGrid::size)
-        .def("cell_center", &StructuredGrid::cell_center);
+        .def("cell_center", &StructuredGrid::cell_center)
+        // --- non-uniform layer thickness (Method A) -----------------------
+        .def(py::init<Index, Index, Real, Real, std::vector<Real>>(),
+             py::arg("nx"), py::arg("ny"), py::arg("dx"), py::arg("dy"),
+             py::arg("dz_layers"),
+             "Layered grid: uniform dx, dy in-plane, per-layer thickness "
+             "dz_layers[k] along z (nz = len(dz_layers)).")
+        .def_static("layered",
+             [](Index nx, Index ny, Real dx, Real dy, std::vector<Real> t) {
+                 return std::make_shared<StructuredGrid>(nx, ny, dx, dy, std::move(t));
+             },
+             py::arg("nx"), py::arg("ny"), py::arg("dx"), py::arg("dy"),
+             py::arg("dz_layers"),
+             "Construct a grid with per-layer thickness dz_layers (Method A).")
+        .def_property_readonly("is_uniform_z", &StructuredGrid::is_uniform_z)
+        .def_property_readonly("dz_layers", &StructuredGrid::dz_layers,
+             "Layer thicknesses [m] (length nz; also defined for uniform grids).")
+        .def("dz_k", [](const StructuredGrid& g, Index k) {
+                 if (k < 0 || k >= g.nz()) throw py::index_error("layer index out of range");
+                 return g.dz(k); }, py::arg("k"), "Thickness of layer k [m].")
+        .def("z_lower", [](const StructuredGrid& g, Index k) {
+                 if (k < 0 || k > g.nz()) throw py::index_error("layer index out of range");
+                 return g.z_lower(k); }, py::arg("k"),
+             "Lower z boundary of layer k [m] (k = nz gives the total thickness).")
+        .def("cell_volume_layer", [](const StructuredGrid& g, Index k) {
+                 if (k < 0 || k >= g.nz()) throw py::index_error("layer index out of range");
+                 return g.cell_volume_layer(k); }, py::arg("k"))
+        .def_property_readonly("cell_volume", [](const StructuredGrid& g) { return g.cell_volume(); },
+             "Uniform cell volume; raises on a layered grid (use cell_volume_layer).")
+        .def_property_readonly("total_volume", &StructuredGrid::total_volume)
+        .def_property_readonly("extent", &StructuredGrid::extent);
 
     py::class_<VectorField3D>(m, "VectorField3D")
         .def(py::init<const StructuredGrid&>(), py::keep_alive<1, 2>())

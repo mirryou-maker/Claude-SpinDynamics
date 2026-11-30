@@ -8,78 +8,11 @@
 
 #include <fftw3.h>
 
+#include "micromag/demag_tensor.hpp"
 #include "micromag/types.hpp"
 #include "micromag/material_field.hpp"
 
 namespace micromag {
-
-// ---------------------------------------------------------------------------
-// Newell (1993) helpers — identical to those in demag.cpp but scoped here.
-// ---------------------------------------------------------------------------
-
-double DemagFieldPeriodic::newell_f(double x, double y, double z) {
-    x = std::abs(x); y = std::abs(y); z = std::abs(z);
-    const double x2 = x*x, y2 = y*y, z2 = z*z;
-    const double r  = std::sqrt(x2 + y2 + z2);
-    if (r == 0.0) return 0.0;
-
-    double val = 0.0;
-    const double d_xz = std::sqrt(x2 + z2);
-    if (d_xz > 0.0) val += y*(z2 - x2)*0.5*std::asinh(y/d_xz);
-    const double d_xy = std::sqrt(x2 + y2);
-    if (d_xy > 0.0) val += z*(y2 - x2)*0.5*std::asinh(z/d_xy);
-    if (std::abs(x) > 0.0) val -= x*y*z*std::atan(y*z/(x*r));
-    val += (2.0*x2 - y2 - z2)*r/6.0;
-    return val;
-}
-
-double DemagFieldPeriodic::newell_g(double x, double y, double z) {
-    z = std::abs(z);
-    const double x2 = x*x, y2 = y*y, z2 = z*z;
-    const double r  = std::sqrt(x2 + y2 + z2);
-    if (r == 0.0) return 0.0;
-
-    double val = 0.0;
-    const double d_xy = std::sqrt(x2 + y2);
-    if (d_xy > 0.0) val += x*y*z*std::asinh(z/d_xy);
-    const double d_yz = std::sqrt(y2 + z2);
-    if (d_yz > 0.0) val += y*(3.0*z2 - y2)/6.0*std::asinh(x/d_yz);
-    const double d_xz = std::sqrt(x2 + z2);
-    if (d_xz > 0.0) val += x*(3.0*z2 - x2)/6.0*std::asinh(y/d_xz);
-    if (std::abs(z) > 0.0) val -= z*z2/6.0*std::atan(x*y/(z*r));
-    if (std::abs(y) > 0.0) val -= z*y2*0.5*std::atan(x*z/(y*r));
-    if (std::abs(x) > 0.0) val -= z*x2*0.5*std::atan(y*z/(x*r));
-    val -= x*y*r/3.0;
-    return val;
-}
-
-double DemagFieldPeriodic::nxx(double x, double y, double z,
-                                 double dx, double dy, double dz) const {
-    const int nx = static_cast<int>(std::round(x/dx));
-    const int ny = static_cast<int>(std::round(y/dy));
-    const int nz = static_cast<int>(std::round(z/dz));
-    double sum = 0.0;
-    for (int ia:{0,1}) for (int ib:{0,1}) for (int ic:{0,1})
-    for (int id:{0,1}) for (int ie:{0,1}) for (int ig:{0,1}) {
-        const int sign = ((ia+ib+ic+id+ie+ig)%2 == 0) ? 1 : -1;
-        sum += sign*newell_f((nx+ia-id)*dx, (ny+ib-ie)*dy, (nz+ic-ig)*dz);
-    }
-    return sum/(4.0*constants::pi*dx*dy*dz);
-}
-
-double DemagFieldPeriodic::nxy(double x, double y, double z,
-                                 double dx, double dy, double dz) const {
-    const int nx = static_cast<int>(std::round(x/dx));
-    const int ny = static_cast<int>(std::round(y/dy));
-    const int nz = static_cast<int>(std::round(z/dz));
-    double sum = 0.0;
-    for (int ia:{0,1}) for (int ib:{0,1}) for (int ic:{0,1})
-    for (int id:{0,1}) for (int ie:{0,1}) for (int ig:{0,1}) {
-        const int sign = ((ia+ib+ic+id+ie+ig)%2 == 0) ? 1 : -1;
-        sum += sign*newell_g((nx+ia-id)*dx, (ny+ib-ie)*dy, (nz+ic-ig)*dz);
-    }
-    return sum/(4.0*constants::pi*dx*dy*dz);
-}
 
 // ---------------------------------------------------------------------------
 // Constructor
@@ -87,8 +20,9 @@ double DemagFieldPeriodic::nxy(double x, double y, double z,
 
 DemagFieldPeriodic::DemagFieldPeriodic(const StructuredGrid& grid, int n_rep)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.require_uniform_z("DemagFieldPeriodic")),
       n_rep_(n_rep),
+      far_field_rho_(demag_far_field_rho()),
       fft_nx_(nx_/2 + 1)
 {
     const std::size_t real_size    = static_cast<std::size_t>(nx_*ny_*nz_);
@@ -144,54 +78,24 @@ DemagFieldPeriodic::~DemagFieldPeriodic() {
 // ---------------------------------------------------------------------------
 
 void DemagFieldPeriodic::precompute_kernel() {
-    const double Lx = nx_*dx_, Ly = ny_*dy_, Lz = nz_*dz_;
+    // Image-sum tensor (shared with DemagFieldPeriodicGPU; demag_tensor.hpp):
+    // exact Newell near, dipole quadrature for far images (rho_ff <= 0 → legacy).
+    std::vector<DemagTensor6> T(static_cast<std::size_t>(nx_ * ny_ * nz_));
+    periodic_kernel_real(static_cast<int>(nx_), static_cast<int>(ny_), static_cast<int>(nz_),
+                         dx_, dy_, dz_, n_rep_, far_field_rho_, T.data());
 
-    // fill_k: compute image-sum kernel component into r_buf_, FFT, zero k=0.
-    auto fill_k = [&](std::vector<std::complex<double>>& K_dest,
-                       auto kernel_fn) {
-        for (Index kz = 0; kz < nz_; ++kz)
-        for (Index ky = 0; ky < ny_; ++ky)
-        for (Index kx = 0; kx < nx_; ++kx) {
-            // Minimum-image displacement (wraps at half-period)
-            const double x0 = (kx <= nx_/2) ? kx*dx_ : (kx-nx_)*dx_;
-            const double y0 = (ky <= ny_/2) ? ky*dy_ : (ky-ny_)*dy_;
-            const double z0 = (kz <= nz_/2) ? kz*dz_ : (kz-nz_)*dz_;
-
-            double val = 0.0;
-            for (int n1 = -n_rep_; n1 <= n_rep_; ++n1)
-            for (int n2 = -n_rep_; n2 <= n_rep_; ++n2)
-            for (int n3 = -n_rep_; n3 <= n_rep_; ++n3)
-                val += kernel_fn(x0 + n1*Lx, y0 + n2*Ly, z0 + n3*Lz);
-
-            r_buf_[static_cast<std::size_t>(kx + nx_*(ky + ny_*kz))] = val;
-        }
-
+    auto fill_k = [&](std::vector<std::complex<double>>& K_dest, double DemagTensor6::*comp) {
+        for (std::size_t i = 0; i < T.size(); ++i) r_buf_[i] = T[i].*comp;
         fftw_execute(plan_fwd_.get());
         K_dest = c_buf_;
         K_dest[0] = 0.0;   // k=0: no demag field for uniform m (periodic convention)
     };
-
-    // Diagonal (even symmetry — image sum handles it naturally)
-    fill_k(K_xx_, [&](double x, double y, double z) {
-        return nxx(x, y, z, dx_, dy_, dz_);
-    });
-    fill_k(K_yy_, [&](double x, double y, double z) {
-        return nxx(y, x, z, dy_, dx_, dz_);
-    });
-    fill_k(K_zz_, [&](double x, double y, double z) {
-        return nxx(z, y, x, dz_, dy_, dx_);
-    });
-
-    // Off-diagonal (nxy handles signed arguments correctly)
-    fill_k(K_xy_, [&](double x, double y, double z) {
-        return nxy(x, y, z, dx_, dy_, dz_);
-    });
-    fill_k(K_xz_, [&](double x, double y, double z) {
-        return nxy(x, z, y, dx_, dz_, dy_);
-    });
-    fill_k(K_yz_, [&](double x, double y, double z) {
-        return nxy(y, z, x, dy_, dz_, dx_);
-    });
+    fill_k(K_xx_, &DemagTensor6::xx);
+    fill_k(K_yy_, &DemagTensor6::yy);
+    fill_k(K_zz_, &DemagTensor6::zz);
+    fill_k(K_xy_, &DemagTensor6::xy);
+    fill_k(K_xz_, &DemagTensor6::xz);
+    fill_k(K_yz_, &DemagTensor6::yz);
 }
 
 // ---------------------------------------------------------------------------

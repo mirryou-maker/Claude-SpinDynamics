@@ -60,7 +60,7 @@ MaterialField3D voronoi_grains(const StructuredGrid& grid,
     std::mt19937 rng(seed);
     std::uniform_real_distribution<double> ux(0.0, grid.nx() * grid.dx());
     std::uniform_real_distribution<double> uy(0.0, grid.ny() * grid.dy());
-    std::uniform_real_distribution<double> uz(0.0, grid.nz() * grid.dz());
+    std::uniform_real_distribution<double> uz(0.0, grid.extent().z);   // layer-aware
     std::normal_distribution<double>       nK(0.0, sigma_K);
 
     const auto n = static_cast<std::size_t>(n_grains);
@@ -83,7 +83,7 @@ MaterialField3D voronoi_grains(const StructuredGrid& grid,
     for (Index k = 0; k < grid.nz(); ++k)
     for (Index j = 0; j < grid.ny(); ++j)
     for (Index i = 0; i < grid.nx(); ++i) {
-        const Vec3 p{(i + 0.5) * grid.dx(), (j + 0.5) * grid.dy(), (k + 0.5) * grid.dz()};
+        const Vec3 p = grid.cell_center(i, j, k);   // layer-aware
 
         std::size_t nearest    = 0;
         Real        best_dist2 = (p - seeds[0]).norm_squared();

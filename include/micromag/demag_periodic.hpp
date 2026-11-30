@@ -35,6 +35,9 @@
 // n_rep  : image cells per side (each dimension).
 //          n_rep=2 → 5³=125 images, sufficient for most grids.
 //          Increase for small cells (nx<8) if accuracy matters.
+//
+// Each image term is the shared uniform_pair_tensor (demag_tensor.hpp):
+// exact Newell near, dipole quadrature beyond demag_far_field_rho().
 
 #include <complex>
 #include <vector>
@@ -76,6 +79,7 @@ private:
     Index  nx_, ny_, nz_;
     double dx_, dy_, dz_;
     int    n_rep_;
+    double far_field_rho_;   // demag_far_field_rho() at construction
     Index  fft_nx_;   // = nx/2 + 1  (r2c half-range)
 
     // Precomputed kernel in frequency space [fft_nx × ny × nz]
@@ -88,14 +92,6 @@ private:
 
     FFTWPlan plan_fwd_;
     FFTWPlan plan_inv_;
-
-    // Newell (1993) helpers
-    static double newell_f(double x, double y, double z);
-    static double newell_g(double x, double y, double z);
-    double nxx(double x, double y, double z,
-               double dx, double dy, double dz) const;
-    double nxy(double x, double y, double z,
-               double dx, double dy, double dz) const;
 
     void precompute_kernel();
 };

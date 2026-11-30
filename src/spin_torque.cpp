@@ -107,7 +107,9 @@ void ZhangLiSTT::accumulate(const VectorField3D& m,
 
     const StructuredGrid& g = m.grid();
     const Index nx = g.nx(), ny = g.ny(), nz = g.nz();
-    const Real  dx = g.dx(), dy = g.dy(), dz = g.dz();
+    // (j.grad)m needs dm/dz: not generalised to non-uniform layer thickness.
+    const Real  dz = g.require_uniform_z("ZhangLiSTT");
+    const Real  dx = g.dx(), dy = g.dy();
     // Unit current direction
     const Real Jmag = J_.norm();
     if (Jmag < 1e-30) return;

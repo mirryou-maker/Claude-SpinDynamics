@@ -93,6 +93,8 @@ private:
     GPUMagState state_;
     Real        dt_;
     Real        dx_, dy_, dz_;   // cell dimensions [m] — needed for sigma
+                                 // (layered grid: dz_ = t_0, reference layer)
+    void*       d_layer_scale_ = nullptr;   // layered: double[nz] = sqrt(t_0/t_k)
 
     // Thermal noise: d_noise_[N_pad] — filled by cuRAND, added to d_H
     void*  d_noise_  = nullptr;

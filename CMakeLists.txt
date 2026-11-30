@@ -133,6 +133,7 @@ add_library(micromag_core
     src/integrator.cpp
     src/spin_torque.cpp
     src/demag.cpp
+    src/demag_layered.cpp
     src/fftw_plan_handle.cpp
     src/demag_periodic.cpp
     src/rkky.cpp
@@ -250,6 +251,7 @@ if(MICROMAG_USE_CUDA)
     # Separate CUDA library — keeps nvcc and MSVC compilation units isolated
     add_library(micromag_cuda
         src/demag_cuda.cu
+        src/demag_layered_gpu.cu    # layered (non-uniform z) GPU demag
         src/demag_periodic_gpu.cu   # J5: GPU periodic-BC demag (no zero-padding)
         src/dmi_gpu.cu              # K2: GPU BulkDMI + InterfacialDMI
         src/relax_gpu.cu            # P4: RelaxGPU + MinimizeGPU

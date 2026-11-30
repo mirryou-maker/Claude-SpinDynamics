@@ -108,7 +108,8 @@ Real RKKYFieldGPU::energy(const VectorField3D& m, const Material& mat) const {
     if (d_spacer_ == 0.0 || mat.Ms == 0.0) return 0.0;
     const double mu0 = 4e-7 * 3.14159265358979323846;
     const auto& g = m.grid();
-    const double dV = g.dx() * g.dy() * g.dz();
+    const bool   uz = g.is_uniform_z();
+    const double dV = uz ? g.dx() * g.dy() * g.dz() : 1.0;   // layered: per cell below
 
     std::vector<double> h_ref(3 * N_);
     CUDA_CHECK(cudaMemcpy(h_ref.data(), d_ref_, 3*N_*sizeof(double),
@@ -118,9 +119,10 @@ Real RKKYFieldGPU::energy(const VectorField3D& m, const Material& mat) const {
     //   = (J/d) * sum(m · m_ref) * dV
     double dot_sum = 0.0;
     for (Index i = 0; i < static_cast<Index>(N_); ++i) {
-        dot_sum += m[i].x * h_ref[0*N_ + i]
-                 + m[i].y * h_ref[1*N_ + i]
-                 + m[i].z * h_ref[2*N_ + i];
+        const double d = m[i].x * h_ref[0*N_ + i]
+                       + m[i].y * h_ref[1*N_ + i]
+                       + m[i].z * h_ref[2*N_ + i];
+        dot_sum += uz ? d : d * g.cell_volume_at(i);
     }
     // E = -J/(2*d) * sum(m.m_ref) * dV  (matches CPU rkky.cpp)
     return -(J_RKKY_ / (2.0 * d_spacer_)) * dot_sum * dV;

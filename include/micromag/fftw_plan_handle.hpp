@@ -31,4 +31,8 @@ private:
     fftw_plan_s* p_ = nullptr;
 };
 
+// One-time fftw_init_threads() (process-wide) followed by
+// fftw_plan_with_nthreads(hardware_concurrency). Call before creating plans.
+void fftw_threads_setup();
+
 }  // namespace micromag

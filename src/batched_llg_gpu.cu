@@ -1,6 +1,7 @@
 // batched_llg_gpu.cu — Task 2 Phase 2.1: multi-cell replica-batched LLG.
 // Batched Depondt–Mertens step over R replicas × N cells with local fields
 // (exchange Neumann + uniaxial + Zeeman) + Slonczewski STT + FDT thermal.
+// Uniform or layered (per-layer thickness) grids.
 // See the header for layout. Requires MICROMAG_CUDA=1.
 
 #ifdef MICROMAG_CUDA
@@ -28,9 +29,12 @@ inline int nblocks(long n) { return int((n + TPB - 1) / TPB); }
 
 // H_eff = H_exchange(Neumann) + H_uniaxial + H_Zeeman  for every (replica,cell).
 // One thread per (r,cell). Reads neighbours within the SAME replica.
+// z bonds use per-layer coefficients cz[iz] (to iz+1) and cz[nz+iz] (to iz-1):
+// 2A/(μ0Ms dz²) on a uniform grid, 2A/(μ0Ms t_k h_{k±½}) (flux form) on a layered one.
 __global__ void field_kernel(GReal* __restrict__ H, const GReal* __restrict__ m,
                              int R, int nx, int ny, int nz,
-                             double pre_x, double pre_y, double pre_z,   // 2A/(μ0Ms d²)
+                             double pre_x, double pre_y,                 // 2A/(μ0Ms d²)
+                             const double* __restrict__ cz,              // [2nz]
                              double two_K1_over_mu0Ms, double ex, double ey, double ez,
                              double Hx, double Hy, double Hz)
 {
@@ -59,8 +63,8 @@ __global__ void field_kernel(GReal* __restrict__ H, const GReal* __restrict__ m,
     ADDB(ix-1 >= 0,  idx - 1,              pre_x)
     ADDB(iy+1 <  ny, idx + nx,             pre_y)
     ADDB(iy-1 >= 0,  idx - nx,             pre_y)
-    ADDB(iz+1 <  nz, idx + long(nx)*ny,    pre_z)
-    ADDB(iz-1 >= 0,  idx - long(nx)*ny,    pre_z)
+    ADDB(iz+1 <  nz, idx + long(nx)*ny,    cz[iz])
+    ADDB(iz-1 >= 0,  idx - long(nx)*ny,    cz[nz + iz])
     #undef ADDB
 
     // uniaxial: (2K1/μ0Ms)(m·û)û
@@ -74,9 +78,11 @@ __global__ void field_kernel(GReal* __restrict__ H, const GReal* __restrict__ m,
 
 // H += σ_r · η,  σ_r per replica (per-cell T = replica T). Philox keyed by
 // (seed, subsequence = r*N+cell, offset). Same offset in predictor & corrector.
+// Cell volume per layer: V = Vk[idx / nxy] (σ ∝ 1/sqrt(V_k) on a layered grid).
 __global__ void thermal_kernel(GReal* __restrict__ H, const double* __restrict__ Tarr,
                                int R, long N, double Ms, double alpha,
-                               double V, double dt, unsigned seed,
+                               const double* __restrict__ Vk, long nxy,
+                               double dt, unsigned seed,
                                unsigned long long offset)
 {
     long tid = blockIdx.x * blockDim.x + threadIdx.x;
@@ -85,6 +91,7 @@ __global__ void thermal_kernel(GReal* __restrict__ H, const double* __restrict__
     const long idx = tid - long(r) * N;
     const double T = Tarr[r];
     if (!(T > 0.0) || !(Ms > 0.0)) return;
+    const double V = Vk[idx / nxy];
     const double mu0 = 4.0e-7 * 3.14159265358979323846;
     const double gamma0 = 1.760859630e11;
     const double sigma = sqrt(2.0 * alpha * 1.380649e-23 * T /
@@ -169,7 +176,8 @@ __global__ void avg_kernel(GReal* __restrict__ out, const GReal* __restrict__ a,
 BatchedLLGGPU::BatchedLLGGPU(int R, const StructuredGrid& grid,
                              const BatchedLLGConfig& cfg, Real dt, unsigned seed)
     : R_(R), nx_(int(grid.nx())), ny_(int(grid.ny())), nz_(int(grid.nz())),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()), dt_(dt), seed_(seed), cfg_(cfg)
+      dx_(grid.dx()), dy_(grid.dy()),
+      grid_(grid), dt_(dt), seed_(seed), cfg_(cfg)
 {
     if (R <= 0)        throw std::invalid_argument("BatchedLLGGPU: R must be > 0");
     if (dt <= Real{0}) throw std::invalid_argument("BatchedLLGGPU: dt must be > 0");
@@ -191,6 +199,37 @@ BatchedLLGGPU::BatchedLLGGPU(int R, const StructuredGrid& grid,
     d_T_  = mg::malloc(size_t(R_) * sizeof(double));
     mg::memset(d_J_, 0, size_t(R_) * sizeof(double));
     mg::memset(d_T_, 0, size_t(R_) * sizeof(double));
+
+    // Per-layer exchange z-coefficients and cell volumes. Uniform grid: the
+    // classic 2A/(μ0Ms dz²) and dx·dy·dz (bitwise the pre-layered values).
+    // Layered grid: energy-consistent flux form (ExchangeField(GPU), Neumann):
+    // bond k→k±1 weighs 1/(t_k h_{k±½}), h_{k±½} = (t_k + t_{k±1})/2.
+    const double preM = 2.0 * double(cfg_.A) / (constants::mu_0 * double(cfg_.Ms));
+    std::vector<double> cz(size_t(2) * size_t(nz_));
+    std::vector<double> Vk(static_cast<size_t>(nz_));
+    for (int k = 0; k < nz_; ++k) {
+        if (grid.is_uniform_z()) {
+            const double dz = grid.dz();
+            cz[size_t(k)] = cz[size_t(nz_ + k)] = preM / (dz*dz);
+            Vk[size_t(k)] = dx_*dy_*dz;
+        } else {
+            const double tk = grid.dz(k);
+            const double tp = (k + 1 < nz_) ? grid.dz(k + 1) : tk;   // unused at the top (Neumann)
+            const double tm = (k > 0)       ? grid.dz(k - 1) : tk;   // unused at the bottom
+            cz[size_t(k)]       = preM / (tk * 0.5 * (tk + tp));
+            cz[size_t(nz_ + k)] = preM / (tk * 0.5 * (tk + tm));
+            Vk[size_t(k)] = dx_*dy_*tk;
+        }
+    }
+    d_cz_ = mg::malloc(cz.size() * sizeof(double));
+    d_V_  = mg::malloc(Vk.size() * sizeof(double));
+    mg::memcpy(d_cz_, cz.data(), cz.size()*sizeof(double), mg::MemcpyKind::H2D);
+    mg::memcpy(d_V_,  Vk.data(), Vk.size()*sizeof(double), mg::MemcpyKind::H2D);
+    if (!grid.is_uniform_z()) {
+        wlayer_.resize(size_t(nz_));
+        const double ttot = grid.extent().z;
+        for (int k = 0; k < nz_; ++k) wlayer_[size_t(k)] = grid.dz(k) / ttot;
+    }
     set_uniform(cfg_.easy.x, cfg_.easy.y, cfg_.easy.z);
 }
 
@@ -199,12 +238,12 @@ BatchedLLGGPU::~BatchedLLGGPU() {
     mg::free(d_m_);  mg::free(d_m0_); mg::free(d_H_);
     mg::free(d_w1_); mg::free(d_w2_);
     mg::free(d_J_);  mg::free(d_T_);
+    mg::free(d_cz_); mg::free(d_V_);
 }
 
-void BatchedLLGGPU::enable_demag() {
+void BatchedLLGGPU::enable_demag(bool force_layered) {
     if (demag_) return;
-    StructuredGrid grid(nx_, ny_, nz_, dx_, dy_, dz_);
-    demag_ = new BatchedDemagGPU(grid, R_);
+    demag_ = new BatchedDemagGPU(grid_, R_, force_layered);
 }
 
 void BatchedLLGGPU::set_J(const std::vector<double>& J) {
@@ -249,12 +288,14 @@ void BatchedLLGGPU::substep_(unsigned long long noise_offset) {
     const double alpha = double(cfg_.alpha);
     const double gp = constants::gamma_0 * constants::mu_0 / (1.0 + alpha*alpha);
     const double preM = 2.0 * double(cfg_.A) / (constants::mu_0 * double(cfg_.Ms));
-    const double pre_x = preM / (dx_*dx_), pre_y = preM / (dy_*dy_), pre_z = preM / (dz_*dz_);
+    const double pre_x = preM / (dx_*dx_), pre_y = preM / (dy_*dy_);
+    const double* cz = static_cast<const double*>(d_cz_);
+    const double* Vk = static_cast<const double*>(d_V_);
+    const long nxy = long(nx_) * ny_;
     const double twoK = 2.0 * double(cfg_.K1) / (constants::mu_0 * double(cfg_.Ms));
     const double g0hbar = constants::gamma_0 * constants::hbar /
                           (constants::e_charge * double(cfg_.Ms) * double(cfg_.d_free));
     const double lam2 = double(cfg_.Lambda) * double(cfg_.Lambda);
-    const double V = dx_*dy_*dz_;
     const double dt = double(dt_);
     const TorqueCoeffs stt_k = cfg_.gilbert_form
         ? gilbert_to_ll_mxmxv(Real{1}, -Real(cfg_.beta), Real(alpha))
@@ -270,18 +311,18 @@ void BatchedLLGGPU::substep_(unsigned long long noise_offset) {
 
     mg::memcpy(m0, m, RN3*sizeof(GReal), mg::MemcpyKind::D2D);
     // predictor
-    GPU_LAUNCH(field_kernel, nblocks(RN), TPB, 0, 0, H, m0, R_, nx_, ny_, nz_, pre_x, pre_y, pre_z,
+    GPU_LAUNCH(field_kernel, nblocks(RN), TPB, 0, 0, H, m0, R_, nx_, ny_, nz_, pre_x, pre_y, cz,
         twoK, cfg_.easy.x, cfg_.easy.y, cfg_.easy.z, cfg_.H_ext.x, cfg_.H_ext.y, cfg_.H_ext.z);
     if (demag_) demag_->accumulate_add(m0, H, double(cfg_.Ms), nullptr);
-    GPU_LAUNCH(thermal_kernel, nblocks(RN), TPB, 0, 0, H, T, R_, N, double(cfg_.Ms), alpha, V, dt, seed_, noise_offset);
+    GPU_LAUNCH(thermal_kernel, nblocks(RN), TPB, 0, 0, H, T, R_, N, double(cfg_.Ms), alpha, Vk, nxy, dt, seed_, noise_offset);
     GPU_LAUNCH(omega_kernel, nblocks(RN), TPB, 0, 0, w1, m0, H, J, R_, N, gp, alpha, g0hbar,
         double(cfg_.P), lam2, stt_k.c1, stt_k.c2, cfg_.p.x, cfg_.p.y, cfg_.p.z);
     GPU_LAUNCH(rotate_kernel, nblocks(RN), TPB, 0, 0, m, m0, w1, R_, N, dt);
     // corrector (same noise realisation)
-    GPU_LAUNCH(field_kernel, nblocks(RN), TPB, 0, 0, H, m, R_, nx_, ny_, nz_, pre_x, pre_y, pre_z,
+    GPU_LAUNCH(field_kernel, nblocks(RN), TPB, 0, 0, H, m, R_, nx_, ny_, nz_, pre_x, pre_y, cz,
         twoK, cfg_.easy.x, cfg_.easy.y, cfg_.easy.z, cfg_.H_ext.x, cfg_.H_ext.y, cfg_.H_ext.z);
     if (demag_) demag_->accumulate_add(m, H, double(cfg_.Ms), nullptr);
-    GPU_LAUNCH(thermal_kernel, nblocks(RN), TPB, 0, 0, H, T, R_, N, double(cfg_.Ms), alpha, V, dt, seed_, noise_offset);
+    GPU_LAUNCH(thermal_kernel, nblocks(RN), TPB, 0, 0, H, T, R_, N, double(cfg_.Ms), alpha, Vk, nxy, dt, seed_, noise_offset);
     GPU_LAUNCH(omega_kernel, nblocks(RN), TPB, 0, 0, w2, m, H, J, R_, N, gp, alpha, g0hbar,
         double(cfg_.P), lam2, stt_k.c1, stt_k.c2, cfg_.p.x, cfg_.p.y, cfg_.p.z);
     GPU_LAUNCH(avg_kernel, nblocks(RN3), TPB, 0, 0, w1, w1, w2, RN3);
@@ -309,8 +350,18 @@ std::vector<double> BatchedLLGGPU::get_avg_m() const {
     for (int r = 0; r < R_; ++r) {
         const double* b = s.data() + size_t(r)*3*N_;
         double sx=0, sy=0, sz=0;
-        for (int i = 0; i < N_; ++i) { sx+=b[0*N_+i]; sy+=b[1*N_+i]; sz+=b[2*N_+i]; }
-        avg[r*3+0]=sx/N_; avg[r*3+1]=sy/N_; avg[r*3+2]=sz/N_;
+        if (wlayer_.empty()) {
+            for (int i = 0; i < N_; ++i) { sx+=b[0*N_+i]; sy+=b[1*N_+i]; sz+=b[2*N_+i]; }
+            avg[r*3+0]=sx/N_; avg[r*3+1]=sy/N_; avg[r*3+2]=sz/N_;
+        } else {
+            // Layered grid: volume (thickness) weighted, as mean_magnetization.
+            const int nxy = nx_ * ny_;
+            for (int i = 0; i < N_; ++i) {
+                const double w = wlayer_[size_t(i / nxy)];
+                sx+=w*b[0*N_+i]; sy+=w*b[1*N_+i]; sz+=w*b[2*N_+i];
+            }
+            avg[r*3+0]=sx/nxy; avg[r*3+1]=sy/nxy; avg[r*3+2]=sz/nxy;
+        }
     }
     return avg;
 }

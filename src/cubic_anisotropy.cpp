@@ -50,7 +50,9 @@ Real CubicAnisotropyField::energy(const VectorField3D& m,
     if (Kc1_ == 0 && Kc2_ == 0) return 0;
 
     Vec3 c3 = c1_.cross(c2_);
-    const Real dV = m.grid().cell_volume();
+    const StructuredGrid& g = m.grid();
+    const bool uz = g.is_uniform_z();
+    const Real dV = uz ? g.cell_volume() : Real{1};   // layered: per-cell weight below
     Real E = 0;
 
     for (Index idx = 0; idx < m.size(); ++idx) {
@@ -59,8 +61,13 @@ Real CubicAnisotropyField::energy(const VectorField3D& m,
         const Real a2 = mi.dot(c2_);
         const Real a3 = mi.dot(c3);
         const Real a12 = a1*a1, a22 = a2*a2, a32 = a3*a3;
-        E += Kc1_ * (a12*a22 + a22*a32 + a32*a12);
-        E += Kc2_ * (a12*a22*a32);
+        const Real w = uz ? Real{1} : g.cell_volume_at(idx);
+        if (uz) {
+            E += Kc1_ * (a12*a22 + a22*a32 + a32*a12);
+            E += Kc2_ * (a12*a22*a32);
+        } else {
+            E += (Kc1_ * (a12*a22 + a22*a32 + a32*a12) + Kc2_ * (a12*a22*a32)) * w;
+        }
     }
     return E * dV;
 }

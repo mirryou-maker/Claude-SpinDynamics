@@ -100,11 +100,11 @@ Real ZeemanFieldSpatialGPU::energy(const VectorField3D& m,
     const double mu0 = 4e-7 * 3.14159265358979323846;
     double E = 0.0;
     const auto& g = m.grid();
-    const double dV = g.dx() * g.dy() * g.dz();
     for (Index i = 0; i < static_cast<Index>(N_); ++i) {
         const Vec3& mi = m[i];
         const Vec3& Hi = H_host_[i];
-        E -= mu0 * mat.Ms * (mi.x*Hi.x + mi.y*Hi.y + mi.z*Hi.z) * dV;
+        // cell_volume_at == dx*dy*dz on a uniform grid (layer-aware otherwise)
+        E -= mu0 * mat.Ms * (mi.x*Hi.x + mi.y*Hi.y + mi.z*Hi.z) * g.cell_volume_at(i);
     }
     return E;
 }

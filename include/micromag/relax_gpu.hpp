@@ -1,4 +1,6 @@
 #pragma once
+
+#include <vector>
 // relax_gpu.hpp — GPU-side energy minimisation (relax / minimize).
 // All convergence checking stays on GPU; only ONE scalar D2H per check.
 // Requires MICROMAG_CUDA=1.
@@ -176,7 +178,7 @@ public:
     // (E = -mu0/2 sum Ms_i m.H dV). Without it the uniform mat.Ms is used.
     void set_Ms_field(const ScalarField3D& Ms);
     void clear_Ms_field();
-    bool has_Ms_field() const { return d_Ms_w_ != nullptr; }
+    bool has_Ms_field() const { return ms_weighted_; }
 
     // Fixed-field overload.
     int run(const Material& mat,
@@ -202,7 +204,11 @@ private:
     double* d_max_     = nullptr;   // [1] reduction scalar output (CUB); stays double
     double* d_energy_  = nullptr;   // [N] per-cell scratch (m·H or |m×H|²); double
     double* d_Ms_w_    = nullptr;   // [N] optional per-cell Ms weight for the
-                                    // line-search energy (null = uniform mat.Ms)
+                                    // line-search energy (null = uniform mat.Ms).
+                                    // Layered grids: always allocated and holds
+                                    // [Ms_i *] V_i/V_ref (V_ref = layer-0 volume).
+    bool    ms_weighted_ = false;   // d_Ms_w_ includes Ms (set_Ms_field called)
+    std::vector<double> vol_w_;     // layered only: V_i / V_ref per cell (empty = uniform)
     void*   d_cub_tmp_ = nullptr;   // CUB DeviceReduce temp storage (lazily sized)
     size_t  cub_bytes_ = 0;
     void*   stream_= nullptr;

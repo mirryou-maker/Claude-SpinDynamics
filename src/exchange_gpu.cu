@@ -366,7 +366,8 @@ __global__ static void exchange_kernel_general(
     const double* __restrict__  d_inter, // null → no inter-exchange table
     int nx, int ny, int nz,
     double mu0, double idx2, double idy2, double idz2,
-    bool periodic)
+    bool periodic,
+    const double* __restrict__  d_cz = nullptr)  // layered: [czp(nz) | czm(nz)]; null → idz2
 {
     const int N   = nx * ny * nz;
     const int idx = blockIdx.x * blockDim.x + threadIdx.x;
@@ -390,7 +391,9 @@ __global__ static void exchange_kernel_general(
     nb[3] = exch_neighbor(ix,iy,iz, 0,-1,0, nx,ny,nz, idx, periodic, d_mask);
     nb[4] = exch_neighbor(ix,iy,iz, 0,0,+1, nx,ny,nz, idx, periodic, d_mask);
     nb[5] = exch_neighbor(ix,iy,iz, 0,0,-1, nx,ny,nz, idx, periodic, d_mask);
-    const double ih2[6] = {idx2, idx2, idy2, idy2, idz2, idz2};
+    const double czp = d_cz ? d_cz[iz]      : idz2;   // bond to iz+1
+    const double czm = d_cz ? d_cz[nz + iz] : idz2;   // bond to iz-1
+    const double ih2[6] = {idx2, idx2, idy2, idy2, czp, czm};
 
     double bondA[6];
     for (int b = 0; b < 6; ++b) {
@@ -427,7 +430,8 @@ __global__ static void exchange_kernel_general(
 // ===========================================================================
 ExchangeFieldGPU::ExchangeFieldGPU(const StructuredGrid& grid, BoundaryCondition bc)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()),
+      dz_(grid.is_uniform_z() ? grid.dz() : Real{0}),
       N_(static_cast<size_t>(grid.nx()) *
          static_cast<size_t>(grid.ny()) *
          static_cast<size_t>(grid.nz())),
@@ -435,6 +439,24 @@ ExchangeFieldGPU::ExchangeFieldGPU(const StructuredGrid& grid, BoundaryCondition
 {
     CUDA_CHECK(cudaMalloc(&d_m_scratch_, 3 * N_ * sizeof(GReal)));
     CUDA_CHECK(cudaMalloc(&d_H_scratch_, 3 * N_ * sizeof(GReal)));
+
+    if (!grid.is_uniform_z()) {
+        // Energy-consistent flux form (same coefficients as CPU ExchangeField):
+        // czp[k] = 1/(t_k h_{k+1/2}), czm[k] = 1/(t_k h_{k-1/2}),
+        // h = (t_k + t_neighbour)/2; periodic BC wraps nz-1 <-> 0.
+        const Index nz = grid.nz();
+        std::vector<double> cz(static_cast<size_t>(2 * nz));
+        for (Index k = 0; k < nz; ++k) {
+            const double tk = grid.dz(k);
+            const Index kp = (k + 1 < nz) ? k + 1 : 0;
+            const Index km = (k > 0) ? k - 1 : nz - 1;
+            cz[static_cast<size_t>(k)]      = 1.0 / (tk * 0.5 * (tk + grid.dz(kp)));
+            cz[static_cast<size_t>(nz + k)] = 1.0 / (tk * 0.5 * (tk + grid.dz(km)));
+        }
+        CUDA_CHECK(cudaMalloc(&d_cz_, cz.size() * sizeof(double)));
+        CUDA_CHECK(cudaMemcpy(d_cz_, cz.data(), cz.size() * sizeof(double),
+                              cudaMemcpyHostToDevice));
+    }
 
     cudaStream_t s;
     CUDA_CHECK(cudaStreamCreate(&s));
@@ -449,6 +471,7 @@ ExchangeFieldGPU::~ExchangeFieldGPU() {
     if (d_mask_)     cudaFree(d_mask_);
     if (d_region_)   cudaFree(d_region_);
     if (d_inter_)    cudaFree(d_inter_);
+    if (d_cz_)       cudaFree(d_cz_);
     if (stream_ && stream_owned_) cudaStreamDestroy(static_cast<cudaStream_t>(stream_));
 }
 
@@ -465,7 +488,7 @@ void ExchangeFieldGPU::accumulate(const VectorField3D& m,
     const double pre = 2.0 * mat.A_exchange / (constants::mu_0 * mat.Ms);
     const double fx  = pre / (dx_ * dx_);
     const double fy  = pre / (dy_ * dy_);
-    const double fz  = pre / (dz_ * dz_);
+    const double fz  = d_cz_ ? 0.0 : pre / (dz_ * dz_);   // layered → general kernel
 
     // ------------------------------------------------------------------
     // 1. Pack VectorField3D → compact host buffer [Mx|My|Mz]
@@ -499,8 +522,9 @@ void ExchangeFieldGPU::accumulate(const VectorField3D& m,
             d_A_field_, d_Ms_field_, mat.A_exchange, mat.Ms,
             d_mask_, d_region_, d_inter_,
             (int)nx_, (int)ny_, (int)nz_,
-            constants::mu_0, 1.0/(dx_*dx_), 1.0/(dy_*dy_), 1.0/(dz_*dz_),
-            bc_ == BoundaryCondition::Periodic);
+            constants::mu_0, 1.0/(dx_*dx_), 1.0/(dy_*dy_),
+            d_cz_ ? 0.0 : 1.0/(dz_*dz_),
+            bc_ == BoundaryCondition::Periodic, d_cz_);
     } else if (bc_ == BoundaryCondition::Periodic) {
         const int blk = 256;
         const int grd = static_cast<int>((N_ + blk - 1) / blk);
@@ -546,7 +570,7 @@ void ExchangeFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
     const int grd = static_cast<int>((N_ + blk - 1) / blk);
     const double idx2 = 1.0 / (dx_ * dx_);
     const double idy2 = 1.0 / (dy_ * dy_);
-    const double idz2 = 1.0 / (dz_ * dz_);
+    const double idz2 = d_cz_ ? 0.0 : 1.0 / (dz_ * dz_);   // layered: d_cz_ instead
 
     auto* gm  = reinterpret_cast<const GReal*>(d_m);
     auto* gH  = reinterpret_cast<GReal*>(d_H_out);
@@ -560,7 +584,7 @@ void ExchangeFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
             d_mask_, d_region_, d_inter_,
             (int)nx_, (int)ny_, (int)nz_,
             constants::mu_0, idx2, idy2, idz2,
-            bc_ == BoundaryCondition::Periodic);
+            bc_ == BoundaryCondition::Periodic, d_cz_);
         MICROMAG_KERNEL_CHECK();
         return;
     }

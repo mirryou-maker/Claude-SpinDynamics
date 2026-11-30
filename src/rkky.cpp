@@ -25,10 +25,17 @@ void RKKYField::accumulate(const VectorField3D& /*m*/,
 //   = (J / (2 * d)) * Sum(m . m_ref) * dV
 Real RKKYField::energy(const VectorField3D& m, [[maybe_unused]] const Material& mat) const
 {
-    const Real dV    = m.grid().cell_volume();
+    const StructuredGrid& g = m.grid();
     // E = -J/(2d) * Sum(m.m_ref) * dV
     // (derived from E = -mu_0/2 * Ms * Sum(m.H_RKKY) * dV with H = J/(mu_0*Ms*d)*m_ref)
     const Real coeff = -J_RKKY_ / (2.0 * d_spacer_);
+    if (!g.is_uniform_z()) {   // layered grid: per-layer cell volume
+        Real El = 0.0;
+        for (Index i = 0; i < m.size(); ++i)
+            El += m[i].dot((*ref_m_)[i]) * g.cell_volume_at(i);
+        return coeff * El;
+    }
+    const Real dV    = g.cell_volume();
     Real E = 0.0;
     for (Index i = 0; i < m.size(); ++i)
         E += m[i].dot((*ref_m_)[i]);
