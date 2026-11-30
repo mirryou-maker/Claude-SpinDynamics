@@ -30,6 +30,11 @@ SCENARIOS = {
     "S2": ("s2_nonpow2_2d_rk4", 200,  50,  1, "2D", False),
     "S3": ("s3_nonpow2_3d_rk4", 300, 300,  6, "3D", False),
     "S5": ("s5_large3d_rk4",    500, 500, 10, "3D", True),
+    # review M5 (2026-11-28): crossover between S1 (65K) and S3 (540K)
+    "X1": ("x1_crossover_rk4",  180, 180,  4, "3D", False),
+    "X2": ("x2_crossover_rk4",  224, 224,  4, "3D", False),
+    "X3": ("x3_crossover_rk4",  256, 256,  4, "3D", False),
+    "X4": ("x4_crossover_rk4",  320, 320,  4, "3D", False),
 }
 
 N_WARM = 10

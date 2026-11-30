@@ -56,7 +56,7 @@ T_RUN = float(os.environ.get("DW_T", "1.0e-9"))
 T_SET = float(os.environ.get("DW_TSET", "0.5e-9"))
 T_RELAX = float(os.environ.get("DW_TRELAX", "1.0e-9"))
 COMP = os.environ.get("DW_COMP", "0") == "1"
-SIGN = float(os.environ.get("DW_NEEL_SIGN", "1"))
+SIGN = float(os.environ.get("DW_NEEL_SIGN", "-1"))  # -1 = stable chirality for D>0 (all published runs)
 LX, LY, LZ = 256e-9, 32e-9, 1e-9
 N_SAMPLES = 21
 
@@ -154,7 +154,14 @@ def main():
            "alpha": ALPHA, "Ms": MS, "A": AEX, "Ku": KU, "D": DMI,
            "Delta_nm": DELTA * 1e9, "mob_1d": MOB_1D, "neel_sign": SIGN,
            "build": str(build), "runs": []}
-    m_rel, diag = relaxed_state()
+    init = os.environ.get("DW_INIT")          # review M10 control: start from another build's state
+    if init:
+        m_rel = np.load(init).astype(float)
+        diag = wall_diag(m_rel); res["init_from"] = init
+    else:
+        m_rel, diag = relaxed_state()
+    if os.environ.get("DW_SAVE_RELAXED"):
+        np.save(os.environ["DW_SAVE_RELAXED"], m_rel)
     res["relaxed_wall"] = {"x_nm": diag[0] * 1e9, "mx": diag[1], "my": diag[2]}
     print(f"{PREC} relaxed wall x={diag[0]*1e9:.3f} nm <mx>={diag[1]:+.3f} <my>={diag[2]:+.3f}",
           flush=True)

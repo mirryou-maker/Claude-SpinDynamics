@@ -1,0 +1,16 @@
+START 17_afm_and_zhangli 00:39:37
+END 17_afm_and_zhangli rc=0 00:39:39
+START 24_zhangli_dw_gpu 00:39:39
+END 24_zhangli_dw_gpu rc=0 00:44:27
+START 26_sot_skyrmion_motion_gpu 00:44:27
+END 26_sot_skyrmion_motion_gpu rc=0 00:48:14
+START 27_zhangli_subwalker_gpu 00:48:15
+END 27_zhangli_subwalker_gpu rc=0 00:51:34
+START 29_walker_breakdown_gpu 00:51:34
+END 29_walker_breakdown_gpu rc=0 00:56:20
+START 42_stt_comparison 00:56:20
+END 42_stt_comparison rc=124 01:26:21
+START 43_sot_thermal_comparison 01:26:21
+END 43_sot_thermal_comparison rc=127 01:27:00
+START 44_dw_motion_comparison 01:27:01
+STOPPED manual 01:27:03

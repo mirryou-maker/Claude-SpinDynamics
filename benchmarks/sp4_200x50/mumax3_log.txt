@@ -1,0 +1,36 @@
+//mumax 3.11.1 [windows_amd64 go1.22.4(gc) CUDA-12.9]
+//commit hash: ee077035
+//CPU info: Unknown, Error: exec: "wmic": executable file not found in %PATH%
+//GPU info: NVIDIA GeForce RTX 5060 Ti(8150MB), CUDA Driver 13.3, cc=12.0, using cc=75 PTX
+//OS  info: Windows OS, Hostname: CYYOU-E2-2025
+//Timestamp: 2026-11-28 01:12:57
+//(c) Arne Vansteenkiste, Dynamat LAB, Ghent University, Belgium
+//This is free software without any warranty. See license.txt
+//********************************************************************//
+//  If you use mumax in any work or publication,                      //
+//  we kindly ask you to cite the references in references.bib        //
+//********************************************************************//
+//output directory: sp4_200x50.out/
+//starting GUI at http://127.0.0.1:35367
+SetGridSize(200, 50, 1)
+SetCellSize(2.5e-9, 2.5e-9, 3e-9)
+Msat = 800e3
+Aex = 13e-12
+alpha = 0.02
+m = uniform(1, 0.1, 0)
+relax()
+//Did not use cached kernel: open C:\Users\CHUN-Y~1\AppData\Local\Temp/mx3cache/mumax3kernel_[200 50 1]_[0 0 0]_[2.5e-09 2.5e-09 3e-09]_6_0 0.ovf: The system cannot find the path specified.
+// Calculating demag kernel 0 %
+// Calculating demag kernel 100 %
+//Failed to cache kernel: open C:\Users\CHUN-Y~1\AppData\Local\Temp/mx3cache/mumax3kernel_[200 50 1]_[0 0 0]_[2.5e-09 2.5e-09 3e-09]_6_0 0.ovf: The system cannot find the path specified.
+saveas(m, "sstate")
+setsolver(5)
+MaxErr = 1e-5
+B_ext = vector(-24.6e-3, 4.3e-3, 0)
+tableautosave(5e-12)
+run(1e-9)
+//********************************************************************//
+//Please cite the following references, relevant for your simulation. //
+//See bibtex file in output folder for justification.                 //
+//********************************************************************//
+//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).

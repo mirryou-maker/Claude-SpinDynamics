@@ -33,7 +33,7 @@ import os
 import pathlib
 
 HERE = pathlib.Path(__file__).parent
-STORE = HERE / "all_solvers.json"
+STORE = pathlib.Path(os.environ.get("CSD_RESULTS_STORE", HERE / "all_solvers.json"))  # override for separate campaigns
 
 EVALS = {"RK4": 4, "RK45-DP": 6, "DOPRI5": 6, "Heun": 2, "Euler": 1, "relax": 1}
 

@@ -1,0 +1,37 @@
+=== idle start 2026-11-28T08:23:45+09:00
+[ubuntu98] 2026-11-28T08:23:45  CPU 0.2% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 58.0 MiB
+  lock: Claude-SpinDynamics (M4 batching + M5 crossover (3070 Ti))
+NVIDIA GeForce RTX 3070 Ti, 0 %, 58 MiB, 41, 210 MHz
+=== crossover
+
+grid       cells  dim    CS_f64    CS_f32    mumax3  f32/mmx  f64/mmx
+-------------------------------------------------------------------------------
+S2         10000   2D     0.615     0.165     0.324     0.51     1.90
+C0         10000   3D     0.852     0.217     0.361     0.60     2.36
+C1         16384   3D     1.245     0.268     0.421     0.64     2.96
+C2         32400   3D     3.611     0.491     0.556     0.88     6.50
+C3         50176   3D     4.750     0.888     0.770     1.15     6.17
+S1         65536   3D     4.524     1.082     0.785     1.38     5.77
+X1        129600   3D    13.693     2.139     1.549     1.38     8.84
+X3        262144   3D    19.251     4.171     3.310     1.26     5.82
+S3        540000   3D    64.050     9.106     8.111     1.12     7.90
+
+ratio < 1.0 => Claude-SD faster than mumax3 (same grid, same host).
+
+wrote benchmarks/_crossover_3070ti_20261128.json
+=== batching
+macrospin_stt_thermal          R=  256 speedup=    73.9x  6.839e+06 replica*step/s  6.839e+06 cell*step/s
+macrospin_stt_thermal          R= 1024 speedup=   295.5x  2.734e+07 replica*step/s  2.734e+07 cell*step/s
+multicell_8x8_exch_ani_zee     R=   64 speedup=    31.1x  9.319e+05 replica*step/s  5.964e+07 cell*step/s
+multicell_8x8_exch_ani_zee     R=  256 speedup=    69.8x  2.090e+06 replica*step/s  1.338e+08 cell*step/s
+multicell_8x8_exch_ani_zee     R= 1024 speedup=   100.9x  3.022e+06 replica*step/s  1.934e+08 cell*step/s
+multicell_16x16_demag          R=   64 speedup=    30.0x  2.076e+05 replica*step/s  5.314e+07 cell*step/s
+multicell_16x16_demag          R=  256 speedup=    38.6x  2.673e+05 replica*step/s  6.843e+07 cell*step/s
+multicell_16x16_demag          R= 1024 speedup=    42.6x  2.950e+05 replica*step/s  7.552e+07 cell*step/s
+wrote benchmarks/batching/batching_3070ti_20261128.json
+=== idle end 2026-11-28T08:43:51+09:00
+[ubuntu98] 2026-11-28T08:43:51  CPU 0.2% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 58.0 MiB
+  lock: Claude-SpinDynamics (M4 batching + M5 crossover (3070 Ti))
+NVIDIA GeForce RTX 3070 Ti, 0 %, 58 MiB, 51, 210 MHz

@@ -2,10 +2,10 @@
 
 | Notebook | status | wall (s) |
 |---|---|---|
-| 46_sp1_comparison.py | OK | 27.9 |
-| 47_sp3_comparison.py | OK | 144.5 |
-| 48_fmr_comparison.py | OK | 23.5 |
-| 49_walker_breakdown_comparison.py | OK | 256.0 |
-| 50_sp3_llg_hysteresis.py | OK | 817.0 |
+| 42_stt_comparison.py | OK | 735.0 |
+| 43_sot_thermal_comparison.py | FAILED | 1800.1 |
+| 44_dw_motion_comparison.py | OK | 252.1 |
+| 45_skyrmion_comparison.py | OK | 54.4 |
+| 49_walker_breakdown_comparison.py | OK | 361.8 |
 
-**5/5 notebooks passed.**
+**4/5 notebooks passed.**

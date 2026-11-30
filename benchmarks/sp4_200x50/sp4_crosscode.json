@@ -1,0 +1,69 @@
+{
+ "protocol": "muMAG SP#4 field A: m=uniform(1,0.1,0) -> relax (zero field) -> B=(-24.6,4.3,0) mT, 1 ns",
+ "reference_muMAG_mx_1ns": -0.9862,
+ "mesh_200x50x1_2.5nm": {
+  "claude-sd_f64_RK45": {
+   "mx0": 0.9667179295113699,
+   "mx_1ns": -0.9838578424640039,
+   "t_sw_ps": 138.3764284906534,
+   "file": "../sp4_trajectory_cs.csv"
+  },
+  "mumax3_3.10_RK45": {
+   "mx0": 0.96673214,
+   "mx_1ns": -0.9847351,
+   "t_sw_ps": 138.56470463299397,
+   "file": "sp4_200x50.out/table.txt"
+  },
+  "mumax+_RK45": {
+   "mx0": 0.9667332172393799,
+   "mx_1ns": -0.9844904541969299,
+   "t_sw_ps": 138.48574377217045,
+   "file": "mumaxplus_table.txt"
+  }
+ },
+ "mesh_250x64x1_2nm": {
+  "claude-sd_f64_RK45": {
+   "mx0": 0.9666541,
+   "mx_1ns": -0.9850770448189662,
+   "t_sw_ps": 139.64062406370644,
+   "file": "../sp4/ours_double_adapt.out/m.txt"
+  },
+  "claude-sd_f64_RK4_fixed": {
+   "mx0": 0.9666542,
+   "mx_1ns": -0.9839886,
+   "t_sw_ps": 138.34735446501503,
+   "file": "../sp4/ours_double_fixed.out/m.txt"
+  },
+  "claude-sd_f32_RK45": {
+   "mx0": 0.9666909,
+   "mx_1ns": -0.9848944235374862,
+   "t_sw_ps": 139.15196374971558,
+   "file": "../sp4/ours_float32_adapt.out/m.txt"
+  },
+  "claude-sd_f32_RK4_fixed": {
+   "mx0": 0.966691,
+   "mx_1ns": -0.9839981,
+   "t_sw_ps": 138.35296636509452,
+   "file": "../sp4/ours_float32_fixed.out/m.txt"
+  },
+  "mumax3_RK45": {
+   "mx0": 0.96700364,
+   "mx_1ns": -0.98446786,
+   "t_sw_ps": 138.99116623852018,
+   "file": "../sp4/mumax.out/table.txt"
+  },
+  "mumax-co_RK45": {
+   "mx0": 0.96700424,
+   "mx_1ns": -0.98446804,
+   "t_sw_ps": 138.99174104961898,
+   "file": "../sp4/mumaxCO.out/table.txt"
+  },
+  "oommf_RKF54_CPU_f64": {
+   "mx0": 0.96672,
+   "mx_1ns": -0.98494,
+   "t_sw_ps": 138.8,
+   "file": "../sp4/sp4_oommf.odt (stage 1)"
+  }
+ },
+ "note": "2026-11-28 review M9/C1/C2: earlier table values (CS -0.9795, mumax3 -0.9686 on 200x50) came from non-standard relaxations; superseded by this file."
+}

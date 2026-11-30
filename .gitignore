@@ -89,3 +89,7 @@ benchmarks/skyrmion_compare/*.out/
 notebooks/old/
 notebooks/_mx3_nb30/
 notebooks/snap_test/
+
+# Stderr captures from benchmark runs
+*.err
+fftw_wisdom*.dat
