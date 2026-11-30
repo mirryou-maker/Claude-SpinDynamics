@@ -6,16 +6,20 @@ Produces (in benchmarks/results/):
   - fig_scenario_bars.png  : per-scenario ms/step bars grouped by solver/build
 
 Run: py -3.13 benchmarks/make_report.py
+     (CSD_RESULTS_STORE=<store.json> CSD_REPORT_OUT=<dir> to render another campaign)
 """
-import json, pathlib, collections
+import json, os, pathlib, collections
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = pathlib.Path(__file__).parent
-STORE = HERE / "results" / "all_solvers.json"
-OUT = HERE / "results"
+# Same override as results/results_io.py: point CSD_RESULTS_STORE at a separate
+# campaign store (e.g. results/all_solvers_20261128.json); CSD_REPORT_OUT
+# redirects the rendered table/figures so the default outputs are not overwritten.
+STORE = pathlib.Path(os.environ.get("CSD_RESULTS_STORE", HERE / "results" / "all_solvers.json"))
+OUT = pathlib.Path(os.environ.get("CSD_REPORT_OUT", HERE / "results"))
 
 EVALS = {"RK4": 4, "RK45-DP": 6, "Heun": 2, "relax": 1}
 

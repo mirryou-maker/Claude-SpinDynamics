@@ -1,0 +1,138 @@
+{
+ "what": "mumax3_concurrent",
+ "mps": "mps",
+ "repeats": 3,
+ "env_mps_pipe": "/home/cyyou/work/bfair/mps/pipe",
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.178.04, 1935 MHz, 2100 MHz, 9251 MHz, 52, 125.03 W, 23 %, 93 MiB, 8192 MiB, P2\n",
+ "cases": [
+  {
+   "case": "16",
+   "s_per_step_alone": 0.00022933244705200195,
+   "chunk_steps": 436,
+   "chunks": 20,
+   "by_K": {
+    "1": {
+     "thr_window_all": [
+      4333.347299822054,
+      4355.065343845695,
+      4333.954244218613
+     ],
+     "thr_span_all": [
+      4333.347299822054,
+      4355.065343845695,
+      4333.954244218613
+     ],
+     "thr_rep_step_per_s": 4333.954244218613,
+     "thr_iqr": 10.859022011820343
+    },
+    "2": {
+     "thr_window_all": [
+      7579.416535073569,
+      7585.389097383038,
+      7595.953225758144
+     ],
+     "thr_span_all": [
+      7953.796216859573,
+      7971.180496218605,
+      7909.353769646426
+     ],
+     "thr_rep_step_per_s": 7585.389097383038,
+     "thr_iqr": 8.26834534228783
+    },
+    "4": {
+     "thr_window_all": [
+      10527.535364266272,
+      10490.163143887183,
+      10560.17941462632
+     ],
+     "thr_span_all": [
+      11178.419823895789,
+      11148.500477915926,
+      11166.80973522422
+     ],
+     "thr_rep_step_per_s": 10527.535364266272,
+     "thr_iqr": 35.00813536956957
+    },
+    "8": {
+     "thr_window_all": [
+      13212.389061680156,
+      13342.961291998196,
+      13381.596058785424
+     ],
+     "thr_span_all": [
+      14094.47697093262,
+      14162.0552606149,
+      14078.557528680052
+     ],
+     "thr_rep_step_per_s": 13342.961291998196,
+     "thr_iqr": 84.60349855263303
+    }
+   }
+  },
+  {
+   "case": "64",
+   "s_per_step_alone": 0.00028496742248535156,
+   "chunk_steps": 350,
+   "chunks": 20,
+   "by_K": {
+    "1": {
+     "thr_window_all": [
+      3519.4491271001075,
+      3535.7234768004682,
+      3532.92142569123
+     ],
+     "thr_span_all": [
+      3519.4491271001075,
+      3535.7234768004682,
+      3532.92142569123
+     ],
+     "thr_rep_step_per_s": 3532.92142569123,
+     "thr_iqr": 8.1371748501806
+    },
+    "2": {
+     "thr_window_all": [
+      6430.96737541035,
+      6443.0917419314155,
+      6479.887473662214
+     ],
+     "thr_span_all": [
+      6739.699965291615,
+      6774.975343904649,
+      6744.492471688359
+     ],
+     "thr_rep_step_per_s": 6443.0917419314155,
+     "thr_iqr": 24.460049125932528
+    },
+    "4": {
+     "thr_window_all": [
+      9156.860075186874,
+      9104.338353525904,
+      9215.052317537551
+     ],
+     "thr_span_all": [
+      9626.770173668014,
+      9793.711020570456,
+      9727.996013394491
+     ],
+     "thr_rep_step_per_s": 9156.860075186874,
+     "thr_iqr": 55.35698200582374
+    },
+    "8": {
+     "thr_window_all": [
+      11514.260627468811,
+      11581.961490286434,
+      11545.011407710876
+     ],
+     "thr_span_all": [
+      12125.089409755203,
+      11998.662825149677,
+      12003.214402649772
+     ],
+     "thr_rep_step_per_s": 11545.011407710876,
+     "thr_iqr": 33.85043140880953
+    }
+   }
+  }
+ ],
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.178.04, 1935 MHz, 2100 MHz, 9251 MHz, 52, 114.15 W, 100 %, 93 MiB, 8192 MiB, P2\n"
+}

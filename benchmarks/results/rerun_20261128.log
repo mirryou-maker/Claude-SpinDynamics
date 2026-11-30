@@ -1,0 +1,109 @@
+=== idle start 2026-11-30T10:43:49+09:00
+[local] 2026-11-30T10:43:50  CPU 10.6% (<= 15.0%)  -> BUSY
+  GPU0: util 0.0%  mem 907.0 MiB
+  busy: pid 6460 GsNarSvc.exe 89.7%  
+  lock: Claude-SpinDynamics (M4/M5/M11 local 5060 Ti rerun)
+0 %, 907 MiB, 34, 210 MHz
+=== Claude-SD (4 builds)
+build       scenario     cells   ms/step   ms/eval      IQR
+------------------------------------------------------------
+cuFFT_f64   S2           10000     0.613     0.153    0.001
+cuFFT_f64   S1           65536     3.764     0.941    0.002
+cuFFT_f64   X1          129600    11.895     2.974    0.000
+cuFFT_f64   X2          200704    15.808     3.952    0.004
+cuFFT_f64   X3          262144    17.923     4.481    0.002
+cuFFT_f64   X4          409600    37.779     9.445    0.006
+cuFFT_f64   S3          540000    60.755    15.189    0.004
+cuFFT_f64   S5         2500000   271.781    67.945    0.004
+cuFFT_f32   S2           10000     0.161     0.040    0.002
+cuFFT_f32   S1           65536     0.597     0.149    0.001
+cuFFT_f32   X1          129600     1.361     0.340    0.000
+cuFFT_f32   X2          200704     2.276     0.569    0.000
+cuFFT_f32   X3          262144     2.903     0.726    0.001
+cuFFT_f32   X4          409600     7.262     1.815    0.002
+cuFFT_f32   S3          540000    10.202     2.551    0.004
+cuFFT_f32   S5         2500000    49.802    12.451    0.002
+VkFFT_f64   S2           10000     1.004     0.251    0.000
+VkFFT_f64   S1           65536     4.053     1.013    0.017
+VkFFT_f64   X1          129600     8.750     2.187    0.017
+VkFFT_f64   X2          200704    13.030     3.257    0.010
+VkFFT_f64   X3          262144    15.795     3.949    0.005
+VkFFT_f64   X4          409600    27.318     6.830    0.006
+VkFFT_f64   S3          540000    39.800     9.950    0.022
+VkFFT_f64   S5         2500000   207.532    51.883    0.203
+VkFFT_f32   S2           10000     0.646     0.162    0.005
+VkFFT_f32   S1           65536     1.155     0.289    0.001
+VkFFT_f32   X1          129600     1.800     0.450    0.004
+VkFFT_f32   X2          200704     2.448     0.612    0.021
+VkFFT_f32   X3          262144     3.482     0.870    0.017
+VkFFT_f32   X4          409600     8.026     2.006    0.039
+VkFFT_f32   S3          540000    10.947     2.737    0.018
+VkFFT_f32   S5         2500000    52.014    13.004    0.021
+
+appended to D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\results\all_solvers_20261128.json
+=== idle after-cs 2026-11-30T11:18:42+09:00
+[local] 2026-11-30T11:18:42  CPU 10.6% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 928.0 MiB
+  lock: Claude-SpinDynamics (M4/M5/M11 local 5060 Ti rerun)
+0 %, 928 MiB, 46, 202 MHz
+=== mumax3 + MuMax-CO
+solver    scenario    cells   ms/step   ms/eval      IQR  (RK4 f32, 5 reps)
+----------------------------------------------------------------------
+mumax3    S2          10000     0.856     0.214    0.008
+mumax-co  S2          10000     0.832     0.208    0.010
+mumax3    S1          65536     1.180     0.295    0.021
+mumax-co  S1          65536     1.142     0.286    0.008
+mumax3    X1         129600     1.562     0.391    0.037
+mumax-co  X1         129600     1.489     0.372    0.005
+mumax3    X2         200704     2.001     0.500    0.004
+mumax-co  X2         200704     1.966     0.491    0.017
+mumax3    X3         262144     2.182     0.545    0.013
+mumax-co  X3         262144     2.176     0.544    0.016
+mumax3    X4         409600     3.763     0.941    0.105
+mumax-co  X4         409600     3.755     0.939    0.030
+mumax3    S3         540000     6.492     1.623    0.107
+mumax-co  S3         540000     6.372     1.593    0.152
+mumax3    S5        2500000    44.086    11.022    1.630
+mumax-co  S5        2500000    44.404    11.101    3.294
+
+appended to D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\results\all_solvers_20261128.json
+=== idle after-mumax 2026-11-30T11:34:58+09:00
+[local] 2026-11-30T11:34:59  CPU 10.2% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 928.0 MiB
+  lock: Claude-SpinDynamics (M4/M5/M11 local 5060 Ti rerun)
+0 %, 928 MiB, 46, 195 MHz
+=== mumax+
+mumax+ 1.2.1  precision=f32  (DormandPrince fixed-dt, 6 evals/step)
+scenario     cells   ms/step   ms/eval      IQR
+--------------------------------------------------
+S2           10000     3.596     0.599    0.022
+S1           65536     4.400     0.733    0.043
+X1          129600     5.922     0.987    0.029
+X2          200704     7.568     1.261    0.016
+X3          262144     8.348     1.391    0.072
+X4          409600    13.922     2.320    0.167
+S3          540000    19.486     3.248    0.535
+S5         2500000   110.314    18.386    0.377
+
+appended to D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\results\all_solvers_20261128.json
+=== idle after-mumaxplus 2026-11-30T11:35:51+09:00
+[local] 2026-11-30T11:35:51  CPU 12.7% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 929.0 MiB
+  lock: Claude-SpinDynamics (M4/M5/M11 local 5060 Ti rerun)
+0 %, 929 MiB, 45, 195 MHz
+=== batching (M4)
+macrospin_stt_thermal          R=  256 speedup=   154.7x  9.596e+06 replica*step/s  9.596e+06 cell*step/s
+macrospin_stt_thermal          R= 1024 speedup=   616.1x  3.820e+07 replica*step/s  3.820e+07 cell*step/s
+multicell_8x8_exch_ani_zee     R=   64 speedup=    51.5x  7.267e+05 replica*step/s  4.651e+07 cell*step/s
+multicell_8x8_exch_ani_zee     R=  256 speedup=   167.7x  2.368e+06 replica*step/s  1.516e+08 cell*step/s
+multicell_8x8_exch_ani_zee     R= 1024 speedup=   221.8x  3.132e+06 replica*step/s  2.005e+08 cell*step/s
+multicell_16x16_demag          R=   64 speedup=    43.1x  2.118e+05 replica*step/s  5.422e+07 cell*step/s
+multicell_16x16_demag          R=  256 speedup=    61.0x  2.994e+05 replica*step/s  7.665e+07 cell*step/s
+multicell_16x16_demag          R= 1024 speedup=    66.3x  3.253e+05 replica*step/s  8.328e+07 cell*step/s
+wrote benchmarks\batching\batching_20261128.json
+=== idle end 2026-11-30T11:37:07+09:00
+[local] 2026-11-30T11:37:07  CPU 10.5% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 929.0 MiB
+  lock: Claude-SpinDynamics (M4/M5/M11 local 5060 Ti rerun)
+0 %, 929 MiB, 43, 195 MHz
+=== DONE 2026-11-30T11:37:15+09:00

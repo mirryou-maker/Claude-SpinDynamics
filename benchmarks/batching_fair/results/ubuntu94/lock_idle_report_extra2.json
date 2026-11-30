@@ -1,0 +1,24 @@
+{
+ "host": "ubuntu94",
+ "project": "D:/Claude-Code-R/Claude-SpinDynamics",
+ "purpose": "Claude-SD batching fair baseline (macrospin mx3 tiled)",
+ "pid": null,
+ "started": "2026-12-01T07:08:11",
+ "expires": "2026-12-01T08:08:11",
+ "idle_report": {
+  "host": "ubuntu94",
+  "time": "2026-12-01T07:08:05",
+  "sample_s": 5.0,
+  "cpu_total": 0.6,
+  "busy_procs": [],
+  "gpu": [
+   {
+    "index": 0,
+    "util": 0.0,
+    "mem_mib": 5.0
+   }
+  ],
+  "idle": true,
+  "other_locks": []
+ }
+}

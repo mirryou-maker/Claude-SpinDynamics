@@ -1,0 +1,5 @@
+locked ubuntu94 for D:/Claude-Code-R/Claude-SpinDynamics until 2026-12-01T11:15:38
+[ubuntu94] 2026-12-01T08:15:32  CPU 0.4% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 5.0 MiB
+acq=0
+ubuntu94: D:/Claude-Code-R/Claude-SpinDynamics  (Claude-SD f32 batched demag re-benchmark (batching_fair results_f32))  since 2026-12-01T08:15:38  expires 2026-12-01T11:15:38  pid None

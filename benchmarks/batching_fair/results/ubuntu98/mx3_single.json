@@ -1,0 +1,68 @@
+{
+ "what": "mumax3_single",
+ "repeats": 5,
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.178.04, 1935 MHz, 2100 MHz, 9251 MHz, 51, 100.12 W, 100 %, 54 MiB, 8192 MiB, P2\n",
+ "cases": [
+  {
+   "case": "8",
+   "cells": 64,
+   "chunk_steps": 1038,
+   "chunks": 10,
+   "thr_all": [
+    5154.449899981815,
+    5180.524058204996,
+    5190.9226400442485,
+    5165.949408032738,
+    5174.753227143041
+   ],
+   "thr_rep_step_per_s": 5174.753227143041,
+   "thr_iqr": 14.574650172258771
+  },
+  {
+   "case": "16",
+   "cells": 256,
+   "chunk_steps": 891,
+   "chunks": 10,
+   "thr_all": [
+    4436.693355190372,
+    4422.237328825965,
+    4449.968420211589,
+    4438.798079681187,
+    4458.744053019222
+   ],
+   "thr_rep_step_per_s": 4438.798079681187,
+   "thr_iqr": 13.275065021216506
+  },
+  {
+   "case": "32",
+   "cells": 1024,
+   "chunk_steps": 817,
+   "chunks": 10,
+   "thr_all": [
+    4105.539423583691,
+    4104.350895633975,
+    4108.873134578013,
+    4079.8830069165506,
+    4106.143048145964
+   ],
+   "thr_rep_step_per_s": 4105.539423583691,
+   "thr_iqr": 1.7921525119891157
+  },
+  {
+   "case": "64",
+   "cells": 4096,
+   "chunk_steps": 733,
+   "chunks": 10,
+   "thr_all": [
+    3718.579031442809,
+    3712.4291738257502,
+    3731.322700978117,
+    3677.177466155266,
+    3707.321746961176
+   ],
+   "thr_rep_step_per_s": 3712.4291738257502,
+   "thr_iqr": 11.257284481633178
+  }
+ ],
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.178.04, 1935 MHz, 2100 MHz, 9251 MHz, 50, 95.14 W, 95 %, 54 MiB, 8192 MiB, P2\n"
+}

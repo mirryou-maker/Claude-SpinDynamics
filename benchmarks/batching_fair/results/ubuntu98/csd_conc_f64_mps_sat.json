@@ -1,0 +1,192 @@
+{
+ "what": "concurrent_R1_processes",
+ "mps": "mps",
+ "module": "/home/cyyou/work/bfair/csd/build/linux-gcc-cuda/python",
+ "version": "1.1.0",
+ "repeats": 3,
+ "env_mps_pipe": "/home/cyyou/work/bfair/mps/pipe",
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.178.04, 210 MHz, 2100 MHz, 405 MHz, 39, 19.70 W, 0 %, 54 MiB, 8192 MiB, P8\n",
+ "cases": [
+  {
+   "case": "macro",
+   "s_per_step_R1_alone": 1.1556902900338172e-05,
+   "chunk_steps": 4326,
+   "chunks": 20,
+   "by_K": {
+    "24": {
+     "thr_window_all": [
+      889615.9126034069,
+      890242.2582707776,
+      889060.5126743397
+     ],
+     "thr_span_all": [
+      966704.6262768479,
+      967368.3559045495,
+      963077.0146494338
+     ],
+     "thr_rep_step_per_s": 889615.9126034069,
+     "thr_iqr": 590.8727982188575
+    },
+    "32": {
+     "thr_window_all": [
+      1013136.5844638742,
+      1012349.5681197029,
+      1008692.5490459617
+     ],
+     "thr_span_all": [
+      1100014.7538768973,
+      1095312.9609063398,
+      1096113.2867902142
+     ],
+     "thr_rep_step_per_s": 1012349.5681197029,
+     "thr_iqr": 2222.017708956264
+    }
+   }
+  },
+  {
+   "case": "8",
+   "s_per_step_R1_alone": 8.787150494754314e-05,
+   "chunk_steps": 569,
+   "chunks": 20,
+   "by_K": {
+    "24": {
+     "thr_window_all": [
+      55988.9899479372,
+      55734.177855857175,
+      55963.530508196825
+     ],
+     "thr_span_all": [
+      60312.1179398268,
+      60189.303264016104,
+      60381.77567571097
+     ],
+     "thr_rep_step_per_s": 55963.530508196825,
+     "thr_iqr": 127.40604604000691
+    },
+    "32": {
+     "thr_window_all": [
+      39832.549028943286,
+      39874.025973906515,
+      40208.70869416211
+     ],
+     "thr_span_all": [
+      43698.02878135493,
+      43723.84349068048,
+      44114.57804287679
+     ],
+     "thr_rep_step_per_s": 39874.025973906515,
+     "thr_iqr": 188.0798326094082
+    }
+   }
+  },
+  {
+   "case": "16",
+   "s_per_step_R1_alone": 0.00014732860028743744,
+   "chunk_steps": 339,
+   "chunks": 20,
+   "by_K": {
+    "24": {
+     "thr_window_all": [
+      44342.07249981981,
+      44201.94983659129,
+      44012.07483013356
+     ],
+     "thr_span_all": [
+      48572.94821354545,
+      48470.66298924379,
+      48315.607640409435
+     ],
+     "thr_rep_step_per_s": 44201.94983659129,
+     "thr_iqr": 164.99883484312886
+    },
+    "32": {
+     "thr_window_all": [
+      34965.229384043,
+      34894.12550173267,
+      35137.34606812608
+     ],
+     "thr_span_all": [
+      38353.20330730531,
+      38264.90842920245,
+      38447.23203642443
+     ],
+     "thr_rep_step_per_s": 34965.229384043,
+     "thr_iqr": 121.61028319670731
+    }
+   }
+  },
+  {
+   "case": "32",
+   "s_per_step_R1_alone": 0.00017056185752153396,
+   "chunk_steps": 293,
+   "chunks": 20,
+   "by_K": {
+    "24": {
+     "thr_window_all": [
+      39287.889971247314,
+      39150.429545129184,
+      39292.25187113151
+     ],
+     "thr_span_all": [
+      42997.040063418455,
+      42903.24608349414,
+      43028.3067500228
+     ],
+     "thr_rep_step_per_s": 39287.889971247314,
+     "thr_iqr": 70.91116300116119
+    },
+    "32": {
+     "thr_window_all": [
+      28087.771773694785,
+      28207.21247457388,
+      28000.08759234883
+     ],
+     "thr_span_all": [
+      30963.57458715306,
+      31054.364097405356,
+      30865.852895817694
+     ],
+     "thr_rep_step_per_s": 28087.771773694785,
+     "thr_iqr": 103.56244111252454
+    }
+   }
+  },
+  {
+   "case": "64",
+   "s_per_step_R1_alone": 0.00021439196541905403,
+   "chunk_steps": 233,
+   "chunks": 20,
+   "by_K": {
+    "24": {
+     "thr_window_all": [
+      12664.185308199607,
+      12652.096010560625,
+      12733.942772748725
+     ],
+     "thr_span_all": [
+      13965.702740322207,
+      13964.68312710537,
+      14052.243015283586
+     ],
+     "thr_rep_step_per_s": 12664.185308199607,
+     "thr_iqr": 40.923381094051365
+    },
+    "32": {
+     "thr_window_all": [
+      12812.90633721154,
+      12831.151589942172,
+      12829.811629330032
+     ],
+     "thr_span_all": [
+      14114.982638211763,
+      14114.525367355145,
+      14114.13099706716
+     ],
+     "thr_rep_step_per_s": 12829.811629330032,
+     "thr_iqr": 9.122626365317046
+    }
+   }
+  }
+ ],
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.178.04, 1920 MHz, 2100 MHz, 9251 MHz, 54, 96.81 W, 22 %, 260 MiB, 8192 MiB, P2\n"
+}
