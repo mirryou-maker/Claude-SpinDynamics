@@ -22,7 +22,7 @@ T_NM = 10.0  # thickness nm
 NZ = 2     # 10 nm / 5 nm cells
 
 MU0    = bu.MU0
-Ms     = 860e3
+Ms     = 800e3   # muMAG SP#1 / manuscript value (was 860e3 before 2026-11-30)
 A      = 13e-12
 alpha  = 0.5   # high damping for fast relaxation
 T_RELAX = 3e-9

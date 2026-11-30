@@ -6,7 +6,7 @@
   "cs": [
     {
       "build": "CPU_RK4",
-      "wall_ms": 6.153199996333569,
+      "wall_ms": 5.530399997951463,
       "t_ns": [
         0.001,
         0.005999999999999999,
@@ -3018,12 +3018,12 @@
       ]
     }
   ],
-  "mumax3_wall_ms": 8004.42959999782,
-  "mumax3_fpeak_GHz": 1.399719999999921,
+  "mumax3_wall_ms": null,
+  "mumax3_fpeak_GHz": null,
   "mumaxplus": {
     "label": "mumax+",
     "ok": true,
-    "wall_ms": 14823.324500001036,
+    "wall_ms": 745025.0574999955,
     "t_ns": [
       0.05,
       0.1,

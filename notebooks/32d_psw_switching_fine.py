@@ -3,7 +3,7 @@ Notebook 32d: fine-J refinement of the MTJ switching transition (run on ubuntu98
 
 Companion to nb32/32b — same 80x80x1.5 nm CoFeB PMA free layer on 8/16/32/64
 meshes, but a FINE absolute-J grid focused on the switching window
-(J/Jc0 in [0.70, 1.05], step 0.025) so the transition is densely sampled.
+(J/Jc0 in [0.80, 1.20], step 0.025) so the transition is densely sampled.
 Reuses the T=0 thresholds Jc0 from nb32 (hardcoded) to skip re-measuring.
 Per-mesh dt ~ dx^2. Caches to 32d_psw_fine_cache.json; two plots (absolute J
 and own-Jc0-normalised, both zoomed to the transition).
@@ -30,10 +30,14 @@ Ms, A, Ku, alpha, P = 1.0e6, 1.5e-11, 1.0e6, 0.02, 0.5
 L, tz = 80e-9, 1.5e-9
 l_ex = np.sqrt(2*A/(mu0*Ms**2))
 MESHES = [8, 16, 32, 64]
-JC0 = {8: 0.75e12, 16: 0.60e12, 32: 0.60e12, 64: 0.60e12}   # from nb32 (T=0)
+# T=0 thresholds from nb32 AFTER the v1.1.0 STT Gilbert->LL / Slonczewski a_J fix
+# (notebooks/rerun_30-32_20261130.log, "=== Summary" block). The pre-fix values
+# {8: 0.75e12, 16/32/64: 0.60e12} are ~2.4x too large and put the whole fine
+# window above J(P_sw=1) (every point P_sw=1) — do not reuse them.
+JC0 = {8: 0.347e12, 16: 0.246e12, 32: 0.244e12, 64: 0.244e12}
 N_TRIALS = {8: 128, 16: 128, 32: 96, 64: 64}   # 64x64 doubled (32->64) to cut noise
 t_max = 2.0e-9
-JFAC = np.round(np.arange(0.70, 1.051, 0.025), 4)           # FINE, switching window
+JFAC = np.round(np.arange(0.80, 1.201, 0.025), 4)           # FINE, switching window (post-fix nb32: P~0.05 @0.90, P=1 @1.20)
 
 def dt_for(dxy):
     return min(1e-13, 5e-14*(dxy/2.5e-9)**2)
@@ -90,7 +94,7 @@ for ax in (a1, a2):
     ax.set_ylabel(r'$P_\mathrm{sw}$ (2\,ns, 300\,K)'); ax.set_ylim(-0.03, 1.05); ax.grid(alpha=0.3)
 a1.set_xlabel(r'$J$ (10$^{12}$ A/m$^2$)'); a1.set_title('(a) absolute current (fine)'); a1.legend(fontsize=8, title='mesh (cell)')
 a2.set_xlabel(r'$J/J_{c0}^\mathrm{own}$'); a2.set_title('(b) normalised by own $J_{c0}$'); a2.axvline(1.0, color='C3', ls='--', lw=1, alpha=0.5)
-fig.suptitle(f'MTJ switching transition — fine-J sampling ({len(JFAC)} pts/mesh in $J/J_{{c0}}\\in[0.70,1.05]$)\n'
+fig.suptitle(f'MTJ switching transition — fine-J sampling ({len(JFAC)} pts/mesh in $J/J_{{c0}}\\in[0.80,1.20]$)\n'
              f'80$\\times$80$\\times$1.5 nm CoFeB PMA; $l_\\mathrm{{ex}}$={l_ex*1e9:.2f} nm', fontsize=10)
 fig.tight_layout(rect=[0,0,1,0.94])
 fig.savefig(HERE / "32d_psw_switching_fine.png", dpi=150)
