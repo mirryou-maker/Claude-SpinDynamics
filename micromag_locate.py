@@ -22,8 +22,8 @@ import sys
 from pathlib import Path
 
 _GPU_VARIANTS = ("cuFFT-f64", "cuFFT-f32", "VkFFT-f64", "VkFFT-f32")
-_PRESETS_GPU_FIRST = ("windows-msvc-cuda", "windows-msvc", "linux-gcc-cuda", "linux-gcc")
-_PRESETS_CPU_FIRST = ("windows-msvc", "linux-gcc", "windows-msvc-cuda", "linux-gcc-cuda")
+_PRESETS_GPU_FIRST = ("windows-msvc-cuda", "windows-msvc", "linux-gcc-cuda", "linux-gcc", "macos-clang")
+_PRESETS_CPU_FIRST = ("windows-msvc", "linux-gcc", "macos-clang", "windows-msvc-cuda", "linux-gcc-cuda")
 _CUDA_BIN = r"C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.2/bin/x64"
 
 
@@ -65,4 +65,4 @@ def add_micromag_to_path(prefer="gpu", root=None):
             sys.path.insert(0, str(py)); return str(py)
     raise RuntimeError(
         "micromag module not found. Build it first (cmake --preset "
-        "windows-msvc[-cuda] / linux-gcc[-cuda]) or run from a release package.")
+        "windows-msvc[-cuda] / linux-gcc[-cuda] / macos-clang) or run from a release package.")

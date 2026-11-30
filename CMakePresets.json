@@ -90,6 +90,27 @@
             }
         },
         {
+            "name": "macos-clang",
+            "displayName": "macOS AppleClang (Ninja, CPU, Apple Silicon)",
+            "description": "Homebrew deps: brew install fftw libomp pybind11 cmake ninja",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/macos-clang",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Darwin"
+            },
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "MICROMAG_USE_CUDA": "OFF",
+                "CMAKE_PREFIX_PATH": "/opt/homebrew",
+                "OpenMP_ROOT": "/opt/homebrew/opt/libomp"
+            },
+            "environment": {
+                "PKG_CONFIG_PATH": "/opt/homebrew/lib/pkgconfig"
+            }
+        },
+        {
             "name": "linux-gcc-cuda",
             "displayName": "Linux GCC + CUDA (Ninja)",
             "generator": "Ninja",
@@ -143,6 +164,10 @@
         {
             "name": "linux-gcc-cuda",
             "configurePreset": "linux-gcc-cuda"
+        },
+        {
+            "name": "macos-clang",
+            "configurePreset": "macos-clang"
         }
     ],
     "testPresets": [
@@ -150,6 +175,13 @@
             "name": "windows-msvc",
             "configurePreset": "windows-msvc",
             "configuration": "Release",
+            "output": {
+                "outputOnFailure": true
+            }
+        },
+        {
+            "name": "macos-clang",
+            "configurePreset": "macos-clang",
             "output": {
                 "outputOnFailure": true
             }

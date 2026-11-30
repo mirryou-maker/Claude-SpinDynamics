@@ -96,6 +96,22 @@ ctest --preset windows-msvc            # 232 tests should pass
 
 The Python module lands in `build/windows-msvc/python/` (CUDA = False).
 
+#### macOS (Apple Silicon, CPU)
+```bash
+# Deps (Homebrew): brew install cmake ninja pkgconf fftw libomp pybind11
+#                  python3 -m venv .venv && .venv/bin/pip install numpy pybind11 pytest
+cmake --preset macos-clang
+cmake --build build/macos-clang -j"$(sysctl -n hw.ncpu)"
+./build/macos-clang/bin/unit_tests                      # all 242 pass (verified on M-series, AppleClang 21)
+export PYTHONPATH=$PWD:$PWD/build/macos-clang/python    # then: python -c "import micromag"
+```
+AppleClang ships no OpenMP, so the preset points `OpenMP_ROOT` at Homebrew's
+`libomp` and `CMAKE_PREFIX_PATH` / `PKG_CONFIG_PATH` at `/opt/homebrew` (edit
+these for an Intel-Mac `/usr/local` prefix). **CPU only:** there is no GPU
+backend on macOS -- the GPU path is CUDA, and Apple's Metal has no native fp64.
+Harmless `ld: warning ... libomp ... built for newer version` messages may
+appear when the Homebrew libomp is newer than the deployment target.
+
 ### 2.3 GPU build (CUDA required)
 
 ```powershell
