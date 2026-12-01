@@ -60,8 +60,14 @@ public:
     Real dt()          const { return dt_;  }
 
     // σ = sqrt(2α k_B T / (μ₀ Ms γ₀ V Δt))  [A/m]
+    // (Uniform grids only; on a layered grid grid.dz() throws std::logic_error.)
     static Real sigma(Real T_K, Real dt,
                       const Material& mat, const StructuredGrid& grid);
+
+    // Per-layer σ_k with V_k = dx·dy·t_k (valid on uniform and layered grids).
+    // On a layered grid resample() draws layer-k cells with σ_k ∝ 1/sqrt(t_k).
+    static Real sigma_layer(Real T_K, Real dt, const Material& mat,
+                            const StructuredGrid& grid, Index k);
 
 private:
     Real T_K_;

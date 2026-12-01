@@ -12,6 +12,7 @@
 #include <cuda_runtime.h>
 #include <curand_kernel.h>
 #include <cmath>
+#include <vector>
 #include <stdexcept>
 #include <string>
 
@@ -107,12 +108,15 @@ __global__ void avg_kernel(GReal* __restrict__ out,
 // both predictor and corrector reuses the SAME realisation (Stratonovich).
 // Component-major layout buf[c*N+i]. `offset` separates steps/sub-steps.
 // Task 2 will fold the replica id into the subsequence argument.
+// layer_scale (layered grids only): σ_cell = σ · layer_scale[i / nxy].
 __global__ void add_thermal_noise_kernel(GReal* __restrict__ H, double sigma,
                                         unsigned seed, unsigned long long offset,
-                                        int N)
+                                        int N, const double* __restrict__ layer_scale,
+                                        int nxy)
 {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= N) return;
+    if (layer_scale) sigma *= layer_scale[i / nxy];
     curandStatePhilox4_32_10_t st;
     curand_init((unsigned long long)seed, /*subsequence=*/(unsigned long long)i,
                 /*offset=*/offset, &st);
@@ -149,16 +153,27 @@ __global__ void sumsq_diff_kernel(const GReal* __restrict__ a,
 DepondtMertensGPU::DepondtMertensGPU(const StructuredGrid& grid,
                                      Real dt, unsigned seed)
     : state_(grid), dt_(dt),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz(0)),
       seed_(seed)
 {
     if (dt <= Real{0})
         throw std::invalid_argument("DepondtMertensGPU: dt must be > 0");
     CUDA_CHECK(cudaMalloc(&d_err_, sizeof(double)));
+    nxy_ = static_cast<int>(grid.nx() * grid.ny());
+    if (!grid.is_uniform_z()) {
+        // Layered grid: σ_k = σ(t_0)·sqrt(t_0/t_k)  (σ ∝ 1/sqrt(V_k)).
+        std::vector<double> sc(static_cast<size_t>(grid.nz()));
+        for (Index k = 0; k < grid.nz(); ++k)
+            sc[static_cast<size_t>(k)] = std::sqrt(grid.dz(0) / grid.dz(k));
+        CUDA_CHECK(cudaMalloc(&d_layer_scale_, sc.size() * sizeof(double)));
+        CUDA_CHECK(cudaMemcpy(d_layer_scale_, sc.data(), sc.size() * sizeof(double),
+                              cudaMemcpyHostToDevice));
+    }
 }
 
 DepondtMertensGPU::~DepondtMertensGPU() {
     if (d_err_) cudaFree(d_err_);
+    if (d_layer_scale_) cudaFree(d_layer_scale_);
 }
 
 // Roadmap 1-D: the ONE place σ ∝ 1/√Δt is formed.  σ = √(2α k_B T /(μ₀ Ms γ₀ V Δt)).
@@ -212,7 +227,7 @@ void DepondtMertensGPU::substep(const Material& mat, IDemagGPU& demag,
     demag.accumulate_gpu_ptr(d_m0, mat, d_H);
     if (sigma > 0.0)
         add_thermal_noise_kernel<<<nblocks(N), TPB, 0, stream>>>(
-            d_H, sigma, seed_, noise_offset, N);
+            d_H, sigma, seed_, noise_offset, N, d_layer_scale_, nxy_);
     omega_kernel<<<nblocks(N), TPB, 0, stream>>>(d_w1, d_m0, d_H, gp, mat.alpha, N);
     rotate_kernel<<<nblocks(N), TPB, 0, stream>>>(m_out, d_m0, d_w1, dt, N);
     // corrector: ω2 at m*,  mⁿ⁺¹ = R(½(ω1+ω2),dt) mⁿ  (SAME noise realisation)
@@ -221,7 +236,7 @@ void DepondtMertensGPU::substep(const Material& mat, IDemagGPU& demag,
     demag.accumulate_gpu_ptr(m_out, mat, d_H);
     if (sigma > 0.0)
         add_thermal_noise_kernel<<<nblocks(N), TPB, 0, stream>>>(
-            d_H, sigma, seed_, noise_offset, N);
+            d_H, sigma, seed_, noise_offset, N, d_layer_scale_, nxy_);
     omega_kernel<<<nblocks(N), TPB, 0, stream>>>(d_w2, m_out, d_H, gp, mat.alpha, N);
     avg_kernel<<<nblocks(N3), TPB, 0, stream>>>(d_w1, d_w1, d_w2, N3);
     rotate_kernel<<<nblocks(N), TPB, 0, stream>>>(m_out, d_m0, d_w1, dt, N);
@@ -256,7 +271,7 @@ Real DepondtMertensGPU::step_adaptive(const Material& mat, IDemagGPU& demag,
     demag.accumulate_gpu_ptr(d_m0, mat, d_H);
     if (sigma > 0.0)
         add_thermal_noise_kernel<<<nblocks(N), TPB, 0, stream>>>(
-            d_H, sigma, seed_, offset, N);
+            d_H, sigma, seed_, offset, N, d_layer_scale_, nxy_);
     omega_kernel<<<nblocks(N), TPB, 0, stream>>>(d_w1, d_m0, d_H, gp, mat.alpha, N);
     rotate_kernel<<<nblocks(N), TPB, 0, stream>>>(d_m, d_m0, d_w1, h, N);
     // corrector ω2 (SAME noise)
@@ -265,7 +280,7 @@ Real DepondtMertensGPU::step_adaptive(const Material& mat, IDemagGPU& demag,
     demag.accumulate_gpu_ptr(d_m, mat, d_H);
     if (sigma > 0.0)
         add_thermal_noise_kernel<<<nblocks(N), TPB, 0, stream>>>(
-            d_H, sigma, seed_, offset, N);
+            d_H, sigma, seed_, offset, N, d_layer_scale_, nxy_);
     omega_kernel<<<nblocks(N), TPB, 0, stream>>>(d_w2, d_m, d_H, gp, mat.alpha, N);
     // embedded error ‖ω2−ω1‖ (before averaging destroys ω1)
     CUDA_CHECK(cudaMemsetAsync(d_err_, 0, sizeof(double), stream));

@@ -15,6 +15,7 @@
 #include "micromag/gpu_real.hpp"
 #include "micromag/demag_periodic_gpu.hpp"
 #include "micromag/types.hpp"
+#include "micromag/demag_tensor.hpp"
 
 // ---------------------------------------------------------------------------
 // Error-check macros
@@ -84,67 +85,16 @@ __global__ static void add_all3(
 }
 
 // ===========================================================================
-// CPU Newell helpers (periodic image sum — identical to demag_periodic.cpp)
-// ===========================================================================
-static double nf(double x, double y, double z) {
-    x=std::abs(x); y=std::abs(y); z=std::abs(z);
-    const double x2=x*x,y2=y*y,z2=z*z, r=std::sqrt(x2+y2+z2);
-    if(r==0.0) return 0.0;
-    double v=0.0;
-    const double dxz=std::sqrt(x2+z2); if(dxz>0) v+=y*(z2-x2)*0.5*std::asinh(y/dxz);
-    const double dxy=std::sqrt(x2+y2); if(dxy>0) v+=z*(y2-x2)*0.5*std::asinh(z/dxy);
-    if(x>0) v-=x*y*z*std::atan(y*z/(x*r));
-    v+=(2*x2-y2-z2)*r/6.0; return v;
-}
-static double ng(double x, double y, double z) {
-    z=std::abs(z);
-    const double x2=x*x,y2=y*y,z2=z*z, r=std::sqrt(x2+y2+z2);
-    if(r==0.0) return 0.0;
-    double v=0.0;
-    const double dxy=std::sqrt(x2+y2); if(dxy>0) v+=x*y*z*std::asinh(z/dxy);
-    const double dyz=std::sqrt(y2+z2); if(dyz>0) v+=y*(3*z2-y2)/6*std::asinh(x/dyz);
-    const double dxz=std::sqrt(x2+z2); if(dxz>0) v+=x*(3*z2-x2)/6*std::asinh(y/dxz);
-    if(z>0) v-=z*z2/6*std::atan(x*y/(z*r));
-    if(y>0) v-=z*y2*0.5*std::atan(x*z/(y*r));
-    if(x>0) v-=z*x2*0.5*std::atan(y*z/(x*r));
-    v-=x*y*r/3.0; return v;
-}
-
-static double nxx_p(double x,double y,double z,double dx,double dy,double dz) {
-    int nx=static_cast<int>(std::round(x/dx));
-    int ny=static_cast<int>(std::round(y/dy));
-    int nz=static_cast<int>(std::round(z/dz));
-    double s=0;
-    for(int a:{0,1})for(int b:{0,1})for(int c:{0,1})
-    for(int d:{0,1})for(int e:{0,1})for(int g:{0,1}){
-        int sgn=((a+b+c+d+e+g)%2==0)?1:-1;
-        s+=sgn*nf((nx+a-d)*dx,(ny+b-e)*dy,(nz+c-g)*dz);
-    }
-    return s/(4*constants::pi*dx*dy*dz);
-}
-static double nxy_p(double x,double y,double z,double dx,double dy,double dz) {
-    int nx=static_cast<int>(std::round(x/dx));
-    int ny=static_cast<int>(std::round(y/dy));
-    int nz=static_cast<int>(std::round(z/dz));
-    double s=0;
-    for(int a:{0,1})for(int b:{0,1})for(int c:{0,1})
-    for(int d:{0,1})for(int e:{0,1})for(int g:{0,1}){
-        int sgn=((a+b+c+d+e+g)%2==0)?1:-1;
-        s+=sgn*ng((nx+a-d)*dx,(ny+b-e)*dy,(nz+c-g)*dz);
-    }
-    return s/(4*constants::pi*dx*dy*dz);
-}
-
-// ===========================================================================
 // Constructor
 // ===========================================================================
 DemagFieldPeriodicGPU::DemagFieldPeriodicGPU(const StructuredGrid& grid, int n_rep)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.require_uniform_z("DemagFieldPeriodicGPU")),
       fft_nx_(nx_/2+1),
       real_sz_(static_cast<size_t>(nx_)*ny_*nz_),
       cplx_sz_(static_cast<size_t>(fft_nx_)*ny_*nz_),
-      n_rep_(n_rep)
+      n_rep_(n_rep),
+      far_field_rho_(demag_far_field_rho())
 {
     cudaStream_t s;
     CUDA_CHECK(cudaStreamCreate(&s));
@@ -242,31 +192,22 @@ void DemagFieldPeriodicGPU::set_stream(void* s) {
 // ===========================================================================
 void DemagFieldPeriodicGPU::precompute_kernel() {
     auto s = static_cast<cudaStream_t>(stream_);
-    const double Lx=nx_*dx_, Ly=ny_*dy_, Lz=nz_*dz_;
-
-    // Host staging for one kernel component at a time (always double for accuracy)
-    std::vector<double> h_k_dbl(real_sz_);
+    // Host staging for one kernel component at a time (built in double)
     std::vector<GReal>  h_k(real_sz_);
 
     // Temp device buffer for one real kernel component (GReal for plan compatibility)
     GReal* d_tmp = nullptr;
     CUDA_CHECK(cudaMalloc(&d_tmp, real_sz_*sizeof(GReal)));
 
-    auto fill_and_fft = [&](void* d_Kdest, auto kern) {
-        // Image-sum Newell kernel on CPU in double, then cast to GReal
-        for (Index kz=0; kz<nz_; ++kz)
-        for (Index ky=0; ky<ny_; ++ky)
-        for (Index kx=0; kx<nx_; ++kx) {
-            double x0 = (kx<=nx_/2) ? kx*dx_ : (kx-nx_)*dx_;
-            double y0 = (ky<=ny_/2) ? ky*dy_ : (ky-ny_)*dy_;
-            double z0 = (kz<=nz_/2) ? kz*dz_ : (kz-nz_)*dz_;
-            double val=0.0;
-            for(int n1=-n_rep_;n1<=n_rep_;++n1)
-            for(int n2=-n_rep_;n2<=n_rep_;++n2)
-            for(int n3=-n_rep_;n3<=n_rep_;++n3)
-                val += kern(x0+n1*Lx, y0+n2*Ly, z0+n3*Lz);
-            h_k[kx + nx_*(ky + ny_*kz)] = static_cast<GReal>(val);
-        }
+    // Image-sum tensor shared with the CPU DemagFieldPeriodic (demag_tensor.hpp).
+    // (The former local Newell helper here skipped the x<0 / y<0 atan terms of
+    // g(x,y,z), corrupting N_xy/N_xz/N_yz at negative minimum-image offsets.)
+    std::vector<DemagTensor6> T(real_sz_);
+    periodic_kernel_real((int)nx_, (int)ny_, (int)nz_, dx_, dy_, dz_, n_rep_,
+                         far_field_rho_, T.data());
+
+    auto fill_and_fft = [&](void* d_Kdest, double DemagTensor6::*comp) {
+        for (size_t i = 0; i < real_sz_; ++i) h_k[i] = static_cast<GReal>(T[i].*comp);
         CUDA_CHECK(cudaMemcpy(d_tmp, h_k.data(), real_sz_*sizeof(GReal), cudaMemcpyHostToDevice));
         // FFT d_tmp -> d_Kdest (using single-shot plan, type matches GREAL_CUFFT_TYPE)
         CUFFT_CHECK(GREAL_CUFFT_EXEC_FWD(handle(plan_fwd_single_),
@@ -276,12 +217,12 @@ void DemagFieldPeriodicGPU::precompute_kernel() {
         CUDA_CHECK(cudaMemset(d_Kdest, 0, sizeof(GREAL_CUFFT_COMPLEX)));
     };
 
-    fill_and_fft(d_K_xx_, [&](double x,double y,double z){ return nxx_p(x,y,z,dx_,dy_,dz_); });
-    fill_and_fft(d_K_yy_, [&](double x,double y,double z){ return nxx_p(y,x,z,dy_,dx_,dz_); });
-    fill_and_fft(d_K_zz_, [&](double x,double y,double z){ return nxx_p(z,y,x,dz_,dy_,dx_); });
-    fill_and_fft(d_K_xy_, [&](double x,double y,double z){ return nxy_p(x,y,z,dx_,dy_,dz_); });
-    fill_and_fft(d_K_xz_, [&](double x,double y,double z){ return nxy_p(x,z,y,dx_,dz_,dy_); });
-    fill_and_fft(d_K_yz_, [&](double x,double y,double z){ return nxy_p(y,z,x,dy_,dz_,dx_); });
+    fill_and_fft(d_K_xx_, &DemagTensor6::xx);
+    fill_and_fft(d_K_yy_, &DemagTensor6::yy);
+    fill_and_fft(d_K_zz_, &DemagTensor6::zz);
+    fill_and_fft(d_K_xy_, &DemagTensor6::xy);
+    fill_and_fft(d_K_xz_, &DemagTensor6::xz);
+    fill_and_fft(d_K_yz_, &DemagTensor6::yz);
 
     cudaFree(d_tmp);
     CUDA_CHECK(cudaStreamSynchronize(s));

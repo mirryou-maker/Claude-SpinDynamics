@@ -1,0 +1,9 @@
+SP#4 200x50x1 (2.5,2.5,3 nm) uniform  max|H|=2.1609e+05  max|dH|=3.939e-04  rel=1.82e-09  kernel build old/new 0.04/0.01 s
+SP#4 200x50x1 (2.5,2.5,3 nm) random   max|H|=6.3019e+05  max|dH|=1.478e-02  rel=2.35e-08  kernel build old/new 0.02/0.01 s
+film 256x256x1 (4,4,1 nm)    uniform  max|H|=9.2093e+04  max|dH|=7.962e-03  rel=8.65e-08  kernel build old/new 20.19/0.04 s
+film 256x256x1 (4,4,1 nm)    random   max|H|=6.7319e+05  max|dH|=1.062e+00  rel=1.58e-06  kernel build old/new 0.09/0.04 s
+film 512x512x1 (4,4,1 nm)    uniform  max|H|=9.2065e+04  max|dH|=7.738e-02  rel=8.41e-07  kernel build old/new 36.65/0.14 s
+film 512x512x1 (4,4,1 nm)    random   max|H|=6.7549e+05  max|dH|=1.518e+01  rel=2.25e-05  kernel build old/new 0.36/0.11 s
+block 64x64x16 (2,2,2 nm)    uniform  max|H|=3.9788e+05  max|dH|=1.307e-04  rel=3.28e-10  kernel build old/new 2.96/0.04 s
+block 64x64x16 (2,2,2 nm)    random   max|H|=7.7628e+05  max|dH|=3.232e-03  rel=4.16e-09  kernel build old/new 0.10/0.04 s
+wrote farfield_field.json

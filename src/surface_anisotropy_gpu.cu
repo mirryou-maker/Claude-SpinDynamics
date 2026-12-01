@@ -144,7 +144,7 @@ SurfaceAnisotropyFieldGPU::SurfaceAnisotropyFieldGPU(Real Ks,
     : Ks_(Ks),
       n_(normalise_vec(n_hat)),
       nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.require_uniform_z("SurfaceAnisotropyFieldGPU")),
       t_cell_(Real{0}),
       N_(static_cast<size_t>(grid.nx()) *
          static_cast<size_t>(grid.ny()) *

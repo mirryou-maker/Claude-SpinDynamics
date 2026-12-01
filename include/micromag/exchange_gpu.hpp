@@ -87,15 +87,22 @@ public:
     Real inter_exchange(uint8_t ri, uint8_t rj) const;
     void clear_inter_exchange();
 
-    // True when a mask or region map is attached → the integrator must use the
-    // per-field accumulate path (the fused local-field kernel ignores geometry).
-    bool has_geometry() const { return d_mask_ != nullptr || d_region_ != nullptr; }
+    // True when a mask or region map is attached, or the grid has non-uniform
+    // layer thickness → the integrator must use the per-field accumulate path
+    // (the fused local-field kernel assumes one uniform dz and no geometry).
+    bool has_geometry() const {
+        return d_mask_ != nullptr || d_region_ != nullptr || d_cz_ != nullptr;
+    }
+
+    // Non-uniform layer thickness (z flux form, see exchange.cpp).
+    bool is_layered() const { return d_cz_ != nullptr; }
 
     // Cell-size and BC accessors — used by fused local-field kernel in the integrator.
     // (make_cpu_mirror builds a CPU ExchangeField carrying bc + per-cell state
     //  for the energy delegation paths.)
     Real dx() const { return dx_; }
     Real dy() const { return dy_; }
+    // Uniform dz (0 on a layered grid — the fused path is disabled there).
     Real dz() const { return dz_; }
     BoundaryCondition bc() const { return bc_; }
     BoundaryCondition boundary() const { return bc_; }
@@ -117,6 +124,7 @@ private:
     double*  d_mask_   = nullptr;   // double[N] — geometry mask (<0.5 = vacuum)
     uint8_t* d_region_ = nullptr;   // uint8[N]  — per-cell region ID
     double*  d_inter_  = nullptr;   // double[256*256] — symmetric A_IEC; NaN = unset
+    double*  d_cz_     = nullptr;   // layered grids: double[2*nz] = {czp[0..nz), czm[0..nz)}
     std::unordered_map<uint32_t, Real> inter_A_;   // host mirror (key = lo*256+hi)
 
     // Host mirrors so energy()/energy_density() (CPU delegation) honour the

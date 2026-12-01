@@ -18,6 +18,8 @@ void BulkDMIField::accumulate(const VectorField3D& m,
     if (D_ == 0.0) return;
 
     const StructuredGrid& g = m.grid();
+    // Bulk DMI needs dm/dz: not generalised to non-uniform layer thickness.
+    g.require_uniform_z("BulkDMIField");
     // Bulk-DMI field, mumax3 Dbulk convention:
     //   e = D m.(curl m),   H = -1/(mu0 Ms) dE/dm = -2D/(mu0 Ms) curl m.
     // We store D_ in the mumax3 sense (D_CS = D_mumax3) and use D_eff = -D_ for
@@ -86,6 +88,7 @@ Real BulkDMIField::energy(const VectorField3D& m, [[maybe_unused]] const Materia
     if (D_ == 0.0) return 0.0;
 
     const StructuredGrid& g = m.grid();
+    g.require_uniform_z("BulkDMIField");
     const Real dV = g.cell_volume();
     Real E = 0.0;
 
@@ -108,6 +111,7 @@ ScalarField3D BulkDMIField::energy_density(const VectorField3D& m,
     if (D_ == 0.0) return edens;
 
     const StructuredGrid& g = m.grid();
+    g.require_uniform_z("BulkDMIField");
     for (Index iz = 0; iz < g.nz(); ++iz)
     for (Index iy = 0; iy < g.ny(); ++iy)
     for (Index ix = 0; ix < g.nx(); ++ix) {
@@ -191,7 +195,10 @@ Real InterfacialDMIField::energy(const VectorField3D& m,
     if (D_ == 0.0) return 0.0;
 
     const StructuredGrid& g = m.grid();
-    const Real dV = g.cell_volume();
+    // Interfacial DMI uses in-plane derivatives only → layered grids are
+    // supported; the layered path weights each cell by its own volume.
+    const bool uz = g.is_uniform_z();
+    const Real dV = uz ? g.cell_volume() : Real{1};
     Real E = 0.0;
 
     for (Index iz = 0; iz < g.nz(); ++iz)
@@ -203,7 +210,8 @@ Real InterfacialDMIField::energy(const VectorField3D& m,
         Vec3 mi = m[idx];
         Real div_xy = gx.x + gy.y;
         Real m_dot_grad_mz = mi.x * gx.z + mi.y * gy.z;
-        E += mi.z * div_xy - m_dot_grad_mz;
+        E += uz ? (mi.z * div_xy - m_dot_grad_mz)
+                : (mi.z * div_xy - m_dot_grad_mz) * g.cell_volume_at(idx);
     }
     return D_ * E * dV;
 }

@@ -5,6 +5,27 @@
 
 namespace micromag {
 
+Vec3 mean_magnetization(const VectorField3D& m) {
+    const StructuredGrid& g = m.grid();
+    const Index N = m.size();
+    if (N == 0) return {0, 0, 0};
+    if (g.is_uniform_z()) {
+        Vec3 s{0, 0, 0};
+        for (Index i = 0; i < N; ++i) s += m[i];
+        return s / static_cast<Real>(N);
+    }
+    const Index nxy = g.nx() * g.ny();
+    Vec3 s{0, 0, 0};
+    Real wsum = 0;
+    for (Index k = 0; k < g.nz(); ++k) {
+        Vec3 sl{0, 0, 0};
+        for (Index i = k * nxy; i < (k + 1) * nxy; ++i) sl += m[i];
+        s += sl * g.dz(k);
+        wsum += g.dz(k) * static_cast<Real>(nxy);
+    }
+    return s / wsum;
+}
+
 void VectorField3D::set_uniform(const Vec3& m) {
     for (auto& v : data_) {
         v = m;

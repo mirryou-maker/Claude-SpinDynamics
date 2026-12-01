@@ -23,7 +23,26 @@ Real ThermalField::sigma(Real T_K, Real dt,
     return std::sqrt(num / den);
 }
 
+Real ThermalField::sigma_layer(Real T_K, Real dt, const Material& mat,
+                                const StructuredGrid& grid, Index k) {
+    const Real V   = grid.cell_volume_layer(k);               // V_k = dx dy t_k
+    const Real num = 2.0 * mat.alpha * constants::k_B * T_K;
+    const Real den = constants::mu_0 * constants::mu_0 * mat.Ms * constants::gamma_0 * V * dt;
+    return std::sqrt(num / den);
+}
+
 void ThermalField::resample(const Material& mat) {
+    const StructuredGrid& g = noise_->grid();
+    if (!g.is_uniform_z()) {
+        // Layered grid: sigma_k = sigma(V_k) ∝ 1/sqrt(t_k), one value per layer.
+        const Index nxy = g.nx() * g.ny();
+        for (Index k = 0; k < g.nz(); ++k) {
+            const Real sk = sigma_layer(T_K_, dt_, mat, g, k);
+            for (Index i = k * nxy; i < (k + 1) * nxy; ++i)
+                (*noise_)[i] = {dist_(rng_) * sk, dist_(rng_) * sk, dist_(rng_) * sk};
+        }
+        return;
+    }
     const Real sig = sigma(T_K_, dt_, mat, noise_->grid());
     for (Index i = 0; i < noise_->size(); ++i)
         (*noise_)[i] = {

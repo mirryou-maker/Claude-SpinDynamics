@@ -346,7 +346,7 @@ static void dmi_unpack_add(const std::vector<GReal>& h_H, size_t N, VectorField3
 // ===========================================================================
 BulkDMIFieldGPU::BulkDMIFieldGPU(const StructuredGrid& grid, Real D)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.require_uniform_z("BulkDMIFieldGPU")),
       N_(static_cast<size_t>(grid.size())),
       D_(D)
 {
@@ -483,7 +483,8 @@ ScalarField3D BulkDMIFieldGPU::energy_density(const VectorField3D& m,
 // ===========================================================================
 InterfacialDMIFieldGPU::InterfacialDMIFieldGPU(const StructuredGrid& grid, Real D)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      // in-plane derivatives only → layered grids supported (dz_ unused)
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.is_uniform_z() ? grid.dz() : Real{0}),
       N_(static_cast<size_t>(grid.size())),
       D_(D)
 {

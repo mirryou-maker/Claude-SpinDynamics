@@ -274,7 +274,7 @@ void SpinOrbitTorqueGPU::accumulate_gpu_ptr(
 ZhangLiSTTGPU::ZhangLiSTTGPU(
     const StructuredGrid& grid, Vec3 J, Real P, Real xi)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.require_uniform_z("ZhangLiSTTGPU")),
       J_(J), P_(P), xi_(xi)
 {
     cudaStream_t s;

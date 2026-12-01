@@ -20,6 +20,8 @@
 #include <string>
 
 #include "micromag/demag_gpu.hpp"
+#include "micromag/demag_layered_gpu.hpp"
+#include "micromag/demag_tensor.hpp"
 
 // P3: VkFFT optional batch FFT backend
 #ifdef MICROMAG_VKFFT
@@ -151,7 +153,7 @@ __global__ static void fill_diag_gpu(
     int nx, int ny, int nz,
     int pad_nx, int pad_ny, int pad_nz,
     double dx, double dy, double dz,
-    int perm)
+    int perm, double rho_ff)
 {
     const int kx = blockIdx.x * blockDim.x + threadIdx.x;
     const int ky = blockIdx.y * blockDim.y + threadIdx.y;
@@ -159,7 +161,13 @@ __global__ static void fill_diag_gpu(
     if (kx >= nx || ky >= ny || kz >= nz) return;
 
     double val;
-    if      (perm == 0) val = gpu_nxx(kx, ky, kz, dx, dy, dz);
+    if (micromag::demag_ff::uniform_is_far(kx, ky, kz, dx, dy, dz, rho_ff)) {
+        // Far field: shared dipole quadrature (demag_tensor.hpp), as on the CPU.
+        const micromag::DemagTensor6 T =
+            micromag::demag_ff::uniform_quadrature(kx, ky, kz, dx, dy, dz);
+        val = (perm == 0) ? T.xx : (perm == 1) ? T.yy : T.zz;
+    }
+    else if (perm == 0) val = gpu_nxx(kx, ky, kz, dx, dy, dz);
     else if (perm == 1) val = gpu_nxx(ky, kx, kz, dy, dx, dz);
     else                val = gpu_nxx(kz, ky, kx, dz, dy, dx);
 
@@ -184,7 +192,7 @@ __global__ static void fill_offdiag_gpu(
     int pad_nx, int pad_ny, int pad_nz,
     double dx, double dy, double dz,
     int sx, int sy, int sz,
-    int perm)
+    int perm, double rho_ff)
 {
     const int kx = blockIdx.x * blockDim.x + threadIdx.x;
     const int ky = blockIdx.y * blockDim.y + threadIdx.y;
@@ -192,7 +200,12 @@ __global__ static void fill_offdiag_gpu(
     if (kx >= nx || ky >= ny || kz >= nz) return;
 
     double val;
-    if      (perm == 0) val = gpu_nxy(kx, ky, kz, dx, dy, dz);
+    if (micromag::demag_ff::uniform_is_far(kx, ky, kz, dx, dy, dz, rho_ff)) {
+        const micromag::DemagTensor6 T =
+            micromag::demag_ff::uniform_quadrature(kx, ky, kz, dx, dy, dz);
+        val = (perm == 0) ? T.xy : (perm == 1) ? T.xz : T.yz;
+    }
+    else if (perm == 0) val = gpu_nxy(kx, ky, kz, dx, dy, dz);
     else if (perm == 1) val = gpu_nxy(kx, kz, ky, dx, dz, dy);
     else                val = gpu_nxy(ky, kz, kx, dy, dz, dx);
 
@@ -497,8 +510,15 @@ namespace micromag {
 
 DemagFieldGPU::DemagFieldGPU(const StructuredGrid& grid)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz())
+      dx_(grid.dx()), dy_(grid.dy()),
+      dz_(grid.is_uniform_z() ? grid.dz() : Real{0}),
+      far_field_rho_(demag_far_field_rho())
 {
+    if (!grid.is_uniform_z()) {
+        // Non-uniform layer thickness → layered engine; nothing else allocated.
+        layered_ = std::make_unique<LayeredDemagFieldGPU>(grid);
+        return;
+    }
     pad_nx_ = 2 * nx_;
     pad_ny_ = 2 * ny_;
     // No wrap-around in a dimension of extent 1, so a single-layer film (nz=1)
@@ -652,6 +672,7 @@ DemagFieldGPU::DemagFieldGPU(const StructuredGrid& grid)
 // set_stream (P2: single-stream refactor)
 // ===========================================================================
 void DemagFieldGPU::set_stream(void* s) {
+    if (layered_) { layered_->set_stream(s); return; }
     if (stream_ == s) return;  // already on this stream
     if (stream_owned_ && stream_) {
         // Sync first: precompute may still be in-flight on the private stream.
@@ -679,6 +700,7 @@ void DemagFieldGPU::set_stream(void* s) {
 // Destructor
 // ===========================================================================
 DemagFieldGPU::~DemagFieldGPU() {
+    if (layered_) return;   // nothing else was allocated (layered_ frees itself)
     cufftDestroy(plan_fwd_);
 #ifndef MICROMAG_VKFFT
     cufftDestroy(plan_fwd_batch_);
@@ -752,7 +774,7 @@ void DemagFieldGPU::precompute_kernel() {
             reinterpret_cast<double*>(d_r_buf_),
             (int)nx_, (int)ny_, (int)nz_,
             (int)pad_nx_, (int)pad_ny_, (int)pad_nz_,
-            dx_, dy_, dz_, perm);
+            dx_, dy_, dz_, perm, far_field_rho_);
         MICROMAG_KERNEL_CHECK();
         CUFFT_CHECK(cufftExecD2Z(plan_fwd_,
             reinterpret_cast<cufftDoubleReal*>(d_r_buf_),
@@ -766,7 +788,7 @@ void DemagFieldGPU::precompute_kernel() {
             reinterpret_cast<double*>(d_r_buf_),
             (int)nx_, (int)ny_, (int)nz_,
             (int)pad_nx_, (int)pad_ny_, (int)pad_nz_,
-            dx_, dy_, dz_, sx, sy, sz, perm);
+            dx_, dy_, dz_, sx, sy, sz, perm, far_field_rho_);
         MICROMAG_KERNEL_CHECK();
         CUFFT_CHECK(cufftExecD2Z(plan_fwd_,
             reinterpret_cast<cufftDoubleReal*>(d_r_buf_),
@@ -802,6 +824,7 @@ void DemagFieldGPU::precompute_kernel() {
 void DemagFieldGPU::accumulate(const VectorField3D& m,
                                 const Material& mat,
                                 VectorField3D& H_out) const {
+    if (layered_) { layered_->accumulate(m, mat, H_out); return; }
     const double Ms   = mat.Ms;
     const double norm = -1.0 / static_cast<double>(pad_nx_ * pad_ny_ * pad_nz_);
 
@@ -999,6 +1022,7 @@ __global__ static void scale_copy_kernel(
 void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
                                          const Material& mat,
                                          GReal* d_H_out) const {
+    if (layered_) { layered_->accumulate_gpu_ptr(d_m, mat, d_H_out); return; }
     const cudaStream_t s    = static_cast<cudaStream_t>(stream_);
     const double Ms         = mat.Ms;
     const double norm       = -1.0 / static_cast<double>(pad_nx_ * pad_ny_ * pad_nz_);
@@ -1137,6 +1161,7 @@ void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 // energy
 // ===========================================================================
 Real DemagFieldGPU::energy(const VectorField3D& m, const Material& mat) const {
+    if (layered_) return layered_->energy(m, mat);
     const StructuredGrid& g = m.grid();
     VectorField3D H(g);
     for (Index i = 0; i < H.size(); ++i) H[i] = {0,0,0};

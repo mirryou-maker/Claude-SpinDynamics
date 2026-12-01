@@ -50,6 +50,7 @@ private:
     size_t cplx_sz_;      // fft_nx_ * ny_ * nz_
 
     int n_rep_;
+    double far_field_rho_;   // demag_far_field_rho() at construction
 
     // GPU buffers — component-major, 3 slices each (void* cast in .cu)
     void* d_M_all_  = nullptr;  // GReal[3 × real_sz_]  M upload; also reused as the inverse-FFT (H) output

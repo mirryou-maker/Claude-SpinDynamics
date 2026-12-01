@@ -526,6 +526,41 @@ Néel/Bloch). Match all three and Claude-SD and mumax3 agree (the showcase reach
 agreement under matched `α=0.05` LLG dynamics); break any one and the two land in different basins near
 $D_c$.
 
+### 4.9 Non-uniform layer thickness (z)
+
+Multilayer stacks often mix very different thicknesses (e.g. a 3 nm free layer on a 1 nm spacer).
+Instead of refining the whole stack to the thinnest layer, give each layer its own thickness:
+
+```python
+g = mm.StructuredGrid.layered(64, 64, 4e-9, 4e-9, [3e-9, 1e-9])   # or mm.StructuredGrid(nx, ny, dx, dy, [...])
+g.is_uniform_z, g.dz_layers, g.dz_k(0), g.z_lower(1), g.cell_volume_layer(1), g.total_volume
+demag = mm.DemagField(g)        # CPU; mm.DemagFieldGPU(g) on GPU — same classes, layered engine inside
+exch  = mm.ExchangeField()      # z part in energy-consistent flux form
+```
+
+`DemagField`/`DemagFieldGPU` switch to an in-plane 2-D FFT plus a layer-pair sum with the exact
+unequal-box Newell tensor (far pairs by quadrature), so every CPU/GPU integrator, `RelaxGPU` and
+`MinimizeGPU` work unchanged. Exchange, Zeeman, uniaxial/cubic anisotropy, interfacial DMI, RKKY,
+magnetoelastic, the thermal field (σ ∝ 1/√t_k; CPU, Heun GPU, Depondt GPU) and the energies are
+layer-aware; `mean_magnetization` is thickness-weighted and `write_vtk_legacy` writes the true z
+coordinates. Replica batching works too: `mm.BatchedLLGGPU(R, g, cfg, dt)` accepts a layered grid
+(z exchange in flux form, thermal σ ∝ 1/√t_k, `enable_demag()` uses a replica-batched layered demag:
+in-plane 2-D cuFFT with batch 3·nz·R and the same layer-pair kernel; `get_avg_m()` is
+thickness-weighted). R = 1 reproduces `DepondtMertensGPU` on the same layered grid to ~1e-15, and the
+batched layered demag equals `DemagFieldGPU` per replica bitwise (§8.10).
+
+```python
+g = mm.StructuredGrid.layered(4, 4, 3e-9, 3e-9, [1e-9, 2e-9])    # e.g. a 1+2 nm free layer
+b = mm.BatchedLLGGPU(128, g, cfg, dt=5e-15, seed=1)
+b.enable_demag()                       # layered batched demag (force_layered=True: same engine on a uniform grid)
+b.set_J([J]*128); b.set_T([300.0]*128); b.set_uniform(0, 0, 1); b.run(40000)
+```
+
+Bulk DMI, Zhang–Li, surface anisotropy, periodic demag, MFM and `save_ovf` reject a layered grid
+with `ValueError`; `grid.dz` / `grid.cell_volume` raise on a layered grid (use `dz_k(k)` /
+`cell_volume_layer(k)`). Equal thicknesses give the ordinary uniform grid.
+Formulae, algorithm and the measured verification table: `docs/design/layered_z_demag.md`.
+
 ---
 
 ## 5. Using & extending Claude-SD with Claude Code
@@ -652,6 +687,28 @@ frequency space (FFTW on CPU, cuFFT/VkFFT on GPU):
 
 Zero-padding converts the FFT's circular convolution into the required linear (aperiodic) convolution.
 
+**Far-field accuracy (since 2026-12).** The Newell 64-term alternating sum cancels terms of size ~R³
+(in cell units) down to a result of size ~V/R³, so in double precision its per-element relative
+error grows roughly as R⁶·ε: for 5 nm cubes 8e-7 at 32 cells, 4e-3 at 128, 0.13 at 256 cells, and
+far worse for elongated cells (5×5×0.3 nm: 1e-4 at 32 cells, 26× the element at 256 cells). Every
+demag kernel (CPU `DemagField`, `DemagFieldGPU`, `BatchedDemagGPU`, both periodic classes, the
+layered engines) therefore uses exact Newell only for centre distances ρ < 8 × the largest cell
+dimension and Gauss–Legendre quadrature of the point-dipole kernel over the two cells beyond
+(`include/micromag/demag_tensor.hpp`; per-element error ≤ 5e-13 there). Measured field change
+(max|ΔH|/max|H|, old vs new = the old kernel's error): SP#4 200×50×1 1.8e-9 (uniform m) / 2.4e-8
+(random m); 256×256×1 film (4, 4, 1 nm) 8.7e-8 / 1.6e-6; 512×512×1 film 8.4e-7 / 2.3e-5;
+64×64×16 block 3.3e-10 / 4.2e-9. SP#4 ⟨mx⟩(1 ns) changes by 7.6e-10 (−0.98204517 → −0.98204518).
+To reproduce the legacy kernel (e.g. for regression comparisons):
+
+```python
+mm.set_demag_far_field_rho(0.0)       # or env MICROMAG_DEMAG_FAR_FIELD_RHO=0; read at construction
+demag_legacy = mm.DemagField(grid)    # pure Newell; demag_legacy.far_field_rho == 0
+mm.set_demag_far_field_rho(8.0)       # default
+mm.demag_pair_tensor(ix, iy, iz, dx, dy, dz, rho_ff=8.0)   # (xx, yy, zz, xy, xz, yz) of one element
+```
+
+Details and the full error tables: `docs/design/layered_z_demag.md` §4.
+
 #### 6.2.3 Demagnetization field (periodic BC)
 
 For full 3D periodicity, the periodic kernel sums standard Newell tensors over ±n_rep image cells:
@@ -661,7 +718,10 @@ N^periodic(r) = Σ_{n ∈ Z³, |n| ≤ n_rep} N^Newell(r + n·L)
 ```
 
 (default `n_rep = 2` → 125 images). No zero-padding (FFT size = grid size → 8× smaller FFT than open BC).
-The k = 0 mode is set to zero (toroidal convention: uniform m gives no demag field).
+The k = 0 mode is set to zero (toroidal convention: uniform m gives no demag field). Image terms are
+far pairs, so each uses the same far-field rule as the open-BC kernel (§6.2.2); CPU and GPU share one
+image-sum routine (before 2026-12 the GPU class had its own Newell helper with wrong off-diagonal
+terms at negative offsets, see the design note §4).
 
 #### 6.2.4 Zeeman field
 
@@ -1019,6 +1079,7 @@ cfg = mm.BatchedLLGConfig()
 cfg.Ms, cfg.alpha, cfg.A, cfg.K1 = 800e3, 0.1, 1.3e-11, 0.0
 b = mm.BatchedLLGGPU(R, grid, cfg, dt=2e-14, seed=42)
 b.enable_demag()            # Phase 2.2: cuFFT batch=3R, shared Newell kernel
+                            # (layered grid → layered batched demag; see §4.9)
 b.set_uniform(0.1, 0.0, 0.995)
 b.set_T([300.0]*R); b.run(2000)
 avg = b.get_avg_m()         # per-replica spatial mean, flat [R*3]

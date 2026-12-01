@@ -38,7 +38,12 @@ ScalarField3D EffectiveFieldSum::energy_density(const VectorField3D& m,
 ScalarField3D IEffectiveField::energy_density(const VectorField3D& m,
                                                const Material& mat) const {
     ScalarField3D edens(m.grid());
-    const Real dV = m.grid().cell_volume();
+    const StructuredGrid& g = m.grid();
+    if (!g.is_uniform_z()) {   // layered grid: E_total / total volume
+        if (m.size() > 0) edens.set_uniform(energy(m, mat) / g.total_volume());
+        return edens;
+    }
+    const Real dV = g.cell_volume();
     if (dV > 0 && m.size() > 0) {
         const Real e_avg = energy(m, mat) / (static_cast<Real>(m.size()) * dV);
         edens.set_uniform(e_avg);

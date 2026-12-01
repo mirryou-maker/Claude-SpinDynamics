@@ -44,6 +44,7 @@ embedded PTX. `micromag.gpu_diagnostic()` reports compatibility; include its out
 |----------|---------|
 | **Physics** | LLG, SLLG (stochastic), Slonczewski STT, Spin-Orbit Torque, Zhang–Li |
 | **Effective fields** | Zeeman, Exchange (Neumann/Periodic), Demag (open & periodic BC), Uniaxial/Cubic/Surface anisotropy, DMI (bulk & interfacial), RKKY, magnetoelastic |
+| **Layered grids** | Non-uniform layer thickness along z (exact unequal-box Newell demag, flux-form exchange; CPU + GPU) — `StructuredGrid.layered(...)` |
 | **Precision / FFT** | float32 **and** float64; cuFFT **and** VkFFT demag backends |
 | **CPU integrators** | RK4 (fixed-step), RK45/DOPRI5 (adaptive, FSAL), Heun (Stratonovich SLLG) |
 | **GPU integrators** | RK4GPU, RK45GPU (adaptive DOPRI5/FSAL), HeunGPU (cuRAND), Relax/Minimize |

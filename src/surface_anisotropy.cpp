@@ -74,6 +74,7 @@ void SurfaceAnisotropyField::accumulate(const VectorField3D& m,
                                          VectorField3D& H_out) const
 {
     const auto& g  = m.grid();
+    g.require_uniform_z("SurfaceAnisotropyField");
     const Real t   = cell_thickness(g);
     const Real Ms  = mat.Ms;
     if (Ms == Real{0} || t == Real{0}) return;
@@ -103,6 +104,7 @@ Real SurfaceAnisotropyField::energy(const VectorField3D& m,
                                      [[maybe_unused]] const Material& mat) const
 {
     const auto& g  = m.grid();
+    g.require_uniform_z("SurfaceAnisotropyField");
     const Real  t  = cell_thickness(g);
     const Real  dV = g.dx() * g.dy() * g.dz();
     Real E = Real{0};

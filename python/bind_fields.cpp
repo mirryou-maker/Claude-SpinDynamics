@@ -1,5 +1,6 @@
 // Material, MaterialField3D, all CPU effective fields (+ PythonField trampoline).
 #include "bind_common.hpp"
+#include "micromag/demag_tensor.hpp"
 // ---------------------------------------------------------------------------
 // Trampoline: allows Python to subclass IEffectiveField.
 // Required for PythonField (custom user-defined effective-field terms).
@@ -390,7 +391,26 @@ void bind_fields(py::module_& m) {
              py::arg("material_field"), py::keep_alive<1, 2>(),
              "Attach per-cell Ms (MaterialField3D): M = Ms_i * m_i before FFT.")
         .def("clear_material_field", &DemagField::clear_material_field,
-             "Remove per-cell material field (use uniform Material.Ms).");
+             "Remove per-cell material field (use uniform Material.Ms).")
+        .def_property_readonly("far_field_rho", &DemagField::far_field_rho,
+             "Far-field quadrature switch radius this kernel was built with (0 = legacy Newell).");
+
+    // Far-field kernel switch (demag_tensor.hpp): global, read at construction.
+    m.def("demag_far_field_rho", &demag_far_field_rho,
+          "Current far-field switch radius (units of the largest cell dimension; "
+          "default 8, env MICROMAG_DEMAG_FAR_FIELD_RHO). <=0 = legacy pure Newell.");
+    m.def("set_demag_far_field_rho", &set_demag_far_field_rho, py::arg("rho"),
+          "Set the far-field switch radius used by demag kernels built afterwards. "
+          "0 restores the legacy pure-Newell kernel (regression comparisons).");
+    m.def("demag_pair_tensor",
+          [](int ix, int iy, int iz, double dx, double dy, double dz, double rho_ff) {
+              const DemagTensor6 T = uniform_pair_tensor(ix, iy, iz, dx, dy, dz, rho_ff);
+              return py::make_tuple(T.xx, T.yy, T.zz, T.xy, T.xz, T.yz);
+          },
+          py::arg("ix"), py::arg("iy"), py::arg("iz"), py::arg("dx"), py::arg("dy"),
+          py::arg("dz"), py::arg("rho_ff") = 8.0,
+          "Uniform-cell demag pair tensor (xx, yy, zz, xy, xz, yz) at integer offset; "
+          "rho_ff=0 gives the pure 64-term Newell value.");
 
     py::class_<DemagFieldPeriodic, IEffectiveField,
                std::shared_ptr<DemagFieldPeriodic>>(m, "DemagFieldPeriodic")

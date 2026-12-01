@@ -9,7 +9,9 @@
 #include <stdexcept>
 
 #include "micromag/batched_demag_gpu.hpp"   // pulls gpu_fft.hpp (GpuFftManyRC, cufft types)
-#include "micromag/demag.hpp"       // DemagField::nxx / nxy (public static)
+#include "micromag/demag_tensor.hpp"     // shared Newell/far-field pair tensor
+#include "micromag/demag_layered.hpp"    // build_layered_demag_kernel
+#include "micromag/demag_layered_gpu.hpp" // LayeredDemagGPUEngine
 #include "micromag/gpu_backend.hpp" // G0-1 runtime wrappers, G0-2 GPU_LAUNCH
 #include "micromag/gpu_real.hpp"
 
@@ -89,11 +91,18 @@ __global__ void extract_add_kernel(GReal* __restrict__ H, const double* __restri
 }  // namespace
 
 // ---------------------------------------------------------------------------
-BatchedDemagGPU::BatchedDemagGPU(const StructuredGrid& grid, int R)
+BatchedDemagGPU::BatchedDemagGPU(const StructuredGrid& grid, int R, bool force_layered)
     : R_(R), nx_(int(grid.nx())), ny_(int(grid.ny())), nz_(int(grid.nz()))
 {
     if (R <= 0) throw std::invalid_argument("BatchedDemagGPU: R must be > 0");
     N_ = long(nx_)*ny_*nz_;
+    if (force_layered || !grid.is_uniform_z()) {
+        // Layered engine: in-plane 2-D FFT + layer-pair sum, kernel shared with
+        // LayeredDemagField(GPU) (same builder, same far-field switch).
+        const LayeredDemagKernel K = build_layered_demag_kernel(grid);
+        layered_ = new LayeredDemagGPUEngine(K, R_);
+        return;
+    }
     pad_nx_ = 2*nx_; pad_ny_ = 2*ny_; pad_nz_ = (nz_==1)?1:2*nz_;
     fft_nx_ = pad_nx_/2 + 1;
     real_sz_ = size_t(pad_nx_)*pad_ny_*pad_nz_;
@@ -120,6 +129,7 @@ BatchedDemagGPU::BatchedDemagGPU(const StructuredGrid& grid, int R)
 }
 
 BatchedDemagGPU::~BatchedDemagGPU() {
+    delete layered_;
     delete fft_; delete fft1_;
     mg::free(d_Kxx_); mg::free(d_Kyy_); mg::free(d_Kzz_);
     mg::free(d_Kxy_); mg::free(d_Kxz_); mg::free(d_Kyz_);
@@ -141,15 +151,20 @@ void BatchedDemagGPU::precompute_kernel_(double dx, double dy, double dz) {
         if(px<0)px+=pad_nx_; if(py<0)py+=pad_ny_; if(pz<0)pz+=pad_nz_;
         rbuf[size_t(px)+pad_nx_*(size_t(py)+pad_ny_*size_t(pz))]=v; };
 
-    auto fill_diag = [&](void* d_K, auto fn){
+    // Real-space tensor on the non-negative octant: exact Newell near, dipole
+    // quadrature far (demag_tensor.hpp; same as DemagField::precompute_kernel).
+    std::vector<DemagTensor6> oct(size_t(nx_)*ny_*nz_);
+    uniform_kernel_octant(nx_, ny_, nz_, dx, dy, dz, demag_far_field_rho(), oct.data());
+
+    auto fill = [&](void* d_K, double DemagTensor6::*comp, int sx, int sy, int sz){
         std::fill(rbuf.begin(), rbuf.end(), 0.0);
         for(int kz=0;kz<nz_;++kz)for(int ky=0;ky<ny_;++ky)for(int kx=0;kx<nx_;++kx){
-            double v=fn(kx*dx,ky*dy,kz*dz);
-            put(kx,ky,kz,v);
-            if(kx>0)put(-kx,ky,kz,v); if(ky>0)put(kx,-ky,kz,v); if(kz>0)put(kx,ky,-kz,v);
-            if(kx>0&&ky>0)put(-kx,-ky,kz,v); if(kx>0&&kz>0)put(-kx,ky,-kz,v);
-            if(ky>0&&kz>0)put(kx,-ky,-kz,v);
-            if(kx>0&&ky>0&&kz>0)put(-kx,-ky,-kz,v);
+            double v=oct[size_t(kx)+size_t(nx_)*(size_t(ky)+size_t(ny_)*size_t(kz))].*comp;
+            for(int ix:{0,1})for(int iy:{0,1})for(int iz:{0,1}){
+                if(ix&&kx==0)continue; if(iy&&ky==0)continue; if(iz&&kz==0)continue;
+                double s=(ix?(double)sx:1.0)*(iy?(double)sy:1.0)*(iz?(double)sz:1.0);
+                put(ix?-kx:kx, iy?-ky:ky, iz?-kz:kz, s*v);
+            }
         }
         mg::memcpy(d_r, rbuf.data(), real_sz_*sizeof(double), mg::MemcpyKind::H2D);
         fft1_->exec_fwd(d_r, d_c);
@@ -160,40 +175,39 @@ void BatchedDemagGPU::precompute_kernel_(double dx, double dy, double dz) {
         for(size_t i=0;i<cplx_sz_;++i) kr[i]=hc[i].x;
         mg::memcpy(d_K, kr.data(), cplx_sz_*sizeof(double), mg::MemcpyKind::H2D);
     };
-    auto fill_off = [&](void* d_K,int sx,int sy,int sz,auto fn){
-        std::fill(rbuf.begin(), rbuf.end(), 0.0);
-        for(int kz=0;kz<nz_;++kz)for(int ky=0;ky<ny_;++ky)for(int kx=0;kx<nx_;++kx){
-            double v=fn(kx*dx,ky*dy,kz*dz);
-            for(int ix:{0,1})for(int iy:{0,1})for(int iz:{0,1}){
-                if(ix&&kx==0)continue; if(iy&&ky==0)continue; if(iz&&kz==0)continue;
-                double s=(ix?(double)sx:1.0)*(iy?(double)sy:1.0)*(iz?(double)sz:1.0);
-                put(ix?-kx:kx, iy?-ky:ky, iz?-kz:kz, s*v);
-            }
-        }
-        mg::memcpy(d_r, rbuf.data(), real_sz_*sizeof(double), mg::MemcpyKind::H2D);
-        fft1_->exec_fwd(d_r, d_c);
-        std::vector<mg::fft_complex_t> hc(cplx_sz_);
-        mg::memcpy(hc.data(), d_c, cplx_sz_*sizeof(mg::fft_complex_t), mg::MemcpyKind::D2H);
-        std::vector<double> kr(cplx_sz_);
-        for(size_t i=0;i<cplx_sz_;++i) kr[i]=hc[i].x;
-        mg::memcpy(d_K, kr.data(), cplx_sz_*sizeof(double), mg::MemcpyKind::H2D);
-    };
 
-    fill_diag(d_Kxx_, [&](double x,double y,double z){return DemagField::nxx(x,y,z,dx,dy,dz);});
-    fill_diag(d_Kyy_, [&](double x,double y,double z){return DemagField::nxx(y,x,z,dy,dx,dz);});
-    fill_diag(d_Kzz_, [&](double x,double y,double z){return DemagField::nxx(z,y,x,dz,dy,dx);});
-    fill_off(d_Kxy_, -1,-1,+1, [&](double x,double y,double z){return DemagField::nxy(x,y,z,dx,dy,dz);});
-    fill_off(d_Kxz_, -1,+1,-1, [&](double x,double y,double z){return DemagField::nxy(x,z,y,dx,dz,dy);});
-    fill_off(d_Kyz_, +1,-1,-1, [&](double x,double y,double z){return DemagField::nxy(y,z,x,dy,dz,dx);});
+    fill(d_Kxx_, &DemagTensor6::xx, +1,+1,+1);
+    fill(d_Kyy_, &DemagTensor6::yy, +1,+1,+1);
+    fill(d_Kzz_, &DemagTensor6::zz, +1,+1,+1);
+    fill(d_Kxy_, &DemagTensor6::xy, -1,-1,+1);
+    fill(d_Kxz_, &DemagTensor6::xz, -1,+1,-1);
+    fill(d_Kyz_, &DemagTensor6::yz, +1,-1,-1);
 
     mg::free(d_r); mg::free(d_c);
 }
 
+std::vector<double> BatchedDemagGPU::field_host(const std::vector<double>& m, double Ms) {
+    const size_t n3 = size_t(R_) * 3 * size_t(N_);
+    if (m.size() != n3) throw std::invalid_argument("BatchedDemagGPU::field_host: size != R*3N");
+    std::vector<GReal> buf(m.begin(), m.end());
+    GReal* d_m = static_cast<GReal*>(mg::malloc(n3 * sizeof(GReal)));
+    GReal* d_H = static_cast<GReal*>(mg::malloc(n3 * sizeof(GReal)));
+    mg::memcpy(d_m, buf.data(), n3 * sizeof(GReal), mg::MemcpyKind::H2D);
+    mg::memset(d_H, 0, n3 * sizeof(GReal));
+    accumulate_add(d_m, d_H, Ms, nullptr);
+    mg::device_sync();
+    mg::memcpy(buf.data(), d_H, n3 * sizeof(GReal), mg::MemcpyKind::D2H);
+    mg::free(d_m); mg::free(d_H);
+    return std::vector<double>(buf.begin(), buf.end());
+}
+
 void BatchedDemagGPU::set_stream(void* stream) {
+    if (layered_) return;   // the layered engine binds the stream per call
     fft_->set_stream(reinterpret_cast<mg::stream_t>(stream));
 }
 
 void BatchedDemagGPU::accumulate_add(const GReal* d_m, GReal* d_H, double Ms, void* stream) {
+    if (layered_) { layered_->accumulate_add(d_m, Ms, d_H, stream); return; }
     auto s = reinterpret_cast<mg::stream_t>(stream);
     double* M = static_cast<double*>(d_M_);
     mg::fft_complex_t* MF = static_cast<mg::fft_complex_t*>(d_MF_);

@@ -14,6 +14,13 @@
 //
 // Per replica: independent J and T (the sweep axes). Material/geometry shared.
 //
+// Layered grids (StructuredGrid(nx, ny, dx, dy, {t_0..t_{nz-1}})) are supported:
+// z exchange in the energy-consistent flux form (bond k→k±1 weighs
+// 1/(t_k h_{k±½}), h = mean thickness, as ExchangeField(GPU)), thermal
+// σ_k ∝ 1/sqrt(dx·dy·t_k), and enable_demag() uses the layered batched demag.
+// Anisotropy, Zeeman and the STT (which uses cfg.d_free, not the grid) are
+// local and unchanged. get_avg_m() is thickness-weighted on a layered grid.
+//
 // Requires MICROMAG_CUDA=1.
 #pragma once
 
@@ -63,7 +70,10 @@ public:
     // Phase 2.2: enable replica-batched demag (cuFFT batch=R, shared Newell
     // kernel). Off by default. Call before run(); the demag object lives for
     // the integrator's lifetime.
-    void enable_demag();
+    // force_layered: use the layered (2-D FFT + layer-pair) demag engine even
+    // on a uniform grid (equivalence tests / diagnostics). Layered grids always
+    // use it.
+    void enable_demag(bool force_layered = false);
     bool demag_enabled() const { return demag_ != nullptr; }
 
     // Overwrite state: flat [R*3N], m[r*3N + c*N + idx]; normalised per cell.
@@ -87,7 +97,8 @@ private:
     void substep_(unsigned long long noise_offset);
 
     int      R_, nx_, ny_, nz_, N_;
-    double   dx_, dy_, dz_;
+    double   dx_, dy_;
+    StructuredGrid grid_;            // geometry (uniform or layered)
     Real     dt_;
     unsigned seed_;
     long     step_index_ = 0;
@@ -100,6 +111,9 @@ private:
     void* d_w2_ = nullptr;   // GReal [R*3N] ω2
     void* d_J_  = nullptr;   // double [R]
     void* d_T_  = nullptr;   // double [R]
+    void* d_cz_ = nullptr;   // double [2nz] exchange z-bond coefficients (up | down)
+    void* d_V_  = nullptr;   // double [nz]  cell volume per layer
+    std::vector<double> wlayer_;   // layered only: t_k / t_total (get_avg_m weights)
 
     BatchedDemagGPU* demag_ = nullptr;   // Phase 2.2 (owned; null = disabled)
 };

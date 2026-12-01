@@ -61,7 +61,10 @@ void save_ovf(const std::string& filename,
               OVFFormat fmt) {
     const auto& g = m.grid();
     const Index nx = g.nx(), ny = g.ny(), nz = g.nz();
-    const Real  dx = g.dx(), dy = g.dy(), dz = g.dz();
+    // OVF 2.0 "rectangular" meshes have one zstepsize: a layered grid cannot be
+    // represented without silently writing wrong z coordinates → reject.
+    const Real  dz = g.require_uniform_z("save_ovf");
+    const Real  dx = g.dx(), dy = g.dy();
 
     // Use C stdio (FILE*) rather than std::ofstream: on the CUDA-linked build
     // the C++ filebuf flush/close deadlocks (a runtime interaction specific to

@@ -37,6 +37,7 @@ add_executable(unit_tests
     test_stt_gilbert_ll.cpp
     test_demag.cpp
     test_demag_periodic.cpp
+    test_demag_farfield.cpp     # far-field kernel switch (demag_tensor.hpp)
     test_rkky.cpp
     test_zeeman_spatial.cpp
     diag_step1.cpp
@@ -50,6 +51,8 @@ add_executable(unit_tests
     test_new_apis.cpp
     test_magnetoelastic.cpp
     test_surface_anisotropy.cpp
+    test_layered.cpp            # non-uniform layer thickness (Method A)
+    test_layered_dynamics.cpp
 )
 
 target_link_libraries(unit_tests
@@ -81,6 +84,8 @@ if(MICROMAG_USE_CUDA)
         test_new_apis_gpu.cpp           # Priority 1-2: per-cell material, RKKYFieldGPU, ZeemanSpatialGPU
         test_magnetoelastic_gpu.cpp     # MagnetoelasticFieldGPU vs CPU (B1/B2)
         test_surface_anisotropy_gpu.cpp # SurfaceAnisotropyFieldGPU vs CPU (interface PMA)
+        test_layered_gpu.cpp            # non-uniform layer thickness (Method A)
+        test_layered_batched_gpu.cpp    # replica batching on layered grids
     )
     target_link_libraries(unit_tests_gpu
         PRIVATE

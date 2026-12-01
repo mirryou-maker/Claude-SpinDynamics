@@ -11,6 +11,15 @@
 // one): simpler and correct; kernel memory is O(6·cplx_sz), negligible for the
 // small grids (10²–10³ cells) that finite-T replica batching targets.
 //
+// Layered grids (non-uniform layer thickness, StructuredGrid(nx,ny,dx,dy,{t_k})):
+// the constructor switches to the replica-batched layered engine
+// (LayeredDemagGPUEngine: in-plane 2-D cuFFT, batch 3*nz*R, layer-pair sum
+// H_k = -sum_l K^{kl} M_l with the nz(nz+1)/2 stored pair tensors of
+// build_layered_demag_kernel). force_layered = true selects that engine on a
+// uniform grid too (diagnostics / equivalence tests).
+//
+// Both engines use the shared far-field kernel switch (demag_tensor.hpp).
+//
 // Requires MICROMAG_CUDA=1.
 #pragma once
 
@@ -20,11 +29,15 @@
 #include "micromag/gpu_fft.hpp"   // G0-3 batched FFT seam
 #include "micromag/grid.hpp"
 
+#include <vector>
+
 namespace micromag {
+
+class LayeredDemagGPUEngine;
 
 class BatchedDemagGPU {
 public:
-    BatchedDemagGPU(const StructuredGrid& grid, int R);
+    BatchedDemagGPU(const StructuredGrid& grid, int R, bool force_layered = false);
     ~BatchedDemagGPU();
 
     BatchedDemagGPU(const BatchedDemagGPU&) = delete;
@@ -35,8 +48,15 @@ public:
     // `stream` (the integrator's stream) with no internal sync.
     void accumulate_add(const GReal* d_m, GReal* d_H, double Ms, void* stream);
 
+    // Host convenience (tests / diagnostics): H_demag for all R replicas from a
+    // host state m [R·3N] (same layout); returns H [R·3N] in A/m. Synchronous.
+    std::vector<double> field_host(const std::vector<double>& m, double Ms);
+
     // Bind the batched cuFFT plans to an external stream (call once).
     void set_stream(void* stream);
+
+    // True when the layered (per-layer thickness) engine is in use.
+    bool is_layered() const { return layered_ != nullptr; }
 
 private:
     int    R_, nx_, ny_, nz_;
@@ -56,6 +76,8 @@ private:
 
     gpu::GpuFftManyRC* fft_  = nullptr;   // batched fwd(D2Z)+inv(Z2D), batch = 3R
     gpu::GpuFftManyRC* fft1_ = nullptr;   // single-transform fwd, kernel precompute
+
+    LayeredDemagGPUEngine* layered_ = nullptr;   // owned; non-null → layered engine
 };
 
 }  // namespace micromag
