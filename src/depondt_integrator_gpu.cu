@@ -18,6 +18,7 @@
 
 #include "micromag/depondt_integrator_gpu.hpp"
 #include "micromag/gpu_real.hpp"
+#include "micromag/gpu_rng.hpp"   // kPhiloxStepStride
 #include "micromag/types.hpp"
 
 #define CUDA_CHECK(call)                                                \
@@ -255,7 +256,7 @@ Real DepondtMertensGPU::step_adaptive(const Material& mat, IDemagGPU& demag,
                       / (1.0 + double(mat.alpha) * double(mat.alpha));
     const double h = static_cast<double>(dt_);
     const double sigma = therm_sigma(mat, h, dx_, dy_, dz_, double(T_K));
-    const unsigned long long offset = step_index_ * 3ull;
+    const unsigned long long offset = step_index_ * gpu::kPhiloxStepStride;
 
     GReal* d_m  = state_.d_m();
     GReal* d_m0 = state_.d_m0();
@@ -328,7 +329,7 @@ Real DepondtMertensGPU::step(const Material& mat, IDemagGPU& demag,
     const double h = static_cast<double>(dt_);
     if (!opts_.adaptive) {
         substep(mat, demag, extra_fields, state_.d_m(), state_.d_m(), h, T_K,
-                /*noise_offset=*/step_index_ * 3ull);
+                /*noise_offset=*/step_index_ * gpu::kPhiloxStepStride);
         CUDA_CHECK(cudaGetLastError());
         ++step_index_;
         return dt_;
