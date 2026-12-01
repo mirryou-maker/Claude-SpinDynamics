@@ -12,6 +12,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "micromag/batched_macrospin_gpu.hpp"
@@ -168,6 +169,37 @@ __global__ void macrospin_step_kernel(
     }
 }
 
+// F1: one-thread-per-slot gather. Slot r takes the full per-replica state of
+// slot src[r] (old index); src[r] < 0 empties the slot. The stream id of slot r
+// is bumped unless the slot continues its own trajectory (src[r] == r).
+__global__ void resample_gather_kernel(
+    int R, const int* __restrict__ src,
+    const GReal* __restrict__ m, GReal* __restrict__ m2,
+    const double* __restrict__ J, double* __restrict__ J2,
+    const double* __restrict__ T, double* __restrict__ T2,
+    const int* __restrict__ act, int* __restrict__ act2,
+    const int* __restrict__ rsn, int* __restrict__ rsn2,
+    const long long* __restrict__ sc, long long* __restrict__ sc2,
+    const double* __restrict__ prm, double* __restrict__ prm2, int nprm,
+    unsigned* __restrict__ rngid)
+{
+    int r = blockIdx.x * blockDim.x + threadIdx.x;
+    if (r >= R) return;
+    const int s = src[r];
+    if (s >= 0) {
+        m2[r*3+0] = m[s*3+0]; m2[r*3+1] = m[s*3+1]; m2[r*3+2] = m[s*3+2];
+        J2[r] = J[s]; T2[r] = T[s];
+        act2[r] = act[s]; rsn2[r] = rsn[s]; sc2[r] = sc[s];
+        for (int k = 0; k < nprm; ++k) prm2[k*R + r] = prm[k*R + s];
+    } else {
+        m2[r*3+0] = m[r*3+0]; m2[r*3+1] = m[r*3+1]; m2[r*3+2] = m[r*3+2];
+        J2[r] = J[r]; T2[r] = T[r];
+        act2[r] = 0; rsn2[r] = 3; sc2[r] = sc[r];
+        for (int k = 0; k < nprm; ++k) prm2[k*R + r] = prm[k*R + r];
+    }
+    if (s != r) rngid[r] += 1u;   // fresh, never-used subsequence for this slot
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -225,12 +257,16 @@ BatchedMacrospinGPU::BatchedMacrospinGPU(int R, const BatchedMacrospinConfig& cf
     mg::memset(d_reason_, 0, size_t(R_) * sizeof(int));
     mg::memset(d_scount_, 0, size_t(R_) * sizeof(long long));
     mg::memset(d_rngid_,  0, size_t(R_) * sizeof(unsigned));
+    w_.assign(size_t(R_), 1.0);   // F1: unit statistical weights
 }
 
 BatchedMacrospinGPU::~BatchedMacrospinGPU() {
     mg::free(d_m_);      mg::free(d_J_);      mg::free(d_T_);
     mg::free(d_active_); mg::free(d_reason_); mg::free(d_scount_); mg::free(d_rngid_);
     mg::free(d_prm_);
+    // F1 gather scratch (null-safe)
+    mg::free(d_src_);  mg::free(d_m2_);   mg::free(d_J2_);  mg::free(d_T2_);
+    mg::free(d_act2_); mg::free(d_rsn2_); mg::free(d_sc2_); mg::free(d_prm2_);
 }
 
 void BatchedMacrospinGPU::set_J(const std::vector<double>& J) {
@@ -442,6 +478,78 @@ void BatchedMacrospinGPU::refill(const std::vector<int>& slots,
     mg::memcpy(d_reason_, reason.data(), size_t(R_)*sizeof(int),       mg::MemcpyKind::H2D);
     mg::memcpy(d_scount_, scount.data(), size_t(R_)*sizeof(long long), mg::MemcpyKind::H2D);
     mg::memcpy(d_rngid_,  rngid.data(),  size_t(R_)*sizeof(unsigned),  mg::MemcpyKind::H2D);
+}
+
+// --- F1: rare-event branching ----------------------------------------------
+void BatchedMacrospinGPU::set_weights(const std::vector<double>& w) {
+    if (int(w.size()) != R_)
+        throw std::invalid_argument("BatchedMacrospinGPU::set_weights: size != R");
+    for (double x : w)
+        if (!(std::isfinite(x) && x >= 0.0))
+            throw std::invalid_argument("BatchedMacrospinGPU::set_weights: weights must be finite and >= 0");
+    w_ = w;
+}
+
+std::vector<unsigned> BatchedMacrospinGPU::get_rng_ids() const {
+    std::vector<unsigned> v(R_);
+    mg::memcpy(v.data(), d_rngid_, size_t(R_)*sizeof(unsigned), mg::MemcpyKind::D2H);
+    return v;
+}
+
+void BatchedMacrospinGPU::resample(const std::vector<int>& src,
+                                   const std::vector<double>& new_w) {
+    if (int(src.size()) != R_)
+        throw std::invalid_argument("BatchedMacrospinGPU::resample: src size != R");
+    if (int(new_w.size()) != R_)
+        throw std::invalid_argument("BatchedMacrospinGPU::resample: weight size != R");
+    for (int r = 0; r < R_; ++r) {
+        if (src[size_t(r)] < -1 || src[size_t(r)] >= R_)
+            throw std::invalid_argument("BatchedMacrospinGPU::resample: src index out of range");
+        const double x = new_w[size_t(r)];
+        if (!(std::isfinite(x) && x >= 0.0))
+            throw std::invalid_argument("BatchedMacrospinGPU::resample: weights must be finite and >= 0");
+    }
+    if (!d_src_) {   // lazy scratch: only engines that branch pay for it
+        d_src_  = mg::malloc(size_t(R_) * sizeof(int));
+        d_m2_   = mg::malloc(size_t(R_) * 3 * sizeof(GReal));
+        d_J2_   = mg::malloc(size_t(R_) * sizeof(double));
+        d_T2_   = mg::malloc(size_t(R_) * sizeof(double));
+        d_act2_ = mg::malloc(size_t(R_) * sizeof(int));
+        d_rsn2_ = mg::malloc(size_t(R_) * sizeof(int));
+        d_sc2_  = mg::malloc(size_t(R_) * sizeof(long long));
+        d_prm2_ = mg::malloc(size_t(kNP) * size_t(R_) * sizeof(double));
+    }
+    mg::memcpy(d_src_, src.data(), size_t(R_)*sizeof(int), mg::MemcpyKind::H2D);
+    GPU_LAUNCH(resample_gather_kernel, nblocks(R_), TPB, 0, /*stream=*/0,
+        R_, static_cast<const int*>(d_src_),
+        static_cast<const GReal*>(d_m_), static_cast<GReal*>(d_m2_),
+        static_cast<const double*>(d_J_), static_cast<double*>(d_J2_),
+        static_cast<const double*>(d_T_), static_cast<double*>(d_T2_),
+        static_cast<const int*>(d_active_), static_cast<int*>(d_act2_),
+        static_cast<const int*>(d_reason_), static_cast<int*>(d_rsn2_),
+        static_cast<const long long*>(d_scount_), static_cast<long long*>(d_sc2_),
+        static_cast<const double*>(d_prm_), static_cast<double*>(d_prm2_), int(kNP),
+        static_cast<unsigned*>(d_rngid_));
+    mg::check_last("resample_gather_kernel");
+    mg::device_sync();
+    std::swap(d_m_, d_m2_);       std::swap(d_J_, d_J2_);     std::swap(d_T_, d_T2_);
+    std::swap(d_active_, d_act2_); std::swap(d_reason_, d_rsn2_);
+    std::swap(d_scount_, d_sc2_);  std::swap(d_prm_, d_prm2_);
+
+    // host mirrors of the F2 values follow their trajectory
+    auto gather = [&](std::vector<double>& v, int stride) {
+        std::vector<double> o(v.size());
+        for (int r = 0; r < R_; ++r) {
+            const int s = src[size_t(r)] >= 0 ? src[size_t(r)] : r;
+            for (int c = 0; c < stride; ++c)
+                o[size_t(r)*stride + c] = v[size_t(s)*stride + c];
+        }
+        v.swap(o);
+    };
+    gather(Ms_r_, 1); gather(K1_r_, 1); gather(alpha_r_, 1);
+    gather(d_r_, 1);  gather(V_r_, 1);  gather(easy_r_, 3);
+    w_ = new_w;
+    for (int r = 0; r < R_; ++r) if (src[size_t(r)] < 0) w_[size_t(r)] = 0.0;
 }
 
 }  // namespace micromag

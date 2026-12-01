@@ -1144,6 +1144,60 @@ Néel–Brown P_sw(J)/P_sw(T) sweeps this way (Part B: 5000 replicas × 20000 st
 in ~0.6 s vs ~2.5 h for the per-trial loop). VRAM scales with `R` — on an 8 GB
 card, R≈1024 fits comfortably for ~10³-cell grids; larger grids cap `R`.
 
+#### Rare-event write-error rate: replica branching (F1, macrospin)
+
+Write-error rates of 10⁻⁶–10⁻⁹ cannot be reached by counting failures. The
+macrospin engine therefore exposes branching primitives, and
+`micromag.rare_event` uses them to run splitting estimators inside one GPU run:
+
+| Engine call (`BatchedMacrospinGPU`) | Meaning |
+|---|---|
+| `set_weights(w)`, `get_weights()` | per-slot statistical weight (default 1) |
+| `resample(src, w)` | one device gather: slot `r` takes the **full** state of old slot `src[r]` (m, J, T, F2 parameters, active flag, step counter) and weight `w[r]`; `src[r] = -1` empties the slot (inactive, reason 3, weight 0) |
+| `get_rng_ids()` | per-slot Philox stream id (audit hook) |
+
+RNG rule: slot `r` draws from Philox subsequence `r + rng_offset + rngid[r]·R`.
+A slot that keeps its own trajectory (`src[r] == r`) keeps its stream, every
+other slot gets `rngid[r] += 1`. Stream ids only increase and different slots
+map to disjoint subsequences, so no (subsequence, counter) pair is ever drawn
+twice: each clone gets fresh, independent noise
+(`tests/test_rare_event_gpu.cpp` checks this, plus bitwise identity of the
+continuing trajectory and same-seed reproducibility).
+
+Drivers (pure numpy, decisions depend only on the present ensemble and a
+seeded generator → bitwise reproducible):
+
+```python
+from micromag import rare_event as rev
+G, Rg = 256, 256                                   # 256 independent ensembles x 256 slots
+b = mm.BatchedMacrospinGPU(G * Rg, cfg, 1e-13, seed=1)
+b.set_J([2.0 * Jc0] * (G * Rg)); b.set_T([300.0] * (G * Rg))
+t = np.arange(0.5, 2.26, 0.125) * 1e-9             # multiples of tau
+res = rev.weighted_ensemble(b, G, t, dt=1e-13, tau=25e-12, x_thr=-0.5, seed=1)
+res.mean(), res.ci(0.95)                           # WER(t) and Student-t CI over the G groups
+res.weight_sum, res.occupancy, res.replica_steps   # audits and cost
+```
+
+* `rev.weighted_ensemble` — weighted ensemble (Huber & Kim 1996): every `tau`
+  the slots of each group are binned in `s = 1 − m_z` (`rev.default_edges()`:
+  log-spaced near `m_z = 1`), every occupied bin gets an equal share of the
+  group's slots and is resampled systematically with child weight
+  `W_bin/n_bin`. Unbiased for any bins, group weight conserved exactly, **all
+  slots stay active**; one run gives the whole WER(t) curve.
+* `rev.fixed_threshold_splitting` — the fixed-threshold time-interval splitting
+  of Roy et al., IEEE TMAG 52, 3402106 (2016), in fixed slots: trajectories
+  with `m_z > mz_split` are split in two (half weight) when a slot is free,
+  trajectories with `m_z <= mz_kill` are discontinued and counted switched.
+  Use `mz_kill <= x_thr` (with `mz_kill = 0`, `x_thr = −0.5` the estimate is
+  6–22 % low (measured against 2²⁰-trial direct MC) because trajectories in transit are already counted switched).
+* `rev.direct` — plain batched MC with the same output format.
+
+The `G` groups never exchange replicas, so they are i.i.d. replicates and the
+CI is the Student-t interval of the group means. Different J per group is
+allowed (set J per slot before the call). Validation against direct MC and the
+Fokker–Planck solution down to ~10⁻¹⁰: `benchmarks/wer_splitting/README.md`.
+Scope: macrospin only (`BatchedLLGGPU` has no per-replica RNG stream ids yet).
+
 ### 8.11 GPU backend portability (AMD / Intel)
 
 The GPU layer sits on a thin compile-time seam (`gpu_backend.hpp` / `gpu_fft.hpp`

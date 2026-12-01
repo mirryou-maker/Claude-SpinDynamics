@@ -138,6 +138,37 @@ public:
     void refill(const std::vector<int>& slots,
                 const std::vector<double>& state = {});
 
+    // --- F1: rare-event branching (splitting / weighted ensemble) ----------
+    // Statistical weight of every slot (host-side, double; default 1). The
+    // engine never uses the weights in the dynamics; they are carried with
+    // the replica through resample() so that estimators of the form
+    // sum_r w_r f(m_r) stay attached to the right trajectory.
+    void set_weights(const std::vector<double>& w);
+    const std::vector<double>& weights() const { return w_; }
+
+    // Branch / merge / kill replicas in ONE device gather (no PCIe for state).
+    // Slot r takes the complete per-replica state of slot src[r] (old index):
+    // m, J, T, the F2 material coefficients, active/reason flags and the
+    // active-step counter, and receives weight new_w[r]. src[r] = -1 empties
+    // the slot (active = 0, reason = 3, weight 0). src must have length R,
+    // entries in [-1, R); new_w length R, finite and >= 0.
+    //
+    // RNG (no stream reuse): the Philox subsequence of slot r is
+    // r + rng_offset + rngid[r]*R. A slot that continues its OWN trajectory
+    // (src[r] == r) keeps its stream; every other slot (a clone, a moved
+    // trajectory or an emptied slot) gets rngid[r] += 1. rngid of a slot only
+    // ever increases and distinct slots map to disjoint subsequences, so a
+    // (subsequence, counter) pair is never drawn twice in one engine: every
+    // clone is driven by a fresh, independent noise stream from this point on.
+    // The decision of WHICH slots to clone is the caller's (see
+    // micromag.rare_event); unbiasedness requires that it depends only on the
+    // present ensemble and that each parent's expected child weight equals
+    // its own weight.
+    void resample(const std::vector<int>& src, const std::vector<double>& new_w);
+
+    // Per-slot RNG stream ids (test / audit hook).
+    std::vector<unsigned> get_rng_ids() const;
+
     int  R()          const { return R_; }
     long step_index() const { return step_index_; }
     int  num_active() const;   // count of active replicas (D2H)
@@ -170,6 +201,17 @@ private:
     void*  d_scount_= nullptr;   // long   [R]  (active step counter)
     void*  d_rngid_ = nullptr;   // unsigned [R] (RNG stream id, bumped on refill)
     void*  d_prm_   = nullptr;   // double [kNP*R] derived per-replica coefficients (SoA)
+
+    // F1: statistical weights (host) + lazily allocated gather scratch
+    std::vector<double> w_;
+    void*  d_src_   = nullptr;   // int [R]
+    void*  d_m2_    = nullptr;   // GReal [R*3]   (swapped with d_m_)
+    void*  d_J2_    = nullptr;   // double [R]
+    void*  d_T2_    = nullptr;   // double [R]
+    void*  d_act2_  = nullptr;   // int [R]
+    void*  d_rsn2_  = nullptr;   // int [R]
+    void*  d_sc2_   = nullptr;   // long long [R]
+    void*  d_prm2_  = nullptr;   // double [kNP*R]
 };
 
 }  // namespace micromag

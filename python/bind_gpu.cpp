@@ -703,6 +703,16 @@ void bind_gpu(py::module_& m) {
         .def("refill",        &BatchedMacrospinGPU::refill,
              py::arg("slots"), py::arg("state") = std::vector<double>{},
              "Refill retired slots with a fresh RNG stream (Phase 2.4).")
+        // F1: rare-event branching primitives (driver: micromag.rare_event)
+        .def("set_weights", &BatchedMacrospinGPU::set_weights, py::arg("w"),
+             "Per-slot statistical weights (length R, finite, >= 0; default 1).")
+        .def("get_weights", [](const BatchedMacrospinGPU& self) { return self.weights(); },
+             "Per-slot statistical weights (copy).")
+        .def("resample", &BatchedMacrospinGPU::resample, py::arg("src"), py::arg("w"),
+             "Device gather: slot r takes the full state of old slot src[r] (-1 = empty "
+             "slot) and weight w[r]. Slots with src[r] != r get a fresh Philox stream.")
+        .def("get_rng_ids", &BatchedMacrospinGPU::get_rng_ids,
+             "Per-slot Philox stream ids (audit hook; only increase).")
         .def_property_readonly("R", &BatchedMacrospinGPU::R)
         .def_property_readonly("step_index", &BatchedMacrospinGPU::step_index);
 
