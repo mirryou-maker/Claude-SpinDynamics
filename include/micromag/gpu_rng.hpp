@@ -29,6 +29,17 @@
 namespace micromag {
 namespace gpu {
 
+// Offset stride between consecutive steps of ONE Philox stream.
+// curand_init's `offset` skips 32-bit outputs, while one philox_normal3 call
+// consumes 8 of them, so nearby offsets OVERLAP. Measured (4.8M samples,
+// lags 0-12): stride 1 -> the x-normal of step k+4 equals the z-normal of
+// step k (|corr| = 1; the v1.1.1 erratum in the batched engines), stride 2
+// and 4 -> |corr| = 1 at lag 2 / lag 1, stride 3 and 8 -> |corr| <= 2e-3
+// (noise floor). Stride 3 is what DepondtMertensGPU has always used
+// (step_index*3), so the batched engines use it too.
+// Callers pass offset = step * kPhiloxStepStride.
+constexpr unsigned long long kPhiloxStepStride = 3ull;
+
 // Draw 3 N(0,1) samples from the counter-based stream identified by
 // (seed, subsequence, offset). Same realisation for the same arguments →
 // reusable across a predictor/corrector pair (Stratonovich).

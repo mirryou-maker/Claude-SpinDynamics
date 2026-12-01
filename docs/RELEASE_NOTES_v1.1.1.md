@@ -34,6 +34,31 @@ non-uniform 3D state through the device-pointer path and on a GPU RK4
 trajectory against the CPU RK4 trajectory (the previous tests used uniform m or
 a 5e4 A/m tolerance and could not detect either defect).
 
+## Erratum: thermal noise in the replica-batched engines (`BatchedMacrospinGPU`, `BatchedLLGGPU`)
+
+The batched engines (v1.1.0) drew the thermal field from a counter-based
+Philox stream with offset = step. One draw of three normals consumes eight
+32-bit outputs while the offset advances by one, so consecutive steps
+overlapped: the x component of the thermal field at step k+4 was exactly the
+z component at step k (every cell and replica). Each component still had the
+correct variance and was white in time, but the x and z noise were fully
+correlated at a lag of 4 steps, so the coarse-grained thermal field was not
+isotropic.
+
+**Affected:** finite-temperature results from `BatchedMacrospinGPU` and
+`BatchedLLGGPU` (including the `rare_event` splitting estimators built on
+`BatchedMacrospinGPU`). T = 0 runs are not affected.
+**Not affected:** `DepondtMertensGPU`, `HeunIntegratorGPU` and the CPU
+integrators (DepondtMertensGPU has always used offset = 3*step, which has no
+overlap).
+
+**Fix:** the batched engines now use the same offset stride as
+`DepondtMertensGPU` (`gpu::kPhiloxStepStride = 3`). New regression tests
+(`tests/test_batched_rng_gpu.cpp`) check that thermal increments of free spins
+show no cross-step or cross-component correlation (the old stream gives
+|corr| = 0.9999; the fixed stream is at the 1/sqrt(n) noise floor).
+Results computed with the batched engines at T > 0 should be recomputed.
+
 ## Also in v1.1.1
 
 - Per-layer z thickness (`StructuredGrid(nx, ny, dx, dy, dz_layers)`) with an

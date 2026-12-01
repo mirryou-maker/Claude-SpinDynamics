@@ -121,7 +121,7 @@ __global__ void macrospin_step_kernel(
     const double gamma0_hbar_over_2eMsd = prm[P_G0H * R + r];   // γ₀ħ/(e Ms d)
     const double k1    = prm[P_K1    * R + r];
     const double k2    = prm[P_K2    * R + r];
-    const unsigned long long off = (unsigned long long)scount[r];
+    const unsigned long long off = (unsigned long long)scount[r] * mg::kPhiloxStepStride;
 
     D3 mv = {double(m[r*3+0]), double(m[r*3+1]), double(m[r*3+2])};
     const D3 easy = {ex, ey, ez};

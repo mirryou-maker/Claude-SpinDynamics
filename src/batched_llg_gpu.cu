@@ -449,7 +449,7 @@ void BatchedLLGGPU::substep_(unsigned long long noise_offset) {
 
 void BatchedLLGGPU::run(int n_steps) {
     for (int s = 0; s < n_steps; ++s) {
-        substep_((unsigned long long)step_index_);
+        substep_((unsigned long long)step_index_ * gpu::kPhiloxStepStride);
         ++step_index_;
     }
     mg::device_sync();

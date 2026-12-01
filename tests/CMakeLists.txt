@@ -89,6 +89,7 @@ if(MICROMAG_USE_CUDA)
         test_batched_demag_gpu.cpp      # BatchedDemagGPU precision (f64/f32) vs DemagFieldGPU/CPU
         test_replica_params_gpu.cpp     # F2: per-replica Ms/K1/alpha/easy/d_free
         test_rare_event_gpu.cpp         # F1: resample/weights/RNG streams for splitting
+        test_batched_rng_gpu.cpp        # thermal Philox streams: no cross-step overlap (v1.1.1 erratum)
     )
     target_link_libraries(unit_tests_gpu
         PRIVATE
