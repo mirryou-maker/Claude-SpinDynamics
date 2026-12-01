@@ -1041,7 +1041,9 @@ mostly idle when each trial is a separate Python loop (launch/overhead bound,
 ~26 % utilisation). The **batched engines** add a leading *replica* dimension
 `R` and advance all replicas in one kernel launch per step (zero PCIe), giving
 50–160× throughput. Each replica carries its **own** current density `J` and
-temperature `T` (the sweep axes), integrated with Depondt–Mertens (|m|=1 exact)
+temperature `T` (the sweep axes) — and optionally its own Ms, K1, α, easy axis
+and STT thickness (device variation, see below) — integrated with
+Depondt–Mertens (|m|=1 exact)
 and per-replica Philox noise (statistically independent, bitwise reproducible).
 `R=1` reproduces the `DepondtMertensGPU` path to round-off.
 
@@ -1081,6 +1083,61 @@ while len(times) < N_target:
         times += [sc[i] for i in retired]     # switch step (× dt = switch time)
         b.refill(retired)                      # fresh Philox stream, back to +easy
 ```
+
+#### Per-replica material parameters (device-to-device variation, F2)
+
+Besides `J` and `T`, both engines accept per-replica material values, so one
+batched run can mix thermal fluctuation and device spread (each replica a
+different device). The `cfg` value is the default of every replica; an
+all-equal array reproduces the `cfg` run **bitwise** (same seed).
+
+| Setter (length `R`) | `BatchedMacrospinGPU` | `BatchedLLGGPU` | Enters |
+|---|---|---|---|
+| `set_Ms` | ✓ | ✓ | H_ani = 2K1/(μ0Ms), a_J ∝ 1/(Ms·d), thermal σ; grid: also exchange 2A/(μ0Ms) and the demag source M = Ms_r·m |
+| `set_K1` | ✓ | ✓ | uniaxial anisotropy |
+| `set_alpha` | ✓ | ✓ | precession prefactor, STT Gilbert→LL map, thermal σ |
+| `set_easy_axis` (`(R,3)` or flat `R*3`) | ✓ | ✓ | easy-axis tilt (normalised per replica; the state is not touched) |
+| `set_d_free` | ✓ | ✓ | STT prefactor **only** |
+| `set_V` | ✓ | — | macrospin thermal volume (σ ∝ 1/√V) |
+
+```python
+R = len(J_list) * n_trials
+b = mm.BatchedMacrospinGPU(R, cfg, dt=1e-13, seed=7)
+b.set_K1(cfg.K1 * (1 + 0.05 * rng.standard_normal(R)))   # σ_K/K = 5 %
+b.set_J(np.repeat(J_list, n_trials)); b.set_T([300.0] * R)
+b.run(n_steps)
+# read back: b.Ms_r, b.K1_r, b.alpha_r, b.easy_r, b.d_free_r (, b.V_r)
+```
+
+What is and is not per replica:
+
+* **Macrospin thickness**: a free-layer thickness spread changes both the STT
+  prefactor and the thermal volume — set **both** `set_d_free(d_r)` and
+  `set_V(area * d_r)`. (Δ = K·V/k_BT varies through `set_K1` and/or `set_V`.)
+  The macrospin has no demag, so no shape-anisotropy change follows from Ms or d.
+* **Grid engine geometry is shared**: cell size, layer thicknesses, the Newell
+  demag kernel, the thermal cell volume and the exchange stiffness `A` are the
+  same for all replicas. `set_d_free` there changes the STT prefactor only, not
+  the grid thickness. Per-replica cell size/thickness is not supported (it would
+  need one demag kernel per replica, i.e. no shared-kernel batching).
+* **Per-replica Ms with demag**: the shared kernel is linear in M, so
+  `H_r = −N·(Ms_r m_r)` is exact. With all-equal Ms the scalar demag path is
+  used (bitwise the pre-F2 result); with distinct Ms an Ms_r-scaled copy of m is
+  formed first (one extra `R·3N` buffer, allocated on first use).
+* Shared across replicas: `H_ext`, `P`, `Lambda`, `beta`, `p`, `A`.
+* **Equivalence with single runs**: replica `r` of a heterogeneous batch equals
+  a separate `R=1` run whose `cfg` holds that replica's values and whose Philox
+  subsequence is shifted with `set_rng_offset(r)` (macrospin) or
+  `set_rng_offset(r*N)` (grid), same seed, T > 0. Measured
+  (`tests/test_replica_params_gpu.cpp`): bitwise in the double build, with and
+  without demag (uniform and layered grids); in the float32 build bitwise except
+  the uniform-grid demag with distinct Ms (~4e-7, the Ms_r·m source is rounded to
+  float once). For the macrospin this holds
+  until the first `refill()` (refilled replicas use subsequence
+  `r + offset + rngid·R`, which depends on `R`).
+
+Demo: `benchmarks/replica_params/run_demo.py` (P_sw(J) with σ_K/K = 5 % vs
+thermal only, macrospin and 16×16 MTJ).
 
 Notebook `notebooks/30_thermal_stt_batched_gpu.py` reproduces the notebook-30
 Néel–Brown P_sw(J)/P_sw(T) sweeps this way (Part B: 5000 replicas × 20000 steps

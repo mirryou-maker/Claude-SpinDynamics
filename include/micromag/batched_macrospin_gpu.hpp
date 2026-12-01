@@ -8,12 +8,12 @@
 // (Phase 2.1+). See CLAUDE-SD_FINITE_TEMP_ROADMAP.md Task 2, Phase 2.0.
 //
 // Physics per replica (identical to the CPU/GPU reference paths):
-//   * uniaxial anisotropy  H_ani = (2K1/μ₀Ms)(m·û)û          (uniform K1, û)
+//   * uniaxial anisotropy  H_ani = (2K1/μ₀Ms)(m·û)û          (per-replica K1, û, Ms: F2)
 //   * Zeeman               H_ext                              (uniform, A/m)
 //   * Slonczewski STT      τ = a_J[m×(m×p̂)] + b_J[m×p̂],
 //                          a_J = γ₀ħJ/(e Ms d)·ε(m·p̂),  b_J = −β a_J,
 //                          ε = P·Λ²/((Λ²+1)+(Λ²−1)(m·p̂))     (PER-REPLICA J)
-//   * thermal (FDT)        σ = √(2α k_B T/(μ₀² Ms γ₀ V dt))   (PER-REPLICA T)
+//   * thermal (FDT)        σ = √(2α k_B T/(μ₀² Ms γ₀ V dt))   (PER-REPLICA T; α, Ms, V: F2)
 // Integrator: Depondt–Mertens rotation (|m|=1 exact) with the STT folded into
 // the rotation axis ω_stt = −a_J(m×p̂) − b_J p̂ (so ω_stt×m reproduces τ).
 // Thermal noise: device Philox keyed by (seed, subsequence=replica, offset=step)
@@ -30,8 +30,11 @@
 
 namespace micromag {
 
-// Uniform (shared across replicas) macrospin configuration. Only J and T vary
-// per replica (the NB30 sweep axes) — set via set_J()/set_T().
+// Macrospin configuration. J and T are always per replica (set_J/set_T). The
+// material entries Ms, alpha, V, K1, easy and d_free are the DEFAULT value of
+// every replica and may be overridden per replica (F2 device variation) with
+// set_Ms/set_alpha/set_V/set_K1/set_easy_axis/set_d_free. H_ext, P, Lambda,
+// beta, gilbert_form and p stay shared.
 struct BatchedMacrospinConfig {
     Real Ms    = 580e3;   // saturation magnetisation [A/m]
     Real alpha = 0.02;    // Gilbert damping
@@ -65,6 +68,44 @@ public:
     // (length R). Both may be updated between run() calls.
     void set_J(const std::vector<double>& J);
     void set_T(const std::vector<double>& T);
+
+    // --- F2: per-replica material parameters (device-to-device variation) ---
+    // Each takes a length-R array (set_easy_axis: flat [R*3], normalised per
+    // replica) and replaces the cfg default for every replica. Defaults are
+    // the cfg values; an all-equal array reproduces the cfg run BITWISE (the
+    // derived coefficients are computed with the same host expressions).
+    //   Ms     [A/m]  enters H_ani = 2K1/(mu0 Ms), a_J ∝ 1/(Ms d), thermal σ
+    //   K1     [J/m³] uniaxial anisotropy
+    //   alpha  [-]    Gilbert damping (precession prefactor, STT Gilbert->LL
+    //                 map and thermal σ)
+    //   easy   [-]    easy-axis direction (tilt); the STATE is not touched —
+    //                 call set_state() if the start should follow the new axis.
+    //                 refill() without a state restarts at the replica's axis.
+    //   d_free [m]    free-layer thickness in the STT prefactor ONLY
+    //   V      [m³]   thermal volume (σ ∝ 1/sqrt(V)). A free-layer thickness
+    //                 variation of a macrospin changes BOTH d_free and V
+    //                 (V = area·d_free); set both.
+    // Validation: Ms, d_free, V > 0; alpha >= 0; |easy| > 0. May be called
+    // between run() calls.
+    void set_Ms(const std::vector<double>& Ms);
+    void set_K1(const std::vector<double>& K1);
+    void set_alpha(const std::vector<double>& alpha);
+    void set_easy_axis(const std::vector<double>& easy);   // flat [R*3]
+    void set_d_free(const std::vector<double>& d_free);
+    void set_V(const std::vector<double>& V);
+
+    const std::vector<double>& Ms_r()     const { return Ms_r_; }
+    const std::vector<double>& K1_r()     const { return K1_r_; }
+    const std::vector<double>& alpha_r()  const { return alpha_r_; }
+    const std::vector<double>& easy_r()   const { return easy_r_; }   // [R*3]
+    const std::vector<double>& d_free_r() const { return d_r_; }
+    const std::vector<double>& V_r()      const { return V_r_; }
+
+    // Philox subsequence offset (default 0): replica r draws from subsequence
+    // r + offset (+ rngid·R after refill). A single run (R=1) with offset = r
+    // reproduces replica r of an R-replica batch with the same seed (before
+    // any refill) — the T>0 R=1-equivalence hook.
+    void set_rng_offset(unsigned long long off) { rng_off_ = off; }
 
     // Overwrite the state: flat [R*3], replica-major m[r*3+c]. Normalised
     // per replica on upload.
@@ -102,11 +143,18 @@ public:
     int  num_active() const;   // count of active replicas (D2H)
 
 private:
+    void check_len_(const std::vector<double>& v, const char* who) const;
+    void upload_params_();   // host per-replica values -> derived SoA on device
+
     int      R_;
     Real     dt_;
     unsigned seed_;
     long     step_index_ = 0;
+    unsigned long long rng_off_ = 0;
     BatchedMacrospinConfig cfg_;
+
+    // F2 host copies of the per-replica values (defaults = cfg)
+    std::vector<double> Ms_r_, K1_r_, alpha_r_, easy_r_, d_r_, V_r_;
 
     // retire/refill config
     bool     retire_on_ = false;
@@ -121,6 +169,7 @@ private:
     void*  d_reason_= nullptr;   // int    [R]  (stop code)
     void*  d_scount_= nullptr;   // long   [R]  (active step counter)
     void*  d_rngid_ = nullptr;   // unsigned [R] (RNG stream id, bumped on refill)
+    void*  d_prm_   = nullptr;   // double [kNP*R] derived per-replica coefficients (SoA)
 };
 
 }  // namespace micromag

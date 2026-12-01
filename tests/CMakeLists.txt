@@ -86,6 +86,7 @@ if(MICROMAG_USE_CUDA)
         test_surface_anisotropy_gpu.cpp # SurfaceAnisotropyFieldGPU vs CPU (interface PMA)
         test_layered_gpu.cpp            # non-uniform layer thickness (Method A)
         test_layered_batched_gpu.cpp    # replica batching on layered grids
+        test_replica_params_gpu.cpp     # F2: per-replica Ms/K1/alpha/easy/d_free
     )
     target_link_libraries(unit_tests_gpu
         PRIVATE

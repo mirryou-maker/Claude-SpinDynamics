@@ -660,6 +660,35 @@ void bind_gpu(py::module_& m) {
              py::arg("R"), py::arg("cfg"), py::arg("dt"), py::arg("seed") = 42u)
         .def("set_J",     &BatchedMacrospinGPU::set_J,     py::arg("J"))
         .def("set_T",     &BatchedMacrospinGPU::set_T,     py::arg("T"))
+        // F2: per-replica material parameters (defaults = cfg values; an
+        // all-equal array reproduces the cfg run bitwise).
+        .def("set_Ms",     &BatchedMacrospinGPU::set_Ms,     py::arg("Ms"),
+             "Per-replica saturation magnetisation [A/m], length R.")
+        .def("set_K1",     &BatchedMacrospinGPU::set_K1,     py::arg("K1"),
+             "Per-replica uniaxial anisotropy [J/m^3], length R.")
+        .def("set_alpha",  &BatchedMacrospinGPU::set_alpha,  py::arg("alpha"),
+             "Per-replica Gilbert damping, length R.")
+        .def("set_d_free", &BatchedMacrospinGPU::set_d_free, py::arg("d_free"),
+             "Per-replica free-layer thickness [m] in the STT prefactor ONLY, length R.")
+        .def("set_easy_axis",
+             [](BatchedMacrospinGPU& self, py::array_t<double, py::array::c_style | py::array::forcecast> e) {
+                 std::vector<double> v(e.data(), e.data() + e.size());
+                 self.set_easy_axis(v);
+             }, py::arg("easy"),
+             "Per-replica easy axis, array (R,3) or flat R*3 (normalised per replica). "
+             "Does not touch the state.")
+        .def("set_rng_offset", &BatchedMacrospinGPU::set_rng_offset, py::arg("offset"),
+             "Philox subsequence offset (default 0). R=1 with offset = r (macrospin) / "
+             "r*N (grid) reproduces replica r of a batch with the same seed.")
+        .def_property_readonly("Ms_r",     &BatchedMacrospinGPU::Ms_r)
+        .def_property_readonly("K1_r",     &BatchedMacrospinGPU::K1_r)
+        .def_property_readonly("alpha_r",  &BatchedMacrospinGPU::alpha_r)
+        .def_property_readonly("easy_r",   &BatchedMacrospinGPU::easy_r)
+        .def_property_readonly("d_free_r", &BatchedMacrospinGPU::d_free_r)
+        .def("set_V",      &BatchedMacrospinGPU::set_V,      py::arg("V"),
+             "Per-replica thermal volume [m^3], length R. A macrospin thickness "
+             "variation changes both d_free and V (V = area*d_free).")
+        .def_property_readonly("V_r",      &BatchedMacrospinGPU::V_r)
         .def("set_state", &BatchedMacrospinGPU::set_state, py::arg("m"))
         .def("run",       &BatchedMacrospinGPU::run,       py::arg("n_steps"))
         .def("get_state", &BatchedMacrospinGPU::get_state)
@@ -703,6 +732,31 @@ void bind_gpu(py::module_& m) {
              py::arg("R"), py::arg("grid"), py::arg("cfg"), py::arg("dt"), py::arg("seed") = 42u)
         .def("set_J",       &BatchedLLGGPU::set_J,       py::arg("J"))
         .def("set_T",       &BatchedLLGGPU::set_T,       py::arg("T"))
+        // F2: per-replica material parameters (defaults = cfg values; an
+        // all-equal array reproduces the cfg run bitwise).
+        .def("set_Ms",     &BatchedLLGGPU::set_Ms,     py::arg("Ms"),
+             "Per-replica saturation magnetisation [A/m], length R.")
+        .def("set_K1",     &BatchedLLGGPU::set_K1,     py::arg("K1"),
+             "Per-replica uniaxial anisotropy [J/m^3], length R.")
+        .def("set_alpha",  &BatchedLLGGPU::set_alpha,  py::arg("alpha"),
+             "Per-replica Gilbert damping, length R.")
+        .def("set_d_free", &BatchedLLGGPU::set_d_free, py::arg("d_free"),
+             "Per-replica free-layer thickness [m] in the STT prefactor ONLY, length R.")
+        .def("set_easy_axis",
+             [](BatchedLLGGPU& self, py::array_t<double, py::array::c_style | py::array::forcecast> e) {
+                 std::vector<double> v(e.data(), e.data() + e.size());
+                 self.set_easy_axis(v);
+             }, py::arg("easy"),
+             "Per-replica easy axis, array (R,3) or flat R*3 (normalised per replica). "
+             "Does not touch the state.")
+        .def("set_rng_offset", &BatchedLLGGPU::set_rng_offset, py::arg("offset"),
+             "Philox subsequence offset (default 0). R=1 with offset = r (macrospin) / "
+             "r*N (grid) reproduces replica r of a batch with the same seed.")
+        .def_property_readonly("Ms_r",     &BatchedLLGGPU::Ms_r)
+        .def_property_readonly("K1_r",     &BatchedLLGGPU::K1_r)
+        .def_property_readonly("alpha_r",  &BatchedLLGGPU::alpha_r)
+        .def_property_readonly("easy_r",   &BatchedLLGGPU::easy_r)
+        .def_property_readonly("d_free_r", &BatchedLLGGPU::d_free_r)
         .def("enable_demag",   &BatchedLLGGPU::enable_demag, py::arg("force_layered") = false,
              "Enable replica-batched demag (cuFFT batch=R). Call before run(). "
              "Layered grids use the layered engine; force_layered=True selects it "

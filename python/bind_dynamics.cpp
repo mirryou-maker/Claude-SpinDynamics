@@ -189,7 +189,7 @@ void bind_dynamics(py::module_& m) {
           "Copy a (nz, ny, nx, 3) float64 numpy array into VectorField3D.");
 
     m.def("mean_magnetization",
-          [](const VectorField3D& f) {
+          [](const VectorField3D& f) -> py::tuple {
               if (!f.grid().is_uniform_z()) {   // layered: thickness-weighted
                   const Vec3 v = mean_magnetization(f);
                   return py::make_tuple(v.x, v.y, v.z);
