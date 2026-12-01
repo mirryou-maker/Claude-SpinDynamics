@@ -39,7 +39,7 @@ Three estimators, all returning a :class:`WERResult`:
     resampling with child weight W_bin / n_bin. The expected total child weight
     of every parent equals its weight (unbiased for any bin choice, e.g.
     Zhang, Jasnow & Zuckerman, J. Chem. Phys. 132, 054107 (2010); Aristoff,
-    arXiv:1806.00860), the group weight is conserved exactly, and all slots
+    ESAIM: M2AN 52, 1219 (2018)), the group weight is conserved exactly, and all slots
     stay occupied (the GPU never idles after branching). One run gives the
     whole WER(t) curve.
 
@@ -105,7 +105,7 @@ def t_quantile(p: float, dof: int) -> float:
 
 def default_edges(s_min: float = 1e-7, n_log: int = 30):
     """Bin edges in s = 1 - m_z: one bin [0, s_min), n_log log-spaced bins up to
-    s = 1 (m_z = 0) and three bins on the switched side."""
+    s = 1 (m_z = 0) and four bins on the switched side."""
     e = np.concatenate([[0.0], np.logspace(np.log10(s_min), 0.0, n_log + 1)[:],
                         [1.25, 1.5, 1.75, 2.0 + 1e-9]])
     return np.unique(e)
