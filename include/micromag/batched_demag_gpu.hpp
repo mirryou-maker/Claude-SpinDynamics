@@ -37,6 +37,12 @@ class LayeredDemagGPUEngine;
 
 class BatchedDemagGPU {
 public:
+    // Precision of the per-step convolution follows GReal (as in DemagFieldGPU):
+    // double build -> D2Z/Z2D on double buffers (unchanged), MICROMAG_FLOAT32
+    // build -> R2C/C2R on float buffers. The Newell kernel is always built and
+    // transformed in double (fft1_), then rounded to GReal once.
+    using BatchFft = gpu::GpuFftManyRCT<GReal>;
+
     BatchedDemagGPU(const StructuredGrid& grid, int R, bool force_layered = false);
     ~BatchedDemagGPU();
 
@@ -67,15 +73,15 @@ private:
 
     void precompute_kernel_(double dx, double dy, double dz);
 
-    // device kernel (shared): 6 real components [cplx_sz_]
+    // device kernel (shared): 6 real components [cplx_sz_], GReal
     void* d_Kxx_ = nullptr; void* d_Kyy_ = nullptr; void* d_Kzz_ = nullptr;
     void* d_Kxy_ = nullptr; void* d_Kxz_ = nullptr; void* d_Kyz_ = nullptr;
     // batched scratch
-    void* d_M_  = nullptr;   // double [R·3·real_sz]  (padded M; reused for inverse output)
-    void* d_MF_ = nullptr;   // fft_complex_t [R·3·cplx_sz]
+    void* d_M_  = nullptr;   // GReal [R·3·real_sz]  (padded M; reused for inverse output)
+    void* d_MF_ = nullptr;   // BatchFft::complex_t [R·3·cplx_sz]
 
-    gpu::GpuFftManyRC* fft_  = nullptr;   // batched fwd(D2Z)+inv(Z2D), batch = 3R
-    gpu::GpuFftManyRC* fft1_ = nullptr;   // single-transform fwd, kernel precompute
+    BatchFft*          fft_  = nullptr;   // batched fwd+inv in GReal precision, batch = 3R
+    gpu::GpuFftManyRC* fft1_ = nullptr;   // double single-transform fwd, kernel precompute
 
     LayeredDemagGPUEngine* layered_ = nullptr;   // owned; non-null → layered engine
 };

@@ -25,7 +25,7 @@ constexpr int TPB = 256;
 inline int nblocks(long n){ return int((n+TPB-1)/TPB); }
 
 // scatter Ms·m (component-major, [R·3N]) into zero-padded [R·3·real_sz].
-__global__ void scatter_kernel(double* __restrict__ M, const GReal* __restrict__ m,
+__global__ void scatter_kernel(GReal* __restrict__ M, const GReal* __restrict__ m,
                                int R, int nx, int ny, int nz,
                                int pnx, int pny, long real_sz, double Ms)
 {
@@ -40,16 +40,19 @@ __global__ void scatter_kernel(double* __restrict__ M, const GReal* __restrict__
     const long pidx = ix + long(pnx)*(iy + long(pny)*iz);
     const long mb = long(r)*3*N;
     const long Mb = long(r)*3*real_sz;
-    M[Mb + 0*real_sz + pidx] = Ms * double(m[mb + 0*N + idx]);
-    M[Mb + 1*real_sz + pidx] = Ms * double(m[mb + 1*N + idx]);
-    M[Mb + 2*real_sz + pidx] = Ms * double(m[mb + 2*N + idx]);
+    M[Mb + 0*real_sz + pidx] = static_cast<GReal>(Ms * double(m[mb + 0*N + idx]));
+    M[Mb + 1*real_sz + pidx] = static_cast<GReal>(Ms * double(m[mb + 1*N + idx]));
+    M[Mb + 2*real_sz + pidx] = static_cast<GReal>(Ms * double(m[mb + 2*N + idx]));
 }
 
-// HF = −(K·MF), shared real kernel K broadcast over replicas.
-__global__ void mac_kernel(cufftDoubleComplex* __restrict__ MF,
-                           const double* __restrict__ Kxx, const double* __restrict__ Kyy,
-                           const double* __restrict__ Kzz, const double* __restrict__ Kxy,
-                           const double* __restrict__ Kxz, const double* __restrict__ Kyz,
+// HF = −(K·MF), shared real kernel K broadcast over replicas. Storage and
+// arithmetic in GReal: unchanged FP64 in the double build, FP32 in the
+// MICROMAG_FLOAT32 build (as DemagFieldGPU's pointwise MAC).
+using BCplx = BatchedDemagGPU::BatchFft::complex_t;
+__global__ void mac_kernel(BCplx* __restrict__ MF,
+                           const GReal* __restrict__ Kxx, const GReal* __restrict__ Kyy,
+                           const GReal* __restrict__ Kzz, const GReal* __restrict__ Kxy,
+                           const GReal* __restrict__ Kxz, const GReal* __restrict__ Kyz,
                            int R, long cplx)
 {
     long t = blockIdx.x*blockDim.x + threadIdx.x;
@@ -57,8 +60,8 @@ __global__ void mac_kernel(cufftDoubleComplex* __restrict__ MF,
     const int r = int(t / cplx);
     const long i = t - long(r)*cplx;
     const long b = long(r)*3*cplx;
-    const cufftDoubleComplex Mx=MF[b+0*cplx+i], My=MF[b+1*cplx+i], Mz=MF[b+2*cplx+i];
-    const double kxx=Kxx[i],kyy=Kyy[i],kzz=Kzz[i],kxy=Kxy[i],kxz=Kxz[i],kyz=Kyz[i];
+    const BCplx Mx=MF[b+0*cplx+i], My=MF[b+1*cplx+i], Mz=MF[b+2*cplx+i];
+    const GReal kxx=Kxx[i],kyy=Kyy[i],kzz=Kzz[i],kxy=Kxy[i],kxz=Kxz[i],kyz=Kyz[i];
     MF[b+0*cplx+i].x = -(kxx*Mx.x + kxy*My.x + kxz*Mz.x);
     MF[b+0*cplx+i].y = -(kxx*Mx.y + kxy*My.y + kxz*Mz.y);
     MF[b+1*cplx+i].x = -(kxy*Mx.x + kyy*My.x + kyz*Mz.x);
@@ -68,7 +71,7 @@ __global__ void mac_kernel(cufftDoubleComplex* __restrict__ MF,
 }
 
 // H[R·3N] += norm · M_inv[R·3·real_sz]  (extract unpadded region)
-__global__ void extract_add_kernel(GReal* __restrict__ H, const double* __restrict__ M,
+__global__ void extract_add_kernel(GReal* __restrict__ H, const GReal* __restrict__ M,
                                    int R, int nx, int ny, int nz,
                                    int pnx, int pny, long real_sz, double norm)
 {
@@ -83,9 +86,10 @@ __global__ void extract_add_kernel(GReal* __restrict__ H, const double* __restri
     const long pidx = ix + long(pnx)*(iy + long(pny)*iz);
     const long mb = long(r)*3*N;
     const long Mb = long(r)*3*real_sz;
-    H[mb+0*N+idx] = static_cast<GReal>(double(H[mb+0*N+idx]) + norm*M[Mb+0*real_sz+pidx]);
-    H[mb+1*N+idx] = static_cast<GReal>(double(H[mb+1*N+idx]) + norm*M[Mb+1*real_sz+pidx]);
-    H[mb+2*N+idx] = static_cast<GReal>(double(H[mb+2*N+idx]) + norm*M[Mb+2*real_sz+pidx]);
+    // accumulate in double, round once (DemagFieldGPU extract_add_all3 pattern)
+    H[mb+0*N+idx] = static_cast<GReal>(double(H[mb+0*N+idx]) + norm*double(M[Mb+0*real_sz+pidx]));
+    H[mb+1*N+idx] = static_cast<GReal>(double(H[mb+1*N+idx]) + norm*double(M[Mb+1*real_sz+pidx]));
+    H[mb+2*N+idx] = static_cast<GReal>(double(H[mb+2*N+idx]) + norm*double(M[Mb+2*real_sz+pidx]));
 }
 
 }  // namespace
@@ -109,21 +113,22 @@ BatchedDemagGPU::BatchedDemagGPU(const StructuredGrid& grid, int R, bool force_l
     cplx_sz_ = size_t(fft_nx_)*pad_ny_*pad_nz_;
     norm_    = 1.0 / double(real_sz_);
 
-    d_Kxx_ = mg::malloc(cplx_sz_*sizeof(double));
-    d_Kyy_ = mg::malloc(cplx_sz_*sizeof(double));
-    d_Kzz_ = mg::malloc(cplx_sz_*sizeof(double));
-    d_Kxy_ = mg::malloc(cplx_sz_*sizeof(double));
-    d_Kxz_ = mg::malloc(cplx_sz_*sizeof(double));
-    d_Kyz_ = mg::malloc(cplx_sz_*sizeof(double));
-    d_M_   = mg::malloc(size_t(R_)*3*real_sz_*sizeof(double));
-    d_MF_  = mg::malloc(size_t(R_)*3*cplx_sz_*sizeof(mg::fft_complex_t));
+    d_Kxx_ = mg::malloc(cplx_sz_*sizeof(GReal));
+    d_Kyy_ = mg::malloc(cplx_sz_*sizeof(GReal));
+    d_Kzz_ = mg::malloc(cplx_sz_*sizeof(GReal));
+    d_Kxy_ = mg::malloc(cplx_sz_*sizeof(GReal));
+    d_Kxz_ = mg::malloc(cplx_sz_*sizeof(GReal));
+    d_Kyz_ = mg::malloc(cplx_sz_*sizeof(GReal));
+    d_M_   = mg::malloc(size_t(R_)*3*real_sz_*sizeof(GReal));
+    d_MF_  = mg::malloc(size_t(R_)*3*cplx_sz_*sizeof(BatchFft::complex_t));
 
-    // batched fwd(D2Z)+inv(Z2D) plans, batch = 3R (G0-3 FFT seam). n in FFT
+    // batched fwd+inv plans in GReal precision (D2Z/Z2D in the double build,
+    // R2C/C2R in the float32 build), batch = 3R (G0-3 FFT seam). n in FFT
     // order = {pad_nz, pad_ny, pad_nx}.
     int rank = (pad_nz_==1) ? 2 : 3;
     int n3[3] = {pad_nz_, pad_ny_, pad_nx_};
     int* n = (rank==2) ? (n3+1) : n3;
-    fft_ = new mg::GpuFftManyRC(rank, n, int(real_sz_), int(cplx_sz_), 3*R_);
+    fft_ = new BatchFft(rank, n, int(real_sz_), int(cplx_sz_), 3*R_);
 
     precompute_kernel_(grid.dx(), grid.dy(), grid.dz());
 }
@@ -171,9 +176,10 @@ void BatchedDemagGPU::precompute_kernel_(double dx, double dy, double dz) {
         // keep real part (kernel FFT is real by symmetry)
         std::vector<mg::fft_complex_t> hc(cplx_sz_);
         mg::memcpy(hc.data(), d_c, cplx_sz_*sizeof(mg::fft_complex_t), mg::MemcpyKind::D2H);
-        std::vector<double> kr(cplx_sz_);
-        for(size_t i=0;i<cplx_sz_;++i) kr[i]=hc[i].x;
-        mg::memcpy(d_K, kr.data(), cplx_sz_*sizeof(double), mg::MemcpyKind::H2D);
+        // rounded once to GReal (no-op in the double build), as DemagFieldGPU
+        std::vector<GReal> kr(cplx_sz_);
+        for(size_t i=0;i<cplx_sz_;++i) kr[i]=static_cast<GReal>(hc[i].x);
+        mg::memcpy(d_K, kr.data(), cplx_sz_*sizeof(GReal), mg::MemcpyKind::H2D);
     };
 
     fill(d_Kxx_, &DemagTensor6::xx, +1,+1,+1);
@@ -209,18 +215,18 @@ void BatchedDemagGPU::set_stream(void* stream) {
 void BatchedDemagGPU::accumulate_add(const GReal* d_m, GReal* d_H, double Ms, void* stream) {
     if (layered_) { layered_->accumulate_add(d_m, Ms, d_H, stream); return; }
     auto s = reinterpret_cast<mg::stream_t>(stream);
-    double* M = static_cast<double*>(d_M_);
-    mg::fft_complex_t* MF = static_cast<mg::fft_complex_t*>(d_MF_);
+    GReal* M = static_cast<GReal*>(d_M_);
+    BCplx* MF = static_cast<BCplx*>(d_MF_);
     const long RN = long(R_)*N_;
 
-    mg::memset_async(M, 0, size_t(R_)*3*real_sz_*sizeof(double), s);
+    mg::memset_async(M, 0, size_t(R_)*3*real_sz_*sizeof(GReal), s);
     GPU_LAUNCH(scatter_kernel, nblocks(RN), TPB, 0, s, M, d_m, R_, nx_, ny_, nz_,
         pad_nx_, pad_ny_, long(real_sz_), Ms);
     fft_->exec_fwd(M, MF);
     const long RC = long(R_)*long(cplx_sz_);
     GPU_LAUNCH(mac_kernel, nblocks(RC), TPB, 0, s, MF,
-        static_cast<double*>(d_Kxx_), static_cast<double*>(d_Kyy_), static_cast<double*>(d_Kzz_),
-        static_cast<double*>(d_Kxy_), static_cast<double*>(d_Kxz_), static_cast<double*>(d_Kyz_),
+        static_cast<GReal*>(d_Kxx_), static_cast<GReal*>(d_Kyy_), static_cast<GReal*>(d_Kzz_),
+        static_cast<GReal*>(d_Kxy_), static_cast<GReal*>(d_Kxz_), static_cast<GReal*>(d_Kyz_),
         R_, long(cplx_sz_));
     fft_->exec_inv(MF, M);
     GPU_LAUNCH(extract_add_kernel, nblocks(RN), TPB, 0, s, d_H, M, R_, nx_, ny_, nz_,
