@@ -1,0 +1,7 @@
++ date
+2026. 12. 01. (화) 09:30:29 KST
++ nvidia-smi --query-gpu=clocks.sm,clocks.mem,temperature.gpu,power.draw --format=csv
+clocks.current.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W]
+1935 MHz, 9251 MHz, 51, 94.74 W
++ uptime
+ 09:30:29 up 26 days, 20:18,  3 users,  load average: 1.00, 1.04, 1.40

@@ -91,13 +91,15 @@ def report(hd):
         rt32 = t32 / tt if t32 and tt else None
         rt64 = t64 / tt if t64 and tt else None
         rm32 = t32 / mb[0] if t32 and mb[0] else None
-        verdict = "<2×" if rt32 is not None and rt32 < 2 else (">=2×" if rt32 else "–")
+        worst = min(x for x in (rt32, rm32) if x is not None) if (rt32 or rm32) else None
+        verdict = "–" if worst is None else (f"{worst:.2f}× vs best alt: " + ("<2×" if worst < 2 else ">=2×"))
         out.append(f"| {LABEL[case]} | {f(t32)} (R={r32}) | {f(t64)} (R={r64}) | "
                    f"{f(t32 / t64 if t32 and t64 else None)} | {f(tt)} (R={rt}) | "
                    f"{f(mb[0])} ({mb[2]}, K={mb[1]}) | **{f(rt32)}×** | {f(rt64)}× | **{f(rm32)}×** | {verdict} |")
         summ[case] = dict(batched_f32=t32, R_f32=r32, batched_f64=t64, R_f64=r64, tiled_g1=tt,
                           R_tiled=rt, mps_best=mb[0], mps_K=mb[1], mps_prec=mb[2],
-                          ratio_f32_tiled=rt32, ratio_f64_tiled=rt64, ratio_f32_mps=rm32)
+                          ratio_f32_tiled=rt32, ratio_f64_tiled=rt64, ratio_f32_mps=rm32,
+                          ratio_f32_best_alt=worst)
     out += ["", "## T2 batched R scan (this run, and pre-fix run from ../results/ if present)", "",
             "| grid | build | R=1 | R=64 | R=256 | R=1024 |", "|---|---|---|---|---|---|"]
     for case in CASES:
@@ -122,5 +124,6 @@ def report(hd):
 
 
 if __name__ == "__main__":
-    for hd in sorted(p for p in HERE.iterdir() if p.is_dir() and p.name.startswith("ubuntu")):
+    for hd in sorted(p for p in HERE.iterdir() if p.is_dir() and p.name.startswith("ubuntu")
+                     and (p / "csd_batched_f32.json").exists()):
         report(hd)

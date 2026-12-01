@@ -1,0 +1,24 @@
+{
+ "host": "ubuntu98",
+ "project": "D:/Claude-Code-R/Claude-SpinDynamics",
+ "purpose": "Claude-SD f32 batched demag re-benchmark (batching_fair results_f32)",
+ "pid": null,
+ "started": "2026-12-01T08:58:11",
+ "expires": "2026-12-01T11:58:11",
+ "idle_report": {
+  "host": "ubuntu98",
+  "time": "2026-12-01T08:58:05",
+  "sample_s": 5.0,
+  "cpu_total": 0.3,
+  "busy_procs": [],
+  "gpu": [
+   {
+    "index": 0,
+    "util": 0.0,
+    "mem_mib": 54.0
+   }
+  ],
+  "idle": true,
+  "other_locks": []
+ }
+}
