@@ -12,7 +12,14 @@
 // (r-outer matches the roadmap; within-replica c*N+idx matches GPUMagState so a
 //  single replica reproduces the DepondtMertensGPU path bitwise.)
 //
-// Per replica: independent J and T (the sweep axes). Material/geometry shared.
+// Per replica: independent J and T (the sweep axes). F2: Ms, K1, alpha, the
+// easy axis and the STT thickness d_free may also be set per replica
+// (set_Ms/...; defaults = cfg, all-equal arrays reproduce the cfg run bitwise).
+// Shared across replicas (NOT per replica): the grid/geometry (cell size,
+// layer thicknesses, hence the demag kernel and the thermal cell volume), A,
+// H_ext, P, Lambda, beta, p. Per-replica Ms enters exchange (2A/μ0Ms),
+// anisotropy (2K1/μ0Ms), the STT prefactor, thermal σ and the demag source
+// M = Ms_r·m (the shared Newell kernel is linear in M, so H_r = −N·(Ms_r m_r)).
 //
 // Layered grids (StructuredGrid(nx, ny, dx, dy, {t_0..t_{nz-1}})) are supported:
 // z exchange in the energy-consistent flux form (bond k→k±1 weighs
@@ -67,6 +74,31 @@ public:
     void set_J(const std::vector<double>& J);   // length R  [A/m²]
     void set_T(const std::vector<double>& T);   // length R  [K]
 
+    // --- F2: per-replica material parameters (device-to-device variation) ---
+    // Length-R arrays (set_easy_axis: flat [R*3], normalised per replica)
+    // replacing the cfg default for every replica; uniform within a replica.
+    //   Ms [A/m], K1 [J/m³], alpha [-], easy [-] (tilt; the state is not
+    //   touched), d_free [m] (STT prefactor ONLY — the grid thickness, thermal
+    //   volume and demag kernel stay shared; per-replica geometry is not
+    //   supported with the shared Newell kernel).
+    // Validation: Ms, d_free > 0; alpha >= 0; |easy| > 0.
+    void set_Ms(const std::vector<double>& Ms);
+    void set_K1(const std::vector<double>& K1);
+    void set_alpha(const std::vector<double>& alpha);
+    void set_easy_axis(const std::vector<double>& easy);   // flat [R*3]
+    void set_d_free(const std::vector<double>& d_free);
+
+    const std::vector<double>& Ms_r()     const { return Ms_r_; }
+    const std::vector<double>& K1_r()     const { return K1_r_; }
+    const std::vector<double>& alpha_r()  const { return alpha_r_; }
+    const std::vector<double>& easy_r()   const { return easy_r_; }   // [R*3]
+    const std::vector<double>& d_free_r() const { return d_r_; }
+
+    // Philox subsequence offset (default 0): cell idx of replica r draws from
+    // subsequence r*N + idx + offset. A single run (R=1) with offset = r*N
+    // reproduces replica r of an R-replica batch with the same seed.
+    void set_rng_offset(unsigned long long off) { rng_off_ = off; }
+
     // Phase 2.2: enable replica-batched demag (cuFFT batch=R, shared Newell
     // kernel). Off by default. Call before run(); the demag object lives for
     // the integrator's lifetime.
@@ -95,6 +127,8 @@ public:
 
 private:
     void substep_(unsigned long long noise_offset);
+    void check_len_(const std::vector<double>& v, const char* who) const;
+    void upload_params_();   // host per-replica values -> derived SoA on device
 
     int      R_, nx_, ny_, nz_, N_;
     double   dx_, dy_;
@@ -103,6 +137,11 @@ private:
     unsigned seed_;
     long     step_index_ = 0;
     BatchedLLGConfig cfg_;
+    unsigned long long rng_off_ = 0;
+
+    // F2 host copies of the per-replica values (defaults = cfg)
+    std::vector<double> Ms_r_, K1_r_, alpha_r_, easy_r_, d_r_;
+    bool   Ms_uniform_ = true;   // all Ms_r equal → demag gets the scalar Ms (pre-F2 path)
 
     void* d_m_  = nullptr;   // GReal [R*3N]
     void* d_m0_ = nullptr;   // GReal [R*3N] saved mⁿ
@@ -111,7 +150,9 @@ private:
     void* d_w2_ = nullptr;   // GReal [R*3N] ω2
     void* d_J_  = nullptr;   // double [R]
     void* d_T_  = nullptr;   // double [R]
-    void* d_cz_ = nullptr;   // double [2nz] exchange z-bond coefficients (up | down)
+    void* d_cz_ = nullptr;   // double [R*2nz] exchange z-bond coefficients per replica (up | down)
+    void* d_prm_ = nullptr;  // double [kNP*R] derived per-replica coefficients (SoA)
+    void* d_mMs_ = nullptr;  // GReal [R*3N] Ms_r·m scratch (heterogeneous-Ms demag only; lazy)
     void* d_V_  = nullptr;   // double [nz]  cell volume per layer
     std::vector<double> wlayer_;   // layered only: t_k / t_total (get_avg_m weights)
 
