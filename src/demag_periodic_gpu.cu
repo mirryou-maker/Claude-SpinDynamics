@@ -265,9 +265,13 @@ void DemagFieldPeriodicGPU::accumulate_gpu_ptr(const GReal* d_m,
         reinterpret_cast<GREAL_CUFFT_COMPLEX*>(d_MF_all_),
         reinterpret_cast<GREAL_CUFFT_REAL*>(d_M_all_)));
 
-    // 5. Scale: H_demag = -1/N * IFFT(K·MF)
-    // M was packed as Ms*m, so the factor is just -1/N (not -Ms/N).
-    const double scale = -1.0 / static_cast<double>(real_sz_);
+    // 5. Scale: H_demag = -Ms/N * IFFT(K·MF)
+    // d_m is the unit vector m (step 1 copies it unscaled), so Ms enters here.
+    // v1.0.0-v1.1.0 used -1/N, so H_demag was too small by 1/Ms on every
+    // GPU-integrator path (RK4/RK45/Heun/Depondt, RelaxGPU, MinimizeGPU,
+    // FieldSumGPU). Fixed in v1.1.1; the host accumulate() path below packs
+    // Ms*m itself and was always correct in this respect.
+    const double scale = -mat.Ms / static_cast<double>(real_sz_);
     scale_all3<<<(int)((N3+BLK-1)/BLK), BLK, 0, s>>>(
         reinterpret_cast<GReal*>(d_M_all_), scale, N3);
     MICROMAG_KERNEL_CHECK();

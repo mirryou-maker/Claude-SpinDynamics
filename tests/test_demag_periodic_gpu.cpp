@@ -19,6 +19,14 @@
 #include "micromag/material.hpp"
 #include "micromag/demag_periodic.hpp"
 #include "micromag/demag_periodic_gpu.hpp"
+#include "micromag/effective_field_gpu_iface.hpp"
+#include "micromag/rk4_integrator_gpu.hpp"
+#include "micromag/effective_field.hpp"
+#include "micromag/integrator.hpp"
+#include <cuda_runtime.h>
+#include <algorithm>
+#include <memory>
+#include <vector>
 
 using namespace micromag;
 using Catch::Matchers::WithinAbs;
@@ -161,6 +169,99 @@ TEST_CASE("DemagFieldPeriodicGPU: accumulate is additive (H_out += H_demag)", "[
         REQUIRE_THAT(H1[i].y, WithinAbs(H2[i].y + Hd[i].y, 1.0));
         REQUIRE_THAT(H1[i].z, WithinAbs(H2[i].z + Hd[i].z, 1.0));
     }
+}
+
+// ---------------------------------------------------------------------------
+// v1.1.1 regression: the device-pointer path (used by every GPU integrator,
+// RelaxGPU, MinimizeGPU and FieldSumGPU) receives the UNIT vector m and must
+// apply Ms itself. v1.0.0-v1.1.0 omitted Ms there, so H_demag was 1/Ms too
+// small in GPU time integration. The host accumulate() tests above never
+// exercised this path, and uniform m (H = 0 under PBC) hides it entirely.
+// ---------------------------------------------------------------------------
+static void fill_nonuniform(const StructuredGrid& g, VectorField3D& m) {
+    for (Index iz = 0; iz < g.nz(); ++iz)
+    for (Index iy = 0; iy < g.ny(); ++iy)
+    for (Index ix = 0; ix < g.nx(); ++ix) {
+        const double a = 2*3.141592653589793*ix/g.nx() + 0.7*iy + 0.3*iz;
+        const double b = 0.4*std::sin(1.3*ix + 0.5*iz) + 0.2*iy;
+        Vec3 v{std::cos(a)*std::cos(b), std::sin(a)*std::cos(b), std::sin(b)};
+        m[g.linear_index(ix,iy,iz)] = v * (1.0/v.norm());
+    }
+}
+
+TEST_CASE("DemagFieldPeriodicGPU: device-pointer path matches CPU (non-uniform 3D m)",
+          "[demag_periodic][gpu]") {
+    StructuredGrid g(16, 12, 4, 4e-9, 5e-9, 3e-9);
+    Material mat = Material::permalloy();
+    VectorField3D m(g); fill_nonuniform(g, m);
+
+    VectorField3D Hc(g);
+    for (Index i = 0; i < g.size(); ++i) Hc[i] = {0, 0, 0};
+    DemagFieldPeriodic cpu(g); cpu.accumulate(m, mat, Hc);
+
+    const size_t N = static_cast<size_t>(g.size());
+    std::vector<GReal> h_m(3*N), h_H(3*N, GReal(0));
+    for (size_t i = 0; i < N; ++i) {
+        const Vec3& v = m[static_cast<Index>(i)];
+        h_m[i] = static_cast<GReal>(v.x); h_m[i+N] = static_cast<GReal>(v.y);
+        h_m[i+2*N] = static_cast<GReal>(v.z);
+    }
+    GReal *d_m = nullptr, *d_H = nullptr;
+    REQUIRE(cudaMalloc(&d_m, 3*N*sizeof(GReal)) == cudaSuccess);
+    REQUIRE(cudaMalloc(&d_H, 3*N*sizeof(GReal)) == cudaSuccess);
+    cudaMemcpy(d_m, h_m.data(), 3*N*sizeof(GReal), cudaMemcpyHostToDevice);
+    cudaMemset(d_H, 0, 3*N*sizeof(GReal));
+
+    DemagFieldPeriodicGPU gpu(g);
+    gpu.accumulate_gpu_ptr(d_m, mat, d_H);
+    cudaDeviceSynchronize();
+    cudaMemcpy(h_H.data(), d_H, 3*N*sizeof(GReal), cudaMemcpyDeviceToHost);
+    cudaFree(d_m); cudaFree(d_H);
+
+    double hmax = 0, err = 0;
+    for (size_t i = 0; i < N; ++i) {
+        const Vec3& c = Hc[static_cast<Index>(i)];
+        hmax = std::max({hmax, std::abs(c.x), std::abs(c.y), std::abs(c.z)});
+        err  = std::max({err, std::abs(c.x - h_H[i]), std::abs(c.y - h_H[i+N]),
+                         std::abs(c.z - h_H[i+2*N])});
+    }
+    REQUIRE(hmax > 1e4);                       // the field is not trivially zero
+    REQUIRE(err <= gtol(1e-9, 2e-4) * mat.Ms);  // round-off (f64) / f32 FFT level
+}
+
+TEST_CASE("DemagFieldPeriodicGPU: GPU RK4 trajectory matches CPU RK4 (demag only)",
+          "[demag_periodic][gpu]") {
+    StructuredGrid g(16, 16, 2, 4e-9, 4e-9, 4e-9);
+    Material mat = Material::permalloy();
+    VectorField3D m0(g); fill_nonuniform(g, m0);
+    const double dt = 1e-14; const int nstep = 50;
+
+    // CPU reference
+    VectorField3D mc = m0;
+    EffectiveFieldSum heff;
+    heff.add(std::make_shared<DemagFieldPeriodic>(g));
+    RK4Integrator cpu(dt);
+    for (int k = 0; k < nstep; ++k) cpu.step(mc, mat, heff);
+
+    // GPU: periodic demag through the device-pointer path, no extra fields
+    // The integrator hands its stream to the demag (set_stream); declare it
+    // first so it is destroyed last and the demag's cudaFreeAsync calls in
+    // its destructor still see a live stream (otherwise a sticky
+    // "invalid resource handle" leaks into the next test case).
+    RK4IntegratorGPU gpu(g, dt);
+    DemagFieldPeriodicGPU demag(g);
+    FieldSumGPU none;
+    gpu.upload(m0);
+    for (int k = 0; k < nstep; ++k) gpu.step(mat, demag, none);
+    VectorField3D mg(g); gpu.download(mg);
+
+    double dm_cpu = 0, diff = 0;
+    for (Index i = 0; i < g.size(); ++i) {
+        dm_cpu = std::max(dm_cpu, (mc[i] - m0[i]).norm());
+        diff   = std::max(diff,   (mc[i] - mg[i]).norm());
+    }
+    REQUIRE(dm_cpu > 1e-3);                     // demag actually moved m
+    REQUIRE(diff <= gtol(1e-10, 1e-4));         // v1.1.0: diff ~ dm_cpu
 }
 
 #endif // MICROMAG_CUDA
