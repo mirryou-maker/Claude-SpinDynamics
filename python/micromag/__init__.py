@@ -258,7 +258,7 @@ __all__ = [
     "recommend_integrator",
 ]
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 
 
