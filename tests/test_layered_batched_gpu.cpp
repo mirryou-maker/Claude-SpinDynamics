@@ -7,7 +7,8 @@
 //       demag engine forced on a uniform grid == the uniform engine (round-off)
 // (iii) batched layered demag == LayeredDemagFieldGPU per replica
 // (iv)  per-layer thermal sigma ratio sqrt(t_1/t_0)
-// (v)   layered MTJ-like free layer P_sw(J), R = 128, vs a uniform fine grid
+// (v)   layered MTJ-like free layer P_sw(J), R = 256, vs the uniform grid with the
+//       SAME number of z layers (finite-T results depend on the z mode count)
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -208,18 +209,23 @@ TEST_CASE("Layered batched (iv): per-layer thermal sigma ~ 1/sqrt(t_k)", "[gpu][
     CHECK(std::abs(ratio / std::sqrt(t1 / t0) - 1.0) < 0.04);   // 16384 samples/layer: ~0.8% 1-sigma
 }
 
-TEST_CASE("Layered batched (v): MTJ-like free layer P_sw(J) layered vs uniform fine grid",
+TEST_CASE("Layered batched (v): MTJ-like free layer P_sw(J) layered vs uniform, same nz",
           "[gpu][layered][batched][psw][.slow]") {
     // Perpendicular free layer 12x12 nm^2, 3 nm thick, demag on, T = 300 K,
     // Slonczewski STT with p = +z: in this engine J > 0 destabilises m = +z
-    // (NB30 convention). Layered (1, 2) nm vs a uniform 1 nm grid (3 layers):
-    // same continuum problem; P_sw(0.3 ns) must agree within binomial error.
-    // R = 128 replicas per J. [.slow]: ~10 s per run on an idle GPU,
-    // minutes on a shared one.
-    const int R = 128;
+    // (NB30 convention). Layered (1, 2) nm vs a uniform 1.5 nm grid: both have
+    // TWO z layers. Finite-temperature P_sw is NOT mesh-converged in z (each
+    // extra layer adds thermal modes that soften the effective barrier; the
+    // uniform 3 / 1.5 / 1 / 0.5 nm curves widen monotonically, see
+    // docs/design/layered_z_demag.md §3.2), so the meaningful reference for a
+    // layered grid is the uniform grid with the same layer count; the earlier
+    // comparison against uniform 1 nm x 3 measured that mesh dependence, not an
+    // error (T = 0 switching times agree for all meshes). R = 256 per J.
+    // [.slow]: ~20 s per run on an idle GPU, minutes on a shared one.
+    const int R = 256;
     const double dxy = 3e-9;
     const StructuredGrid gl(4, 4, dxy, dxy, {1e-9, 2e-9});
-    const StructuredGrid gf(4, 4, 3, dxy, dxy, 1e-9);
+    const StructuredGrid gf(4, 4, 2, dxy, dxy, 1.5e-9);
     BatchedLLGConfig c;
     c.Ms = 1.0e6; c.alpha = 0.05; c.A = 1.5e-11; c.K1 = 2.8e5;   // K_eff ~ 6e4 J/m^3 (PMA)
     c.easy = Vec3{0, 0, 1}; c.H_ext = Vec3{0, 0, 0};
@@ -248,7 +254,7 @@ TEST_CASE("Layered batched (v): MTJ-like free layer P_sw(J) layered vs uniform f
         const double p = 0.5 * (a + f);
         const double se = std::sqrt(std::max(p * (1 - p), 0.25 / R) * 2.0 / R);
         worst_z = std::max(worst_z, std::abs(a - f) / se);
-        std::printf("[layered][batched] (v) J=%.3g A/m^2: P_sw layered %.3f, uniform-fine %.3f"
+        std::printf("[layered][batched] (v) J=%.3g A/m^2: P_sw layered %.3f, uniform 1.5nm %.3f"
                     "  (|diff|/se = %.2f)\n", J, a, f, std::abs(a - f) / se);
     }
     CHECK(worst_z < 3.5);

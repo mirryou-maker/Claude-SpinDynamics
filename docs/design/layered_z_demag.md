@@ -184,14 +184,63 @@ Tests (`tests/test_layered_batched_gpu.cpp`, RTX 5060 Ti, double):
 | (ii) layered demag engine forced on a uniform grid vs the uniform 3-D engine, same run: max\|Δm\| | 4.2e-15 |
 | (iii) batched layered demag (R = 4, layers 0.6/2/1/3 nm, 9×7) vs `LayeredDemagFieldGPU` per replica, max\|ΔH\|/max\|H\| | 0 (bitwise) |
 | (iv) thermal one-step transverse std ratio, layer 1 nm / 3 nm, R = 64 × 256 cells per layer (theory √3 = 1.7321, 1σ sampling 0.8 %) | 1.7133 (−1.1 %) |
-| (v) P_sw(0.3 ns) vs J, R = 128, T = 300 K, demag on, 12×12 nm² free layer 3 nm thick: layers (1, 2) nm vs uniform 1 nm × 3 (`[.slow]`) | J = 5e11 / 8e11 / 1.2e12 A/m²: layered 0.094 / 0.422 / 0.945, uniform 0.195 / 0.516 / 0.867 (\|Δ\|/σ_binomial = 2.3 / 1.5 / 2.1; bound 3.5) |
+| (v) P_sw(0.3 ns) vs J, R = 256, T = 300 K, demag on, 12×12 nm² free layer 3 nm thick: layers (1, 2) nm vs uniform 1.5 nm × 2 (same layer count; `[.slow]`) | see §3.3 for the full study; bound \|Δ\|/σ_binomial < 3.5 per point |
 
-On (v): each point is within the bound, but the deviations share a sign pattern (the layered curve is
-steeper; χ² ≈ 12 for 3 points). Both runs are discretisations of the same continuum problem, and the
-2 nm macro-layer carries half the thermal degrees of freedom of the two 1 nm layers it replaces, so
-a small genuine mesh difference in a thermally activated switching probability is expected; the
-deterministic equivalences (i)–(iii) are exact. Not resolved further (more seeds / a finer
-reference mesh would be needed; runs take minutes each on the shared GPU).
+### 3.3 Finite-temperature P_sw on layered vs uniform grids (2026-12-01 investigation)
+
+The first version of test (v) compared layers (1, 2) nm with a uniform 1 nm × 3 grid and found a
+steeper layered curve (χ² ≈ 12 over 3 points, R = 128). Investigation (scripts and data:
+`Claude-SpinDynamics/benchmarks/layered_psw_check/`, figure `psw_layered_vs_uniform.png`):
+
+* **No bug.** (a) The full layered code path (last layer 1 ulp thicker, so `is_uniform_z()` is false)
+  reproduces the uniform 1 nm × 3 run with the same seed, including STT, demag and thermal noise:
+  max |Δm| per cell 3.6e-13 after 0.3 ns at 300 K. (b) T = 0 switching from a 0.05 rad tilt: switching
+  times for J = 0.4–3 × 10¹¹ and 4 × 10¹¹–1.2 × 10¹² A/m² agree within the 5 ps sampling for
+  uniform 3 / 1.5 / 1 / 0.5 nm and layered (1, 2), (2, 1) (Jc0 within 2 ns: 1.36 × 10¹¹ A/m² in all
+  six). (c) Per-layer volume `V_k = dx·dy·t_k` in σ and the per-layer exchange coefficients are
+  correct (test (iv), §1). The Slonczewski prefactor `a_J ∝ 1/(Ms d_free)` correctly uses the total
+  free-layer thickness `cfg.d_free` for every cell (spin current absorbed over the whole layer, the
+  mumax3 convention); the per-layer thickness would be wrong, and both grids use the same value.
+* **The difference is the z mode count, i.e. finite-T mesh dependence of the uniform grid itself.**
+  R = 1024 per J, 7 J points (P_sw at 0.3 ns, probit width w in ln J):
+
+  | mesh | J50 [A/m²] | w | χ² vs layered (1,2), dof 7 |
+  | --- | --- | --- | --- |
+  | uniform 3 nm × 1 | 7.98e11 | 0.293 ± 0.006 | – |
+  | uniform 1.5 nm × 2 | 7.86e11 | 0.324 ± 0.006 | **1.7 (p = 0.97)** |
+  | layered (1, 2) | 7.81e11 | 0.320 ± 0.006 | – |
+  | layered (2, 1) | 7.81e11 | 0.326 ± 0.006 | 3.8 (p = 0.81) |
+  | uniform 1 nm × 3 | 7.65e11 | 0.398 ± 0.008 | 67 (p = 6e-12) |
+  | uniform 0.75 nm × 4 (R = 512) | 7.19e11 | 0.496 ± 0.014 | – |
+  | uniform 0.5 nm × 6 | 6.05e11 | 0.719 ± 0.019 | 782 |
+
+  A layered grid agrees with the uniform grid that has the same number of layers, independent of
+  the layer order; the curve widens monotonically with the number of z layers and does **not**
+  converge as dz → 0.5 nm. Time step is not the cause: dt/2 changes nothing at 1 nm (χ² = 6.1/7)
+  or for layered (1, 2) (5.5/7); at 0.5 nm dt/2 shifts the middle point by 0.07 (χ² = 10/3) but the
+  curve stays far from the coarser meshes. Refining laterally (cubic 1 nm cells, 12×12×3) moves it
+  much further still (P_sw = 0.77 / 0.99 / 1.00 at 4e11 / 8e11 / 1.2e12).
+* Residual at equal layer count. Test (v) with its fixed seeds (101 layered, 202 uniform; R = 256)
+  gives 0.082 / 0.418 / 0.926 vs 0.145 / 0.512 / 0.926 (|Δ|/σ = 2.2 / 2.1 / 0.0, within the 3.5 bound);
+  extending the same seeds to R = 1024 gives 0.110 / 0.423 vs 0.116 / 0.486 at J = 5e11 / 8e11.
+  Pooling all independent seeds (layered (1,2): 2560 replicas, uniform 1.5 nm × 2: 2048) gives
+  0.115 vs 0.120 at 5e11 and 0.448 vs 0.473 at 8e11 (1.7σ). Any residual difference at equal layer
+  count is ≤ ~0.03 in P_sw, an order of magnitude below the layer-count effect (0.1–0.3).
+* Equilibrium at J = 0 shows the same ordering: the uniform-mode fluctuation ⟨m⊥²⟩/2 of ⟨m⟩ is
+  0.048 / 0.055 / 0.056 / 0.063 / 0.077 for 3 nm / 1.5 nm / layered (1,2) / 1 nm / 0.5 nm, and the
+  fraction of samples (0.1–0.5 ns) with ⟨mz⟩ < 0 rises from 0 (3 nm) and 0.009 (1 nm) to 0.11 (0.5 nm). Without demag (K1 =
+  6e4) the same quantity is nearly mesh independent (0.034–0.037). This system sits close to the
+  PMA/shape cancellation (K1 = 2.8e5 vs μ0Ms²/2 = 6.3e5 times ΔN ≈ 0.4; Δ = K_eff V/k_BT of a few),
+  so the thermal renormalisation of the effective barrier by short-wavelength modes (each extra
+  layer adds modes; K and the shape term renormalise differently with |m|) is strongly amplified.
+  Flat cells add to it: the self-demag of a 3×3×t nm cell is an easy-plane anisotropy of 0.89 /
+  1.53 / 2.41 / 3.71 × 10⁵ J/m³ for t = 2 / 1.5 / 1 / 0.5 nm, exceeding K1 for t ≤ 0.75 nm.
+* **Consequence.** Finite-temperature switching statistics in this regime are a property of the
+  discretisation (the well-known cell-size dependence of stochastic micromagnetics without
+  renormalised Ms(T), A(T), K(T)); a layered grid is a different but equally legitimate
+  discretisation, equivalent to the uniform grid with the same layer count. Compare layered and
+  uniform finite-T results at equal layer count, and treat absolute P_sw values from either as
+  mesh-dependent. Test (v) now uses the uniform 1.5 nm × 2 reference.
 
 ## 4. Far-field accuracy of the demag kernels (all paths, 2026-12)
 
