@@ -1,0 +1,4 @@
+[Claude-SD double] relaxing S-state (safe_dt=3.34e-14) ...
+  S-state <m> = (0.9667, 0.1259, 0.0)
+  RK4 fixed dt=2e-14: <m>(1ns)=(-0.9840 +0.1324 +0.0429) t_switch=140ps  50000 steps  wall=55s
+  RK45 adaptive MaxErr=1e-5: <m>(1ns)=(-0.9851 +0.1217 +0.0434) t_switch=140ps  5633 acc/15 rej  wall=15s

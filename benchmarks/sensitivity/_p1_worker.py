@@ -39,18 +39,22 @@ def relax_Q(D, max_steps):
     fs = mm.FieldSumGPU(); fs.add(exch); fs.add(dmi); fs.add(ani)
     rel = mm.RelaxGPU(g); o = mm.RelaxGPUOptions()
     o.max_steps = max_steps; o.threshold = 1e-4*Ms
-    m = seed(g); rel.upload(m); rel.run(mat, demag, fs, o); rel.download(m)
+    m = seed(g); rel.upload(m); steps = int(rel.run(mat, demag, fs, o))
+    tq = float(rel.max_torque_now(mat, demag, fs))
+    dt_used = float(getattr(rel, "last_dt", o.dt))   # last_dt exists from v1.1.1 (dt cap)
+    rel.download(m)
     Q = float(mm.topological_charge_Q(m))
     mz = float(np.asarray(mm.to_numpy(m))[..., 2].mean())
-    return Q, mz
+    return Q, mz, steps, tq, dt_used
 
 
 out = {}
 for D in cfg["D_list"]:
-    Qs, mzs = [], []
+    Qs, mzs, steps, tqs, dts = [], [], [], [], []
     for _ in range(cfg["N"]):
-        q, mz = relax_Q(D, cfg.get("max_steps", 20000))
-        Qs.append(q); mzs.append(mz)
-    out[f"{D:.4e}"] = {"Q": Qs, "mz": mzs}
+        q, mz, n, tq, dt = relax_Q(D, cfg.get("max_steps", 20000))
+        Qs.append(q); mzs.append(mz); steps.append(n); tqs.append(tq); dts.append(dt)
+    out[f"{D:.4e}"] = {"Q": Qs, "mz": mzs, "steps": steps, "max_torque_Am": tqs,
+                       "converged": [t < 1e-4 * Ms for t in tqs], "dt_used": dts}
 
 print("RESULT_JSON " + json.dumps(out))
