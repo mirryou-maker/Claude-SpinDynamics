@@ -224,6 +224,13 @@ private:
     // CUB reductions over d_energy_ (assume d_H_ holds H_eff for d_m_src).
     double reduce_max_torque(const GReal* d_m_src);   // Max → sqrt = |m×H|max [A/m]
     double reduce_mdotH_sum(const GReal* d_m_src);    // Sum of m·H (unscaled)
+    double reduce_mdotV_sum(const GReal* d_m_src, const Vec3& v);  // Sum of w·m·v
+
+    // Line-search score S(m) = Σ w m·H(m) + Σ w m·H_zee  (d_H_ must hold H(m)).
+    // E = -mu0/2 Ms dV · S exactly for fields linear in m (exchange, DMI,
+    // demag, uniaxial K1) plus the uniform Zeeman field, whose energy carries
+    // no factor 1/2. LOWER energy = HIGHER score.
+    double line_score(const GReal* d_m_src, const Vec3& H_zee);
 
     double compute_energy(const Material& mat,
                           IDemagGPU& demag,

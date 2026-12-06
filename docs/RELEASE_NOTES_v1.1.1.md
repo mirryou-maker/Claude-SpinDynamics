@@ -95,6 +95,28 @@ fine meshes; check `steps < max_steps` or the final `max_torque_now()`. Scripts
 that set a stability-limited dt (the µMAG standard-problem runners and the
 `.mx3` runner) are unchanged. Audit records: `benchmarks/basin_audit/`.
 
+## Fix: `MinimizeGPU` line search accepted uphill steps
+
+`MinimizeGPU` decides whether to accept a trial step by comparing a line-search
+energy. It computed the score `S = Σ m·H`, which is proportional to `−E`, but
+accepted the step when `S` *decreased*, i.e. when the energy rose. Every
+descent step was therefore rejected, `dt` was halved down to `dt_min`, and a
+tiny step was then force-accepted. In practice the magnetization barely moved
+from the input state: the 64×64 skyrmion phase-map audit returned the seed's
+topological charge (Q ≈ 0.80) in all 64 cells after 200 000 steps. The step is
+now accepted when the energy decreases. The uniform Zeeman field, whose energy
+has no factor 1/2, is now weighted correctly in the line search and in the
+reported energy (fixed-field overload and `ZeemanFieldGPU` members of a
+`FieldSumGPU`).
+
+Affected: every `MinimizeGPU::run` call in earlier versions, including the
+`.mx3` runner's `Minimize()` on the GPU backend. Results obtained with them
+should be regenerated; `RelaxGPU`, the CPU `minimize()` and the time
+integrators are not affected. Regression tests: "MinimizeGPU: line search
+descends and matches RelaxGPU" (now converges and reaches the same energy and
+Q as `RelaxGPU`), and the layered MinimizeGPU test, which now requires both
+grids to converge to the same state (they agree to 1e-5).
+
 ## Also in v1.1.1
 
 - Per-layer z thickness (`StructuredGrid(nx, ny, dx, dy, dz_layers)`) with an

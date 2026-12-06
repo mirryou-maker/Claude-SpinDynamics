@@ -134,6 +134,21 @@ __global__ static void torque_sq_kernel(
 // For total energy, the caller sums and scales.
 // Actually, let's store m·H (dimensionless dot product), and scale later.
 // ===========================================================================
+__global__ static void mdot_vec_kernel(
+    double* __restrict__       e_out,  // [N] (w_i) m.v per cell
+    const GReal* __restrict__  m,
+    double vx, double vy, double vz,
+    const double* __restrict__ Ms_w,
+    int N)
+{
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx >= N) return;
+    double v = static_cast<double>(m[0*N+idx])*vx + static_cast<double>(m[1*N+idx])*vy
+             + static_cast<double>(m[2*N+idx])*vz;
+    if (Ms_w) v *= Ms_w[idx];
+    e_out[idx] = v;
+}
+
 __global__ static void mdot_H_kernel(
     double* __restrict__       e_out,  // [N] (w_i) m.H per cell - double for reduction
     const GReal* __restrict__  m,
@@ -388,6 +403,35 @@ double MinimizeGPU::reduce_mdotH_sum(const GReal* d_m_src) {
     return h_sum;
 }
 
+double MinimizeGPU::reduce_mdotV_sum(const GReal* d_m_src, const Vec3& v) {
+    const cudaStream_t s = static_cast<cudaStream_t>(stream_);
+    const int N = static_cast<int>(N_);
+    const int blk = 256, grd = (N + blk - 1) / blk;
+    mdot_vec_kernel<<<grd, blk, 0, s>>>(d_energy_, d_m_src, (double)v.x, (double)v.y,
+                                        (double)v.z, d_Ms_w_, N);
+    MICROMAG_KERNEL_CHECK();
+    cub_sum(d_cub_tmp_, cub_bytes_, d_energy_, d_max_, N, s);
+    double h_sum;
+    CUDA_CHECK(cudaMemcpyAsync(&h_sum, d_max_, sizeof(double), cudaMemcpyDeviceToHost, s));
+    CUDA_CHECK(cudaStreamSynchronize(s));
+    return h_sum;
+}
+
+double MinimizeGPU::line_score(const GReal* d_m_src, const Vec3& H_zee) {
+    double sc = reduce_mdotH_sum(d_m_src);
+    if (H_zee.x != 0 || H_zee.y != 0 || H_zee.z != 0)
+        sc += reduce_mdotV_sum(d_m_src, H_zee);
+    return sc;
+}
+
+// Sum of uniform H_ext over the ZeemanFieldGPU members of a FieldSumGPU.
+static Vec3 zeeman_sum(const FieldSumGPU& fs) {
+    Vec3 h{0, 0, 0};
+    for (auto* f : fs.fields())
+        if (auto* z = dynamic_cast<const ZeemanFieldGPU*>(f)) h = h + z->H_ext();
+    return h;
+}
+
 void MinimizeGPU::upload(const VectorField3D& m) {
     std::vector<GReal> buf;
     pack3N(m, N_, buf);
@@ -424,15 +468,11 @@ double MinimizeGPU::compute_energy(const Material& mat,
                                     ExchangeFieldGPU& exch,
                                     ZeemanFieldGPU& zeeman,
                                     UniaxialAnisotropyFieldGPU* aniso) {
-    const cudaStream_t s = static_cast<cudaStream_t>(stream_);
-    const int N = static_cast<int>(N_);
-    const int blk = 256, grd = (N + blk - 1) / blk;
-
     // H_eff for current d_m_
     compute_H_eff_for(d_m_, mat, demag, exch, zeeman, aniso);
 
-    // Per-cell m·H
-    const double h_sum = reduce_mdotH_sum(d_m_);
+    // Per-cell m·H (+ Zeeman counted twice: its energy has no factor 1/2)
+    const double h_sum = line_score(d_m_, zeeman.H_ext());
 
     // E = -mu0/2 * sum(Ms_i m.H) * dV. With no per-cell Ms field the
     // reduction is unweighted and the uniform mat.Ms multiplies here.
@@ -448,6 +488,7 @@ int MinimizeGPU::run(const Material& mat,
                       ZeemanFieldGPU& zeeman,
                       UniaxialAnisotropyFieldGPU* aniso,
                       Options opts) {
+    const Vec3 H_zee = zeeman.H_ext();
     const cudaStream_t s = static_cast<cudaStream_t>(stream_);
     const int N = static_cast<int>(N_);
     const int blk = 256, grd = (N + blk - 1) / blk;
@@ -467,7 +508,8 @@ int MinimizeGPU::run(const Material& mat,
         }
 
         // Energy before trial step
-        const double E0 = reduce_mdotH_sum(d_m_);
+        // Line-search score (higher = lower energy; see line_score()).
+        const double S0 = line_score(d_m_, H_zee);
 
         // Trial step: copy m → m_trial, advance m_trial
         copy3N_kernel<<<(3*N+blk-1)/blk, blk, 0, s>>>(
@@ -483,9 +525,9 @@ int MinimizeGPU::run(const Material& mat,
 
         // Energy after trial (need H_eff for m_trial)
         compute_H_eff_for(d_m_trial_, mat, demag, exch, zeeman, aniso);
-        const double E1 = reduce_mdotH_sum(d_m_trial_);
+        const double S1 = line_score(d_m_trial_, H_zee);
 
-        if (E1 < E0) {
+        if (S1 > S0) {   // energy decreased
             // Accept: swap m ↔ m_trial
             std::swap(d_m_, d_m_trial_);
             dt = std::min(opts.dt_max, dt * 1.2);
@@ -576,12 +618,8 @@ void MinimizeGPU::compute_H_eff_for(GReal* d_m_src, const Material& mat,
 
 double MinimizeGPU::compute_energy(const Material& mat, IDemagGPU& demag,
                                     FieldSumGPU& extra_fields) {
-    const cudaStream_t s = static_cast<cudaStream_t>(stream_);
-    const int N = static_cast<int>(N_);
-    const int blk = 256, grd = (N + blk - 1) / blk;
-
     compute_H_eff_for(d_m_, mat, demag, extra_fields);
-    const double h_sum = reduce_mdotH_sum(d_m_);
+    const double h_sum = line_score(d_m_, zeeman_sum(extra_fields));
 
     // E = -mu0/2 * sum(Ms_i m.H) * dV. With no per-cell Ms field the
     // reduction is unweighted and the uniform mat.Ms multiplies here.
@@ -593,6 +631,7 @@ double MinimizeGPU::compute_energy(const Material& mat, IDemagGPU& demag,
 
 int MinimizeGPU::run(const Material& mat, IDemagGPU& demag,
                       FieldSumGPU& extra_fields, Options opts) {
+    const Vec3 H_zee = zeeman_sum(extra_fields);
     const cudaStream_t s = static_cast<cudaStream_t>(stream_);
     const int N = static_cast<int>(N_);
     const int blk = 256, grd = (N + blk - 1) / blk;
@@ -609,7 +648,8 @@ int MinimizeGPU::run(const Material& mat, IDemagGPU& demag,
                 return step;
         }
 
-        const double E0 = reduce_mdotH_sum(d_m_);
+        // Line-search score (higher = lower energy; see line_score()).
+        const double S0 = line_score(d_m_, H_zee);
 
         copy3N_kernel<<<(3*N+blk-1)/blk, blk, 0, s>>>(
             d_m_trial_,
@@ -623,9 +663,9 @@ int MinimizeGPU::run(const Material& mat, IDemagGPU& demag,
         MICROMAG_KERNEL_CHECK();
 
         compute_H_eff_for(d_m_trial_, mat, demag, extra_fields);
-        const double E1 = reduce_mdotH_sum(d_m_trial_);
+        const double S1 = line_score(d_m_trial_, H_zee);
 
-        if (E1 < E0) {
+        if (S1 > S0) {   // energy decreased
             std::swap(d_m_, d_m_trial_);
             dt = std::min(opts.dt_max, dt * 1.2);
         } else {

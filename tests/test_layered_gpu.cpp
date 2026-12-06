@@ -277,8 +277,8 @@ TEST_CASE("GPU layered MinimizeGPU: runs on a layered grid (smoke)", "[gpu][laye
         MinimizeGPU mn(g);
         mn.upload(m);
         MinimizeGPU::Options o;
-        o.threshold = 1e4;      // same settings as test_relax_gpu "MinimizeGPU" smoke test
-        o.max_steps = 2000;
+        o.threshold = 10.0;     // converge both grids so the end states are comparable
+        o.max_steps = 200000;
         steps = mn.run(mat, dg, eg, zg, nullptr, o);
         mn.download(m);
         return mean_magnetization(m);
@@ -289,11 +289,12 @@ TEST_CASE("GPU layered MinimizeGPU: runs on a layered grid (smoke)", "[gpu][laye
     std::printf("[layered][gpu] MinimizeGPU layered: %d steps <m>=(%.5f %.5f %.5f); "
                 "uniform 1nm: %d steps <m>=(%.5f %.5f %.5f)\n",
                 sl, ml.x, ml.y, ml.z, su, mu.x, mu.y, mu.z);
-    // Smoke test: runs on a layered grid (volume-weighted line-search energy)
-    // and behaves like the equivalent uniform grid. (MinimizeGPU's projected
-    // descent barely moves this state on uniform grids too — pre-existing.)
+    // Runs on a layered grid (volume-weighted line-search energy), converges,
+    // and reaches the same state as the equivalent uniform grid.
     CHECK(std::isfinite(ml.x));
-    CHECK(ml.x >= 0.69 - 1e-9);
+    CHECK(sl < 200000);
+    CHECK(su < 200000);
+    CHECK(ml.x > 0.99);
     CHECK((ml - mu).norm() < 1e-2);
 }
 
