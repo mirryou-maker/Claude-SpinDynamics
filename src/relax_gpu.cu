@@ -10,6 +10,7 @@
 #include <cuda_runtime.h>
 #include "micromag/cuda_sync_debug.hpp"
 #include <cub/device/device_reduce.cuh>
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -17,6 +18,7 @@
 
 #include "micromag/gpu_real.hpp"
 #include "micromag/relax_gpu.hpp"
+#include "micromag/relax_stability.hpp"
 #include "micromag/types.hpp"
 
 #define CUDA_CHECK(call)                                                \
@@ -278,7 +280,10 @@ int RelaxGPU::run(const Material& mat,
 
     const double gp_alpha = constants::gamma_0 * constants::mu_0 * opts.alpha_relax
                             / (1.0 + opts.alpha_relax * opts.alpha_relax);
-    const double dt = opts.dt;
+    const double dt = opts.limit_dt
+        ? std::min(static_cast<double>(opts.dt), relax_stable_dt(*grid_, mat, opts.alpha_relax))
+        : static_cast<double>(opts.dt);
+    last_dt_ = dt;
 
     for (int step = 0; step < opts.max_steps; ++step) {
         // Always recompute H_eff (required for correct physics every step).
@@ -528,7 +533,10 @@ int RelaxGPU::run(const Material& mat, IDemagGPU& demag,
 
     const double gp_alpha = constants::gamma_0 * constants::mu_0 * opts.alpha_relax
                             / (1.0 + opts.alpha_relax * opts.alpha_relax);
-    const double dt = opts.dt;
+    const double dt = opts.limit_dt
+        ? std::min(static_cast<double>(opts.dt), relax_stable_dt(*grid_, mat, opts.alpha_relax))
+        : static_cast<double>(opts.dt);
+    last_dt_ = dt;
 
     for (int step = 0; step < opts.max_steps; ++step) {
         compute_H_eff(mat, demag, extra_fields);

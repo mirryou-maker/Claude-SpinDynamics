@@ -65,6 +65,36 @@ gives |corr| = 0.9999, stride 3 gives |corr of squares| = 0.06; stride 8 is at
 the noise floor). Finite-temperature results from these engines should be
 recomputed.
 
+**Records:** `benchmarks/philox_stride_erratum/` documents the effect of the
+defect on the paper's finite-temperature batched results: the recomputation
+with the fixed build (fdd90d9) compared against the records of builds 36b9c95
+(stride 1) and 405189c (stride 3), the squared-correlation diagnostic, and the
+1.5 J_c0 write-error-rate excess by build. The fixed-build records themselves
+are in `benchmarks/batched_finite_T/`.
+
+## Fix: damping-only relaxers now cap the step at the Euler stability limit
+
+`RelaxGPU::run()` and the CPU `relax()` advance m with a fixed forward-Euler
+step (default `dt = 1e-12` s). For fine meshes the exchange stiffness puts this
+above the explicit-Euler stability limit dt < 2/(γ'α μ0 κ), with
+κ ≈ (2A/μ0Ms)·Σ 4/Δ² + 2K/μ0Ms + Ms (e.g. 0.29 ps for a 2 nm Co/Pt film,
+0.49 ps for 3 nm Ms = 580 kA/m). Above the limit the relaxation never
+converges: the maximum torque stays at ~1e7 A/m, the call returns at
+`max_steps` without an error (unless `throw_on_max`), and the returned state is
+driven by round-off — its topological charge changes with any perturbation of
+the field evaluation (compiler, FFT library, precision, unrelated code changes).
+
+From v1.1.1 both relaxers use `min(dt, relax_stable_dt(grid, mat, alpha_relax))`,
+half the Euler limit (`include/micromag/relax_stability.hpp`). A step already
+below the cap is unchanged (bit-identical). `RelaxGPU.last_dt` reports the step
+used; `limit_dt = False` restores the old behaviour. Fields the estimate cannot
+see (DMI, cubic, surface anisotropy) are covered by the factor-2 margin.
+
+**Affected:** results obtained with the default (or another too-large) step on
+fine meshes; check `steps < max_steps` or the final `max_torque_now()`. Scripts
+that set a stability-limited dt (the µMAG standard-problem runners and the
+`.mx3` runner) are unchanged. Audit records: `benchmarks/basin_audit/`.
+
 ## Also in v1.1.1
 
 - Per-layer z thickness (`StructuredGrid(nx, ny, dx, dy, dz_layers)`) with an

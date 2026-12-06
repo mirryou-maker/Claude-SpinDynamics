@@ -306,7 +306,8 @@ void bind_gpu(py::module_& m) {
             .def_readwrite("dt",            &Opts::dt)
             .def_readwrite("max_steps",     &Opts::max_steps)
             .def_readwrite("check_every",   &Opts::check_every)
-            .def_readwrite("throw_on_max",  &Opts::throw_on_max);
+            .def_readwrite("throw_on_max",  &Opts::throw_on_max)
+            .def_readwrite("limit_dt",      &Opts::limit_dt);
     }
 
     py::class_<RelaxGPU>(m, "RelaxGPU")
@@ -356,7 +357,9 @@ void bind_gpu(py::module_& m) {
              py::arg("mat"), py::arg("demag"), py::arg("extra_fields"),
              "Compute max |m x H_eff| using FieldSumGPU.")
         .def_property_readonly("grid", &RelaxGPU::grid,
-             py::return_value_policy::reference_internal);
+             py::return_value_policy::reference_internal)
+        .def_property_readonly("last_dt", &RelaxGPU::last_dt,
+             "Step [s] used by the last run() after the limit_dt stability cap.");
 
     {
         using Opts = MinimizeGPU::Options;

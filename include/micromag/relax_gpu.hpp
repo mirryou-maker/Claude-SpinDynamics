@@ -66,6 +66,11 @@ struct RelaxGPUOptions {
     int  max_steps     = 500'000;
     int  check_every   = 200;    // convergence check interval (GPU iterations)
     bool throw_on_max  = false;  // throw if max_steps reached without convergence
+    bool limit_dt      = true;   // cap dt at relax_stable_dt() (half the explicit-
+                                 // Euler limit, see relax_stability.hpp). Above
+                                 // the limit the relaxation never converges and
+                                 // the returned state is round-off driven.
+                                 // false = use dt as given (v1.1.0 and earlier).
 };
 
 class RelaxGPU {
@@ -103,10 +108,13 @@ public:
                           FieldSumGPU& extra_fields);
 
     const StructuredGrid& grid() const { return *grid_; }
+    // Step [s] actually used by the last run() (after the limit_dt cap).
+    double last_dt() const { return last_dt_; }
 
 private:
     const StructuredGrid* grid_;
     size_t                N_;
+    double                last_dt_ = 0.0;
 
     GReal*  d_m_  = nullptr;   // [3N] current magnetisation (GReal for P11 float32)
     GReal*  d_H_  = nullptr;   // [3N] effective field scratch

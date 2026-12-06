@@ -300,7 +300,8 @@ void bind_dynamics(py::module_& m) {
         .def_readwrite("threshold",           &RelaxOptions::threshold)
         .def_readwrite("dt",                  &RelaxOptions::dt)
         .def_readwrite("max_steps",           &RelaxOptions::max_steps)
-        .def_readwrite("throw_on_max_steps",  &RelaxOptions::throw_on_max_steps);
+        .def_readwrite("throw_on_max_steps",  &RelaxOptions::throw_on_max_steps)
+        .def_readwrite("limit_dt",            &RelaxOptions::limit_dt);
 
     m.def("max_torque",
           [](const VectorField3D& mv, const Material& mat,
