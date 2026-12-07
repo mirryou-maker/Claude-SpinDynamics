@@ -1,0 +1,103 @@
+=== idle start 2026-12-07T14:08:26+09:00
+[local] 2026-12-07T14:08:26  CPU 29.9% (<= 15.0%)  -> BUSY
+  GPU0: util 7.0%  mem 1305.0 MiB
+  busy: pid 44432 ASDSvc.exe 52.1%  
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.2.0 throughput rerun (demag FFT split))
+2 %, 1305 MiB, 36, 465 MHz
+=== Claude-SD (4 builds)
+build       scenario     cells   ms/step   ms/eval      IQR
+------------------------------------------------------------
+cuFFT_f64   S2           10000     0.640     0.160    0.002
+cuFFT_f64   S1           65536     3.852     0.963    0.010
+cuFFT_f64   X1          129600    12.166     3.042    0.049
+cuFFT_f64   X2          200704    15.899     3.975    0.031
+cuFFT_f64   X3          262144    18.440     4.610    0.006
+cuFFT_f64   X4          409600    38.472     9.618    0.006
+cuFFT_f64   S3          540000    62.711    15.678    0.080
+cuFFT_f64   S5         2500000   280.391    70.098    0.481
+cuFFT_f32   S2           10000     0.165     0.041    0.002
+cuFFT_f32   S1           65536     0.628     0.157    0.005
+cuFFT_f32   X1          129600     1.419     0.355    0.005
+cuFFT_f32   X2          200704     2.396     0.599    0.013
+cuFFT_f32   X3          262144     2.830     0.708    0.021
+cuFFT_f32   X4          409600     5.431     1.358    0.015
+cuFFT_f32   S3          540000     8.017     2.004    0.034
+cuFFT_f32   S5         2500000    50.843    12.711    0.152
+VkFFT_f64   S2           10000     1.070     0.268    0.005
+VkFFT_f64   S1           65536     4.386     1.096    0.010
+VkFFT_f64   X1          129600     9.449     2.362    0.141
+VkFFT_f64   X2          200704    14.267     3.567    0.374
+VkFFT_f64   X3          262144    17.098     4.275    0.150
+VkFFT_f64   X4          409600    28.650     7.162    0.102
+VkFFT_f64   S3          540000    41.184    10.296    0.065
+VkFFT_f64   S5         2500000   212.843    53.211    0.454
+VkFFT_f32   S2           10000     0.712     0.178    0.003
+VkFFT_f32   S1           65536     1.231     0.308    0.018
+VkFFT_f32   X1          129600     1.877     0.469    0.027
+VkFFT_f32   X2          200704     2.677     0.669    0.021
+VkFFT_f32   X3          262144     3.818     0.954    0.031
+VkFFT_f32   X4          409600     8.586     2.147    0.158
+VkFFT_f32   S3          540000    11.965     2.991    0.176
+VkFFT_f32   S5         2500000    53.696    13.424    0.128
+
+appended to D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\results\all_solvers_20261207.json
+=== idle after-cs 2026-12-07T14:44:29+09:00
+[local] 2026-12-07T14:44:29  CPU 31.7% (<= 15.0%)  -> BUSY
+  GPU0: util 8.0%  mem 1212.0 MiB
+  busy: pid 44432 ASDSvc.exe 59.6%  
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.2.0 throughput rerun (demag FFT split))
+4 %, 1239 MiB, 44, 525 MHz
+=== mumax3 + MuMax-CO
+solver    scenario    cells   ms/step   ms/eval      IQR  (RK4 f32, 5 reps)
+----------------------------------------------------------------------
+mumax3    S2          10000     1.217     0.304    0.015
+mumax-co  S2          10000     1.125     0.281    0.005
+mumax3    S1          65536     1.414     0.353    0.045
+mumax-co  S1          65536     1.393     0.348    0.035
+mumax3    X1         129600     1.818     0.455    0.041
+mumax-co  X1         129600     1.765     0.441    0.067
+mumax3    X2         200704     2.132     0.533    0.034
+mumax-co  X2         200704     2.098     0.525    0.020
+mumax3    X3         262144     2.281     0.570    0.012
+mumax-co  X3         262144     2.326     0.581    0.058
+mumax3    X4         409600     3.986     0.996    0.019
+mumax-co  X4         409600     3.880     0.970    0.010
+mumax3    S3         540000     6.793     1.698    0.064
+mumax-co  S3         540000     6.580     1.645    0.082
+mumax3    S5        2500000    45.453    11.363    1.875
+mumax-co  S5        2500000    45.159    11.290    1.072
+
+appended to D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\results\all_solvers_20261207.json
+=== idle after-mumax 2026-12-07T15:01:59+09:00
+[local] 2026-12-07T15:01:59  CPU 30.9% (<= 15.0%)  -> BUSY
+  GPU0: util 3.0%  mem 1359.0 MiB
+  busy: pid 44432 ASDSvc.exe 53.6%  
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.2.0 throughput rerun (demag FFT split))
+2 %, 1359 MiB, 45, 345 MHz
+=== mumax+
+mumax+ 1.2.1  precision=f32  (DormandPrince fixed-dt, 6 evals/step)
+scenario     cells   ms/step   ms/eval      IQR
+--------------------------------------------------
+S2           10000     4.791     0.798    0.602
+S1           65536     6.116     1.019    0.616
+X1          129600     7.368     1.228    0.354
+X2          200704     8.888     1.481    0.279
+X3          262144    10.081     1.680    0.356
+X4          409600    16.157     2.693    1.183
+S3          540000    23.104     3.851    0.429
+S5         2500000   115.294    19.216    0.470
+
+appended to D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\results\all_solvers_20261207.json
+=== idle after-mumaxplus 2026-12-07T15:03:01+09:00
+[local] 2026-12-07T15:03:01  CPU 29.2% (<= 15.0%)  -> BUSY
+  GPU0: util 0.0%  mem 1327.0 MiB
+  busy: pid 44432 ASDSvc.exe 52.1%  
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.2.0 throughput rerun (demag FFT split))
+0 %, 1327 MiB, 43, 195 MHz
+=== idle end 2026-12-07T15:03:14+09:00
+[local] 2026-12-07T15:03:15  CPU 33.8% (<= 15.0%)  -> BUSY
+  GPU0: util 3.0%  mem 1276.0 MiB
+  busy: pid 44432 ASDSvc.exe 60.3%  
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.2.0 throughput rerun (demag FFT split))
+3 %, 1276 MiB, 41, 615 MHz
+=== DONE 2026-12-07T15:03:27+09:00
