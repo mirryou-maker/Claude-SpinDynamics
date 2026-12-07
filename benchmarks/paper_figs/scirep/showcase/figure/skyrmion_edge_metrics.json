@@ -1,0 +1,7 @@
+{
+ "max_abs_diff_all_components_disk": 3.4946827661877433e-06,
+ "max_abs_mx_linecut_cs": 0.23397276407246367,
+ "max_abs_diff_mx_linecut": 3.4938224536637608e-06,
+ "relative_to_max_edge_canting": 1.4932603234886304e-05,
+ "n_cells_disk": 2828
+}

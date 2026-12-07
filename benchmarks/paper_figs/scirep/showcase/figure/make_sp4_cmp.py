@@ -50,8 +50,20 @@ if cs32 is not None:
 ax2.plot(mx[:, 0] * 1e9, mx[:, 1], lw=1.4, ls="-.", color="#d62728")
 if co is not None:
     ax2.plot(co[:, 0] * 1e9, co[:, 1], lw=1.0, ls=":", color="#9467bd")
-ax2.axvline(0.175, color="gray", ls="--", lw=1.0)
-ax2.text(0.05, 0.90, r"$t_\mathrm{sw}\approx 175$ ps", fontsize=14.4,
+# t_sw = first zero crossing of <m_x>(t) (linear interpolation), from the data
+def t_switch(tr):
+    t, m = tr[:, 0], tr[:, 1]
+    i = int(np.argmax(m < 0))
+    return t[i - 1] + (t[i] - t[i - 1]) * m[i - 1] / (m[i - 1] - m[i])
+tsw = {"Claude-SD f64": t_switch(cs), "mumax3": t_switch(mx)}
+if cs32 is not None:
+    tsw["Claude-SD f32"] = t_switch(cs32)
+if co is not None:
+    tsw["MuMax-CO"] = t_switch(co)
+print("t_sw (ps):", {k: round(v * 1e12, 1) for k, v in tsw.items()})
+t_sw_ns = tsw["Claude-SD f64"] * 1e9
+ax2.axvline(t_sw_ns, color="gray", ls="--", lw=1.0)
+ax2.text(0.05, 0.90, rf"$t_\mathrm{{sw}}\approx {t_sw_ns*1e3:.0f}$ ps", fontsize=14.4,
          transform=ax2.transAxes, va="top")
 ax2.set_xlim(0.1, 0.3)
 ax2.set_xlabel(r"$t$ (ns)")
@@ -69,7 +81,7 @@ if co is not None:
     ax3.plot(cs[:, 0] * 1e9, diff_co, lw=1.0, ls=":", color="#9467bd",
              label="Claude-SD $-$ MuMax-CO")
 ax3.axhline(0, color="0.5", lw=0.8)
-ax3.axvline(0.175, color="gray", ls="--", lw=0.8, alpha=0.6)
+ax3.axvline(t_sw_ns, color="gray", ls="--", lw=0.8, alpha=0.6)
 print(f"Delta<mx> at t=1ns: {diff_mx[-1]:.2f} pp")
 ax3.set_xlabel(r"$t$ (ns)")
 ax3.set_ylabel(r"$\Delta\langle m_x\rangle$ (percentage points)")

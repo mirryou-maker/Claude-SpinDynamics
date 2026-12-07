@@ -1,6 +1,7 @@
 {
  "protocol": "muMAG SP#4 field A: m=uniform(1,0.1,0) -> relax (zero field) -> B=(-24.6,4.3,0) mT, 1 ns",
- "reference_muMAG_mx_1ns": -0.9862,
+ "reference_muMAG_mx_1ns": null,
+ "reference_note": "muMAG publishes no single reference value; submissions span -0.9812..-0.9863 (mumag_sp4_field1_submissions.json). mumax3 version per sp4_200x50.out/log.txt: 3.11.1 (key relabelled 2026-12-07; was mumax3_3.10_RK45).",
  "mesh_200x50x1_2.5nm": {
   "claude-sd_f64_RK45": {
    "mx0": 0.9667179295113699,
@@ -8,7 +9,7 @@
    "t_sw_ps": 138.3764284906534,
    "file": "../sp4_trajectory_cs.csv"
   },
-  "mumax3_3.10_RK45": {
+  "mumax3_3.11.1_RK45": {
    "mx0": 0.96673214,
    "mx_1ns": -0.9847351,
    "t_sw_ps": 138.56470463299397,

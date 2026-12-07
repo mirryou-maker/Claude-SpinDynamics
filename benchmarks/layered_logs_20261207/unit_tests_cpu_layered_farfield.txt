@@ -1,0 +1,48 @@
+# commit 191cc21 (v1.2.1 solver code), 2026-12-07T18:11:39+09:00, Windows MSVC CPU build
+Filters: [layered],[farfield]
+Randomness seeded to: 1501288201
+[layered] Bloch wall n= 64  alt-1:3 theta 1.99e-01 E 7.63e-03 | graded theta 1.23e-03 E 1.41e-03
+[layered] Bloch wall n=128  alt-1:3 theta 1.45e-02 E 1.85e-03 | graded theta 2.95e-04 E 3.49e-04
+[layered] Bloch wall n=256  alt-1:3 theta 1.40e-03 E 4.59e-04 | graded theta 7.23e-05 E 8.70e-05
+[layered] Bloch wall order (step 1): energy alt 2.05 graded 2.01; theta alt 3.78 graded 2.06
+[layered] Bloch wall order (step 2): energy alt 2.01 graded 2.00; theta alt 3.37 graded 2.03
+[layered] thermal sigma: layer0 3.0541e+06 (theory 3.0512e+06), layer1 1.7647e+06 (theory 1.7616e+06), ratio 1.7307 (sqrt3 = 1.7321)
+[layered] T1 equal thickness 12x9x4: max|dH|/max|H| pure-Newell 6.37e-13, default(switch rho=8, both engines) 3.00e-13
+[layered] dynamics 8x4 x 5nm, 4 nm Py, RK45 0.2 ns, ref = uniform dz=0.5 nm
+[layered]   max_t|<m>-<m>_ref|: layered(3,1) 3.811e-03  layered(1.5,1.5,.5,.5) 8.342e-04  uniform dz=1 5.030e-04
+[layered]   <m>(0.2ns): L(3,1) (0.930779, 0.358386, 0.040814)  ref (0.930947, 0.357901, 0.041396)
+[layered]   max_t|L(3,1)-U(dz=1)| 3.414e-03
+[layered] 256x256x2: max|dH|/max|H| layered-pure vs uniform-legacy 1.68e-08; layered-default vs uniform-default 1.57e-13 (random m), 1.38e-13 (uniform m); layered-default vs uniform-legacy 9.81e-07 (random m), 2.96e-08 (uniform m)
+[layered] exchange gradient consistency max rel 1.93e-08; sum(e V)/E-1 -4.44e-16
+[layered] T4 reciprocity max rel: near pairs (Newell) 9.34e-13, all pairs (production) 2.07e-10; bilinear-form asymmetry 7.92e-18
+[layered] T3 prism (40x24x7.7 nm, 4 unequal layers): N=(0.131229680059536, 0.223709908965708, 0.645060410974753) max|N-N_Aharoni| 5.77e-15, trace-1 -3.33e-15
+[layered] T2 (1,3,2,1)x0.8nm 10x8: field 4.65e-13 energy 2.21e-15; (5,1,2)x0.6nm 7x11: field 2.36e-13 energy 1.43e-14
+[farfield] cubic cells: kernel jump at the switch (= Newell error at rho~8) <= 2.37e-10
+[farfield] flat cells: kernel jump at the switch (= Newell error at rho~8) <= 5.91e-08
+[layered] far-field dx=1 t=1/1 R= 12 cells: production 2.1e-14  Newell-64 9.8e-10  point-dipole 1.3e-05
+[layered] far-field dx=1 t=1/1 R= 32 cells: production 4.5e-14  Newell-64 9.8e-07  point-dipole 2.4e-07
+[layered] far-field dx=1 t=1/1 R= 64 cells: production 3.2e-14  Newell-64 3.5e-05  point-dipole 1.5e-08
+[layered] far-field dx=1 t=1/1 R=128 cells: production 4.5e-14  Newell-64 8.6e-04  point-dipole 9.0e-10
+[layered] far-field dx=1 t=1/1 R=256 cells: production 1.4e-14  Newell-64 1.3e-01  point-dipole 5.6e-11
+[layered] far-field dx=1 t=3/1 R= 12 cells: production 4.2e-10  Newell-64 4.2e-10  point-dipole 1.0e-02
+[layered] far-field dx=1 t=3/1 R= 32 cells: production 3.7e-14  Newell-64 1.7e-07  point-dipole 1.9e-03
+[layered] far-field dx=1 t=3/1 R= 64 cells: production 9.0e-15  Newell-64 7.8e-06  point-dipole 5.1e-04
+[layered] far-field dx=1 t=3/1 R=128 cells: production 2.0e-14  Newell-64 8.4e-04  point-dipole 1.3e-04
+[layered] far-field dx=1 t=3/1 R=256 cells: production 5.2e-15  Newell-64 4.7e-02  point-dipole 3.2e-05
+[layered] far-field dx=4 t=1/1 R= 12 cells: production 6.4e-14  Newell-64 1.9e-08  point-dipole 3.4e-03
+[layered] far-field dx=4 t=1/1 R= 32 cells: production 4.7e-14  Newell-64 7.2e-06  point-dipole 4.7e-04
+[layered] far-field dx=4 t=1/1 R= 64 cells: production 1.3e-14  Newell-64 3.9e-04  point-dipole 1.2e-04
+[layered] far-field dx=4 t=1/1 R=128 cells: production 4.7e-14  Newell-64 1.1e-02  point-dipole 3.0e-05
+[layered] far-field dx=4 t=1/1 R=256 cells: production 3.0e-14  Newell-64 1.7e+00  point-dipole 7.4e-06
+[layered] far-field dx=5 t=0.3/0.3 R= 12 cells: production 6.8e-14  Newell-64 1.9e-07  point-dipole 3.6e-03
+[layered] far-field dx=5 t=0.3/0.3 R= 32 cells: production 1.9e-14  Newell-64 8.7e-05  point-dipole 5.0e-04
+[layered] far-field dx=5 t=0.3/0.3 R= 64 cells: production 2.4e-14  Newell-64 6.5e-03  point-dipole 1.3e-04
+[layered] far-field dx=5 t=0.3/0.3 R=128 cells: production 3.0e-14  Newell-64 3.8e-01  point-dipole 3.2e-05
+[layered] far-field dx=5 t=0.3/0.3 R=256 cells: production 4.7e-14  Newell-64 3.1e+01  point-dipole 7.9e-06
+[layered] dynamics 32x16 x 4nm, 4 nm Py, RK45 0.2 ns, ref = uniform dz=0.25 nm
+[layered]   max_t|<m>-<m>_ref|: layered(3,1) 1.280e-02  layered(1.5,1.5,.5,.5) 2.933e-03  uniform dz=1 1.821e-03  uniform dz=0.5 3.607e-04
+[layered]   <m>(0.2ns): L(3,1) (0.102814, 0.974173, -0.090097)  ref (0.090389, 0.975410, -0.092931)
+[layered]   max_t|L(3,1)-U(dz=1)| 1.098e-02
+===============================================================================
+All tests passed (332 assertions in 18 test cases)
+

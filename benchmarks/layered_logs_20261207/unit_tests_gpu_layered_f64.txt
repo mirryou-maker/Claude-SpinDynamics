@@ -1,0 +1,23 @@
+# commit 191cc21 solver code (binary built 2026-12-07 15:07 after 14cc1ad), RTX 5060 Ti, cuFFT f64 build
+Filters: [layered]
+Randomness seeded to: 1763075311
+[layered][batched] (i) R=1 vs Depondt, demag=0: max|dm| 1.22e-15
+[layered][batched] (i) R=1 vs Depondt, demag=1: max|dm| 1.55e-15
+[layered][gpu] RK4 40 ps GPU vs CPU: max|dm| 1.32e-15, <m>_cpu (0.977552 -0.175309 0.073729) <m>_gpu (0.977552 -0.175309 0.073729)
+[layered][batched] (iv) thermal std ratio layer(1nm)/layer(3nm) = 1.7133 (theory 1.7321, 1-sigma sampling ~0.8%)
+[layered][gpu] GPU vs CPU layered demag: field 3.18e-16 energy 0.00e+00
+[layered][batched] (v) J=5e+11 A/m^2: P_sw layered 0.016, uniform 1.5nm 0.031  (|diff|/se = 1.17)
+[layered][batched] (v) J=8e+11 A/m^2: P_sw layered 0.445, uniform 1.5nm 0.539  (|diff|/se = 2.12)
+[layered][batched] (v) J=1.2e+12 A/m^2: P_sw layered 0.941, uniform 1.5nm 0.945  (|diff|/se = 0.19)
+[layered][batched] (iii) batched vs single layered demag: max|dH|/max|H| 0.00e+00
+[layered][batched] (ii) equal-thickness vs uniform 0.00e+00; forced layered demag vs uniform engine 4.22e-15
+[layered][gpu] RK45 ~0.1 ns: CPU t=1.0014e-10 <m>(0.859992 -0.493319 -0.090456) | GPU t=1.0014e-10 <m>(0.859992 -0.493319 -0.090456)
+[layered][gpu] MinimizeGPU layered: 1100 steps <m>=(0.99964 0.00001 0.00000); uniform 1nm: 3400 steps <m>=(0.99964 0.00001 0.00000)
+[layered][gpu] T1 equal thickness 6.71e-13; T2 fine-grid average 5.98e-13
+[layered][gpu] exchange GPU vs CPU (Neumann): 1.77e-16
+[layered][gpu] exchange GPU vs CPU (periodic): 2.17e-16
+[layered][gpu] Heun one-step transverse std ratio layer0/layer1 1.7043 (sqrt3 = 1.7321)
+[layered][gpu] Depondt one-step transverse std ratio layer0/layer1 1.7110
+===============================================================================
+All tests passed (41 assertions in 13 test cases)
+

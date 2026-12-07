@@ -16,13 +16,19 @@ CAP_NONE, CAP_PART, CAP_FULL = "#eef2f7", "#56B4E9", "#0072B2"   # single-hue or
 solvers = ["Claude-SD", "mumax3", "MuMax-CO", "mumax+", "magnum.np", "OOMMF"]
 feats = ["no GPU\nneeded", "float64", "float32", "cuFFT", "VkFFT", "native\nSOT", "DMI",
          "RKKY", "magneto-\nelastic", "per-cell", "auto-\nintegr.", "Python", "mx3"]
+# 1 = native, 0.5 = partial (only via region-wise scripting, emulation through
+# another term, or a contributed extension), 0 = none.  Checked 2026-12-07
+# against mumax3 3.11.1 (binary API: B1/B2/exx.. B_mel, ext_InterExchange),
+# mumax+ 1.2.1 (python package: per-cell numpy parameters, inter_exchange,
+# B1/B2, Slonczewski fixed_layer) and the OOMMF 1.2b0 tree in D:/oommf (Oxs_TwoSurfaceExchange,
+# scalar-field objects; DMI and spin-torque variants in app/oxs/contrib).
 M = np.array([
     [1,1,1,1,1,1,1,1,1,1,1,1,1],          # Claude-SD
-    [0,0,1,1,0,0.5,1,0,0,0.5,0,0,1],      # mumax3
-    [0,0,1,1,0,0.5,1,0,0,0.5,0,0,1],      # MuMax-CO
-    [0,1,1,1,0,0.5,1,0.5,1,0.5,0,1,0],    # mumax+ (f64 selectable at runtime: MUMAXPLUS_FP_PRECISION)
+    [0,0,1,1,0,0.5,1,0.5,1,0.5,0,0,1],    # mumax3: SOT via Slonczewski; RKKY via ext_InterExchange; ME native; params per region
+    [0,0,1,1,0,0.5,1,0.5,1,0.5,0,0,1],    # MuMax-CO (= mumax3)
+    [0,1,1,1,0,0.5,1,0.5,1,1,0,1,0],      # mumax+ (f64 at runtime: MUMAXPLUS_FP_PRECISION); per-cell numpy params; RKKY via inter_exchange
     [1,1,1,1,0,1,1,1,1,1,0,1,0],          # magnum.np (PyTorch CPU/GPU, dtype; torch.fft=cuFFT on NVIDIA)
-    [1,1,0,0,0,0,0.5,0,0,0.5,0,0.5,0],    # OOMMF
+    [1,1,0,0,0,0.5,0.5,1,0,1,0,0.5,0],    # OOMMF: RKKY = Oxs_TwoSurfaceExchange; per-cell scalar fields; DMI/SOT via contrib; Python via Ubermag
 ], dtype=float)
 
 fig, ax = plt.subplots(figsize=(sty.DOUBLE_COL, sty.DOUBLE_COL * 0.40))
