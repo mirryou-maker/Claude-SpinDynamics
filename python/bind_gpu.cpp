@@ -80,6 +80,9 @@ void bind_gpu(py::module_& m) {
         .def("energy_density", &DemagFieldGPU::energy_density,
              py::arg("m"), py::arg("mat"),
              "Per-cell demag energy density [J/m³] (GPU accumulate + CPU reduce).")
+        .def_property_readonly("fft_split", &DemagFieldGPU::fft_split,
+             "True if the demag FFTs run as three per-component transforms "
+             "(large grids; MICROMAG_DEMAG_FFT_SPLIT=0/1 overrides).")
         .def_property_readonly("name", &DemagFieldGPU::name);
 
     py::class_<DemagFieldPeriodicGPU, IEffectiveField, IDemagGPU,

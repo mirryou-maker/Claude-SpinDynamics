@@ -100,6 +100,19 @@ private:
     cufftHandle plan_fwd_ = 0;        // single D2Z — used by precompute_kernel
     cufftHandle plan_fwd_batch_ = 0;  // batch=3 D2Z — used by accumulate
     cufftHandle plan_inv_batch_ = 0;  // batch=3 Z2D — used by accumulate
+    // Per-component (batch=1) plans, used instead of the batch=3 plans when
+    // fft_split_ is set: three transforms of one component each keep the
+    // working set of one transform in L2 on large grids (see
+    // choose_fft_split in demag_cuda.cu; MICROMAG_DEMAG_FFT_SPLIT=0/1 overrides).
+    cufftHandle plan_fwd_1_ = 0;
+    cufftHandle plan_inv_1_ = 0;
+    bool        fft_split_  = false;
+    void exec_fwd_batch_(void* s) const;
+    void exec_inv_batch_(void* s) const;
+public:
+    /// True if the demag FFTs run as three per-component transforms.
+    bool fft_split() const { return fft_split_; }
+private:
 
     // P3: optional VkFFT batch applications (heap-allocated; null when cuFFT is used)
     void* vkfft_state_ = nullptr;
