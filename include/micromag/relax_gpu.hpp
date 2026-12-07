@@ -15,9 +15,12 @@
 #include "gpu_real.hpp"
 #include "grid.hpp"
 #include "material.hpp"
+#include "minimize_bb.hpp"
 #include "types.hpp"
 
 namespace micromag {
+
+class GeomMask;
 
 // ---------------------------------------------------------------------------
 // RelaxGPU — damping-only LLG energy minimisation, fully on GPU.
@@ -250,6 +253,129 @@ private:
 
     void compute_H_eff_for(GReal* d_m_src, const Material& mat,
                            IDemagGPU& demag, FieldSumGPU& extra_fields);
+};
+
+// ---------------------------------------------------------------------------
+// MinimizeBBGPU — Barzilai–Borwein steepest-descent minimiser (mumax3
+// Minimize(); Exl et al., J. Appl. Phys. 115, 17D118 (2014)).
+//
+// Per step: one fused Cayley update + normalise kernel, ONE field evaluation,
+// one fused torque + multi-reduction kernel (dm·dm, dm·dk, dk·dk, max|dm|,
+// max|m×H|, accumulated in DOUBLE also in the float32 build) and a single
+// small D2H (5 doubles). No energy evaluation, no line search: non-monotone.
+// Stops when max|Δm| over the last `samples` steps <= stop_max_dm, a
+// dimensionless criterion that is not limited by float32 energy resolution
+// (MinimizeGPU's energy line search stalls in the float32 build).
+//
+// Algorithm, units (h in m/A = μ0 × mumax3's 1/T) and the round-off-level
+// differences from mumax3 are documented in minimize_bb.hpp; the CPU float64
+// reference minimize_bb() (solver.hpp) follows the same steps.
+//
+// WHEN TO USE WHICH (docs/USER_GUIDE.md §4.4):
+//   * near equilibrium (after a small field step, settling a seeded texture):
+//     MinimizeBBGPU — fewest steps.
+//   * far from equilibrium (random start, right after a large field change):
+//     RelaxGPU first, then MinimizeBBGPU. BB is non-monotone and can reach a
+//     different local minimum than the damped path.
+//   * MinimizeGPU remains available (monotone energy line search, preserves a
+//     seeded topology; unsuitable for float32).
+//
+// Masked / non-magnetic cells: cells with m = 0 (geometry mask applied to m)
+// are inert automatically; set_Ms_field() / set_mask() mark Ms == 0 /
+// mask < 0.5 cells inactive (zero torque, never moved, excluded from the
+// reductions — mumax3 "no torque to Msat==0 cells").
+// ---------------------------------------------------------------------------
+struct MinimizeBBGPUOptions {
+    Real stop_max_dm   = 1e-6;                // mumax3 MinimizerStop
+    int  samples       = 10;                  // mumax3 MinimizerSamples
+    Real h_init        = bb_default_h_init;   // [m/A] = μ0 · 1e-4 T⁻¹
+    int  max_steps     = 10'000'000;
+    Real wall_clock_s  = -1.0;                // <0 off; 0 = take no step (mumax3)
+    bool throw_on_max  = false;               // throw if max_steps hit unconverged
+    bool record_history = false;              // keep per-step MinimizeBBStep records
+};
+
+class MinimizeBBGPU {
+public:
+    using Options = MinimizeBBGPUOptions;
+
+    explicit MinimizeBBGPU(const StructuredGrid& grid);
+    ~MinimizeBBGPU();
+
+    MinimizeBBGPU(const MinimizeBBGPU&)            = delete;
+    MinimizeBBGPU& operator=(const MinimizeBBGPU&) = delete;
+
+    void upload(const VectorField3D& m);
+    void download(VectorField3D& m) const;
+
+    // Cells with Ms == 0 become inactive (zero torque, excluded).
+    void set_Ms_field(const ScalarField3D& Ms);
+    void clear_Ms_field();
+    // Cells with mask < 0.5 become inactive.
+    void set_mask(const GeomMask& mask);
+    void clear_mask();
+    bool has_active_mask() const { return d_active_ != nullptr; }
+
+    // Fixed-field overload. Returns the number of BB steps taken.
+    int run(const Material& mat,
+            IDemagGPU& demag,
+            ExchangeFieldGPU& exch,
+            ZeemanFieldGPU& zeeman,
+            UniaxialAnisotropyFieldGPU* aniso = nullptr,
+            Options opts = {});
+
+    // FieldSumGPU overload.
+    int run(const Material& mat, IDemagGPU& demag,
+            FieldSumGPU& extra_fields, Options opts = {});
+
+    bool   converged()     const { return converged_; }
+    int    steps()         const { return steps_; }
+    double last_max_dm()   const { return last_max_dm_; }    // last step
+    double window_max_dm() const { return window_max_dm_; }  // stop quantity
+    double max_torque()    const { return max_torque_; }     // final max|m×H| [A/m]
+    double last_h()        const { return last_h_; }         // next BB step [m/A]
+    const std::vector<MinimizeBBStep>& history() const { return history_; }
+
+    const StructuredGrid& grid() const { return *grid_; }
+
+private:
+    const StructuredGrid* grid_;
+    size_t                N_;
+
+    GReal*  d_m_   = nullptr;   // [3N] current m
+    GReal*  d_m0_  = nullptr;   // [3N] m before the step
+    GReal*  d_k_   = nullptr;   // [3N] torque k = -m×(m×H) at m
+    GReal*  d_k0_  = nullptr;   // [3N] torque at m0
+    GReal*  d_H_   = nullptr;   // [3N] effective field scratch
+    unsigned char* d_active_ = nullptr;   // [N] optional activity mask
+    double* d_part_ = nullptr;  // [n_blocks*5] per-block partials
+    double* d_out_  = nullptr;  // [5] final reductions
+    double* h_out_  = nullptr;  // [5] pinned host copy
+    int     n_blocks_ = 1;
+    void*   stream_ = nullptr;
+
+    std::vector<unsigned char> ms_active_, mask_active_;   // host flags (empty = unset)
+    void sync_active();
+
+    bool   converged_ = false;
+    int    steps_ = 0;
+    double last_max_dm_ = 0.0, window_max_dm_ = 0.0, max_torque_ = 0.0, last_h_ = 0.0;
+    std::vector<MinimizeBBStep> history_;
+
+    // k = -m×(m×H) for d_m_ (d_H_ must hold H(d_m_)), plus reductions against
+    // (d_m0_, d_k0_) when with_diff. Results → h_out_[0..4] after one D2H:
+    // dm·dm, dm·dk, dk·dk, max|dm|², max|m×H|².
+    void torque_and_reduce(bool with_diff);
+    void cayley_update(double h);
+
+    template <class FieldEval>
+    int run_impl(FieldEval&& eval_H, const Options& opts);
+
+    void compute_H_eff(const Material& mat, IDemagGPU& demag,
+                       ExchangeFieldGPU& exch, ZeemanFieldGPU& zeeman,
+                       UniaxialAnisotropyFieldGPU* aniso);
+    void compute_H_eff(const Material& mat, IDemagGPU& demag,
+                       FieldSumGPU& extra_fields);
 };
 
 }  // namespace micromag

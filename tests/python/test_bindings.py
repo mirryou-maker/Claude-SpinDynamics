@@ -197,7 +197,7 @@ def test_recommend_integrator_runs():
 @pytest.mark.parametrize("kw, integ, mx3, idx", [
     (dict(T_K=0.0, goal="relax"),               "RelaxGPU",          "Relax()",      None),
     (dict(T_K=0.0, goal="converge"),            "RelaxGPU",          "Relax()",      None),
-    (dict(T_K=0.0, goal="minimize"),            "MinimizeGPU",       "Minimize()",   None),
+    (dict(T_K=0.0, goal="minimize"),            "MinimizeBBGPU",     "Minimize()",   None),
     (dict(T_K=300.0),                           "DepondtMertensGPU", "SetSolver(2)", 2),
     (dict(T_K=300.0, spin_torque=True),         "HeunIntegratorGPU", "SetSolver(2)", 2),
     (dict(T_K=300.0, goal="minimize"),          "DepondtMertensGPU", "SetSolver(2)", 2),
@@ -234,6 +234,103 @@ def test_recommend_integrator_uses_solver_gamma():
                                   B_eff_T=B, verbose=False)
     expect = math.degrees((mm.gamma_0 * B) ** 3 * dt ** 2 * 1e-9 / 6.0)
     assert rec["phase_err_deg"] == pytest.approx(expect, rel=1e-12)
+
+
+def test_recommend_integrator_minimize_is_bb_not_cg():
+    """mumax3 Minimize() is Barzilai-Borwein steepest descent, not CG."""
+    mat = mm.Material.permalloy()
+    rec = mm.recommend_integrator(mat, T_K=0.0, goal="minimize", verbose=False)
+    text = (rec["reason"] + rec["warning"]).lower()
+    assert "barzilai" in text
+    assert "conjugate" not in text
+    assert "MinimizeBBGPU" in rec["usage"]
+
+
+# ---------------------------------------------------------------------------
+# Barzilai-Borwein minimiser (mumax3 Minimize())
+# ---------------------------------------------------------------------------
+def _single_cell(direction=(1.0, 0.0, 0.2)):
+    g = mm.StructuredGrid(1, 1, 1, 5e-9, 5e-9, 5e-9)
+    m = mm.VectorField3D(g)
+    m.set_uniform(mm.Vec3(*direction))
+    m.normalize()
+    heff = mm.EffectiveFieldSum()
+    heff.add(mm.ZeemanField(mm.Vec3(0.0, 1e5, 0.0)))
+    return g, m, heff
+
+
+def test_minimize_bb_options_defaults():
+    o = mm.MinimizeBBOptions()
+    assert o.stop_max_dm == pytest.approx(1e-6)
+    assert o.samples == 10
+    assert o.h_init == pytest.approx(4e-7 * math.pi * 1e-4, rel=1e-12)   # 1e-4 /T in m/A
+    o2 = mm.MinimizeBBOptions(stop_max_dm=1e-5, samples=4, record_history=True)
+    assert o2.samples == 4 and o2.record_history
+
+
+def test_minimize_bb_cpu_converges():
+    g, m, heff = _single_cell()
+    mat = mm.Material.permalloy()
+    res = mm.minimize_bb(m, mat, heff, mm.MinimizeBBOptions(record_history=True))
+    assert isinstance(res, mm.MinimizeBBResult)
+    assert res.converged and res.steps >= 10
+    assert res.window_max_dm <= 1e-6
+    assert m[0].y > 1 - 1e-9
+    assert len(res.history) == res.steps
+    assert res.history[0].h_used == pytest.approx(4e-7 * math.pi * 1e-4, rel=1e-12)
+
+
+def test_minimize_bb_samples_honoured():
+    g, m, heff = _single_cell()
+    res = mm.minimize_bb(m, mm.Material.permalloy(), heff,
+                         mm.MinimizeBBOptions(stop_max_dm=10.0, samples=7))
+    assert res.converged and res.steps == 7
+
+
+def _mx3_engine(src, gpu=False):
+    from micromag import mx3
+    it = mx3.Interpreter(mx3.Engine(gpu=gpu, outdir=tempfile.mkdtemp()))
+    it.run_source(src)
+    return it.eng
+
+
+_MX3_BASE = """
+SetGridSize(4, 4, 1)
+SetCellSize(5e-9, 5e-9, 3e-9)
+Msat = 800e3
+Aex = 13e-12
+m = uniform(1, 0.2, 0)
+B_ext = vector(0, 0.1, 0)
+"""
+
+
+def test_mx3_minimize_uses_bb_and_honours_minimizer_stop():
+    e = _mx3_engine(_MX3_BASE + "MinimizerStop = 10\nMinimizerSamples = 3\nminimize()\n")
+    assert e.minimizer_stop == 10.0 and e.minimizer_samples == 3
+    assert e.minimize_steps == 3 and e.minimize_converged
+
+    e2 = _mx3_engine(_MX3_BASE + "minimize()\n")
+    assert e2.minimize_converged and e2.minimize_steps > 3
+    assert e2.m[0].y > 0.99
+
+
+@pytest.mark.skipif(not hasattr(mm, "MinimizeBBGPU"),
+                    reason="GPU module not built")
+def test_mx3_minimize_gpu_uses_bb_and_honours_minimizer_stop():
+    """GPU mx3 path (open BC) goes through MinimizeBBGPU, same as the CPU path."""
+    e = _mx3_engine(_MX3_BASE + "MinimizerStop = 10\nMinimizerSamples = 3\nminimize()\n",
+                    gpu=True)
+    assert e.minimize_steps == 3 and e.minimize_converged
+
+    e2 = _mx3_engine(_MX3_BASE + "minimize()\n", gpu=True)
+    assert e2.minimize_converged and e2.minimize_steps > 3
+    assert e2.m[0].y > 0.99
+
+
+def test_mx3_minimize_method_descent_keeps_old_path():
+    e = _mx3_engine(_MX3_BASE + 'MinimizeMethod = "descent"\nminimize()\n')
+    assert e.minimize_method == "descent"
+    assert e.minimize_steps is None        # BB path not taken
 
 
 def test_recommend_integrator_bad_goal():

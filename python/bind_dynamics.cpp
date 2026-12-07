@@ -361,8 +361,78 @@ void bind_dynamics(py::module_& m) {
           py::arg("m"), py::arg("mat"), py::arg("heff"),
           py::arg("opts") = MinimizeOptions{},
           py::arg("matf") = static_cast<const MaterialField3D*>(nullptr),
-          "Energy minimisation via steepest descent with backtracking line search "
-          "(mumax3 Minimize()). Returns step count.");
+          "Energy minimisation via steepest descent with an energy backtracking "
+          "line search (monotone). NOT the mumax3 Minimize() algorithm — see "
+          "minimize_bb(). Returns step count.");
+
+    py::class_<MinimizeBBStep>(m, "MinimizeBBStep")
+        .def_readonly("h_used",     &MinimizeBBStep::h_used, "BB step h [m/A] used")
+        .def_readonly("max_dm",     &MinimizeBBStep::max_dm)
+        .def_readonly("dmdm",       &MinimizeBBStep::dmdm)
+        .def_readonly("dmdk",       &MinimizeBBStep::dmdk)
+        .def_readonly("dkdk",       &MinimizeBBStep::dkdk)
+        .def_readonly("max_torque", &MinimizeBBStep::max_torque, "max|m×H| [A/m]");
+
+    py::class_<MinimizeBBOptions>(m, "MinimizeBBOptions")
+        .def(py::init<>())
+        .def(py::init([](Real stop_max_dm, int samples, Real h_init, int max_steps,
+                         Real wall_clock_s, bool throw_on_max_steps,
+                         bool record_history) {
+                 MinimizeBBOptions o;
+                 o.stop_max_dm        = stop_max_dm;
+                 o.samples            = samples;
+                 o.h_init             = h_init;
+                 o.max_steps          = max_steps;
+                 o.wall_clock_s       = wall_clock_s;
+                 o.throw_on_max_steps = throw_on_max_steps;
+                 o.record_history     = record_history;
+                 return o;
+             }),
+             py::arg("stop_max_dm")        = Real{1e-6},
+             py::arg("samples")            = 10,
+             py::arg("h_init")             = Real{bb_default_h_init},
+             py::arg("max_steps")          = 10'000'000,
+             py::arg("wall_clock_s")       = Real{-1.0},
+             py::arg("throw_on_max_steps") = false,
+             py::arg("record_history")     = false,
+             "Keyword-argument constructor: MinimizeBBOptions(stop_max_dm=1e-6, "
+             "samples=10, h_init=mu0*1e-4 [m/A], …)")
+        .def_readwrite("stop_max_dm",        &MinimizeBBOptions::stop_max_dm)
+        .def_readwrite("samples",            &MinimizeBBOptions::samples)
+        .def_readwrite("h_init",             &MinimizeBBOptions::h_init)
+        .def_readwrite("max_steps",          &MinimizeBBOptions::max_steps)
+        .def_readwrite("wall_clock_s",       &MinimizeBBOptions::wall_clock_s)
+        .def_readwrite("throw_on_max_steps", &MinimizeBBOptions::throw_on_max_steps)
+        .def_readwrite("record_history",     &MinimizeBBOptions::record_history);
+
+    py::class_<MinimizeBBResult>(m, "MinimizeBBResult")
+        .def_readonly("steps",         &MinimizeBBResult::steps)
+        .def_readonly("converged",     &MinimizeBBResult::converged)
+        .def_readonly("last_max_dm",   &MinimizeBBResult::last_max_dm)
+        .def_readonly("window_max_dm", &MinimizeBBResult::window_max_dm)
+        .def_readonly("max_torque",    &MinimizeBBResult::max_torque)
+        .def_readonly("last_h",        &MinimizeBBResult::last_h)
+        .def_readonly("history",       &MinimizeBBResult::history)
+        .def("__repr__", [](const MinimizeBBResult& r) {
+            return "<MinimizeBBResult steps=" + std::to_string(r.steps)
+                 + " converged=" + (r.converged ? "True" : "False")
+                 + " max_torque=" + std::to_string(r.max_torque) + ">";
+        });
+
+    m.def("minimize_bb",
+          [](VectorField3D& mv, const Material& mat,
+             const EffectiveFieldSum& heff, MinimizeBBOptions opts,
+             const MaterialField3D* matf) {
+              return minimize_bb(mv, mat, heff, opts, matf);
+          },
+          py::arg("m"), py::arg("mat"), py::arg("heff"),
+          py::arg("opts") = MinimizeBBOptions{},
+          py::arg("matf") = static_cast<const MaterialField3D*>(nullptr),
+          "Barzilai–Borwein steepest-descent minimisation (mumax3 Minimize(); "
+          "Exl et al., JAP 115, 17D118 (2014)). CPU float64 reference of "
+          "MinimizeBBGPU. Stops when max|dm| over the last opts.samples steps "
+          "<= opts.stop_max_dm. Cells with matf.Ms == 0 are excluded. "
+          "Returns a MinimizeBBResult (steps, converged, max_torque, …).");
 
     // ------------------------------------------------------------------
     // OVF file I/O

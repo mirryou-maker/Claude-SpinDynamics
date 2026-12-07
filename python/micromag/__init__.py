@@ -83,6 +83,10 @@ from _micromag import (
     max_torque,
     relax,
     minimize,
+    MinimizeBBOptions,
+    MinimizeBBResult,
+    MinimizeBBStep,
+    minimize_bb,
     # OVF I/O
     OVFFormat,
     save_ovf,
@@ -122,7 +126,8 @@ try:
         BulkDMIFieldGPU,            # K2: GPU Bulk DMI (Bloch skyrmion)
         InterfacialDMIFieldGPU,     # K2: GPU Interfacial DMI (Neel skyrmion)
         RelaxGPU, RelaxGPUOptions,  # P4: GPU damping-only relax (mumax3 Relax equivalent)
-        MinimizeGPU, MinimizeGPUOptions,  # P4: GPU steepest-descent minimize
+        MinimizeGPU, MinimizeGPUOptions,  # P4: GPU steepest descent + energy line search
+        MinimizeBBGPU, MinimizeBBGPUOptions,  # v1.3.0: GPU Barzilai-Borwein (mumax3 Minimize)
         ExchangeFieldGPU,
         ZeemanFieldGPU,
         UniaxialAnisotropyFieldGPU,
@@ -179,6 +184,7 @@ __all__ = [
     "ZhangLiSTT",
     # Relax / Minimize
     "RelaxOptions", "MinimizeOptions", "max_torque", "relax", "minimize",
+    "MinimizeBBOptions", "MinimizeBBResult", "MinimizeBBStep", "minimize_bb",
     # OVF I/O
     "OVFFormat", "save_ovf", "load_ovf",
     # Initial magnetization states (Phase E)
@@ -248,6 +254,7 @@ __all__ = [
     "DemagFieldGPU", "DemagFieldPeriodicGPU",
     "BulkDMIFieldGPU", "InterfacialDMIFieldGPU",
     "RelaxGPU", "RelaxGPUOptions", "MinimizeGPU", "MinimizeGPUOptions",
+    "MinimizeBBGPU", "MinimizeBBGPUOptions",
     "ExchangeFieldGPU", "ZeemanFieldGPU", "ZeemanFieldSpatialGPU", "RKKYFieldGPU",
     "UniaxialAnisotropyFieldGPU", "CubicAnisotropyFieldGPU",
     "RK4IntegratorGPU", "RK45IntegratorGPU", "RK45GPUOptions",
@@ -258,7 +265,7 @@ __all__ = [
     "recommend_integrator",
 ]
 
-__version__ = "1.2.1"
+__version__ = "1.3.0"
 
 
 

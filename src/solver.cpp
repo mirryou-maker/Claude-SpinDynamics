@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <stdexcept>
 #include "micromag/solver.hpp"
@@ -155,6 +156,127 @@ int minimize(VectorField3D& m,
         throw std::runtime_error(
             "minimize(): max_steps reached without convergence");
     return opts.max_steps;
+}
+
+// ---------------------------------------------------------------------------
+// minimize_bb()  — Barzilai–Borwein steepest descent (mumax3 Minimize())
+// See minimize_bb.hpp for the algorithm; MinimizeBBGPU mirrors this exactly.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// k = -m×(m×H); also returns |m×H|² (the reported torque).
+inline Vec3 bb_torque(const Vec3& mi, const Vec3& Hi, double& tq2) noexcept {
+    const Vec3 mxH = mi.cross(Hi);
+    tq2 = mxH.dot(mxH);
+    return mi.cross(mxH) * Real{-1};
+}
+
+}  // namespace
+
+MinimizeBBResult minimize_bb(VectorField3D& m,
+                             const Material& mat,
+                             const EffectiveFieldSum& heff,
+                             MinimizeBBOptions opts,
+                             const MaterialField3D* matf) {
+    if (opts.samples < 1)
+        throw std::invalid_argument("minimize_bb(): samples must be >= 1");
+    if (opts.max_steps < 0)
+        throw std::invalid_argument("minimize_bb(): max_steps must be >= 0");
+    if (!std::isfinite(static_cast<double>(opts.h_init)))
+        throw std::invalid_argument("minimize_bb(): h_init must be finite");
+
+    const Index N = m.size();
+    std::vector<unsigned char> active(static_cast<std::size_t>(N), 1);
+    if (matf)
+        for (Index i = 0; i < N; ++i)
+            active[static_cast<std::size_t>(i)] = matf->Ms(i) != Real{0} ? 1 : 0;
+
+    VectorField3D H(m.grid());
+    VectorField3D m0(m.grid());
+    std::vector<Vec3> k(static_cast<std::size_t>(N)), k0(static_cast<std::size_t>(N));
+
+    MinimizeBBResult res;
+    BBStepControl ctrl(opts.samples, opts.stop_max_dm, opts.h_init);
+
+    // Initial torque.
+    heff.compute(m, mat, H);
+    double tq2max = 0.0;
+    for (Index i = 0; i < N; ++i) {
+        const auto u = static_cast<std::size_t>(i);
+        double tq2 = 0.0;
+        k[u] = active[u] ? bb_torque(m[i], H[i], tq2) : Vec3{0, 0, 0};
+        if (active[u]) tq2max = std::max(tq2max, tq2);
+    }
+    res.max_torque = std::sqrt(tq2max);
+    res.last_h     = ctrl.h();
+    if (opts.wall_clock_s == Real{0}) return res;   // mumax3: zero steps
+
+    const auto t_start = std::chrono::steady_clock::now();
+
+    for (int step = 0; step < opts.max_steps; ++step) {
+        const double h = ctrl.h();
+        m0 = m;
+        k0.swap(k);
+
+        // Cayley update + normalise (inactive cells are not moved).
+        for (Index i = 0; i < N; ++i) {
+            const auto u = static_cast<std::size_t>(i);
+            if (!active[u]) continue;
+            const Vec3& a = m0[i];
+            const Vec3& t = k0[u];
+            const double t2  = h * h * static_cast<double>(t.dot(t));
+            const double inv = 1.0 / (4.0 + t2);
+            Vec3 r{((4.0 - t2) * a.x + 4.0 * h * t.x) * inv,
+                   ((4.0 - t2) * a.y + 4.0 * h * t.y) * inv,
+                   ((4.0 - t2) * a.z + 4.0 * h * t.z) * inv};
+            const double n = r.norm();
+            if (n > 1e-30) r /= n;
+            m[i] = r;
+        }
+
+        // New field + torque (one field evaluation), BB reductions in double.
+        heff.compute(m, mat, H);
+        double dmdm = 0, dmdk = 0, dkdk = 0, dm2max = 0;
+        tq2max = 0.0;
+        for (Index i = 0; i < N; ++i) {
+            const auto u = static_cast<std::size_t>(i);
+            if (!active[u]) { k[u] = Vec3{0, 0, 0}; continue; }
+            double tq2 = 0.0;
+            k[u] = bb_torque(m[i], H[i], tq2);
+            const Vec3 dm = m[i] - m0[i];
+            const Vec3 dk = k0[u] - k[u];          // mumax3 sign
+            const double dm2 = dm.dot(dm);
+            dmdm += dm2;
+            dmdk += dm.dot(dk);
+            dkdk += dk.dot(dk);
+            dm2max = std::max(dm2max, dm2);
+            tq2max = std::max(tq2max, tq2);
+        }
+        const double max_dm = std::sqrt(dm2max);
+        res.max_torque = std::sqrt(tq2max);
+        res.steps = step + 1;
+        if (opts.record_history)
+            res.history.push_back({h, max_dm, dmdm, dmdk, dkdk, res.max_torque});
+
+        if (ctrl.update(step, dmdm, dmdk, dkdk, max_dm)) {
+            res.converged = true;
+            break;
+        }
+        if (opts.wall_clock_s > Real{0}) {
+            const double el = std::chrono::duration<double>(
+                std::chrono::steady_clock::now() - t_start).count();
+            if (el >= static_cast<double>(opts.wall_clock_s)) break;
+        }
+    }
+
+    res.last_max_dm   = ctrl.last_max_dm();
+    res.window_max_dm = ctrl.window_max();
+    res.last_h        = ctrl.h();
+    if (!res.converged && res.steps >= opts.max_steps && opts.throw_on_max_steps)
+        throw std::runtime_error(
+            "minimize_bb(): max_steps reached without convergence");
+    return res;
 }
 
 }  // namespace micromag

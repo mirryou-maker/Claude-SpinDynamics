@@ -4,6 +4,9 @@
 #include "material.hpp"
 #include "effective_field.hpp"
 #include "spin_torque.hpp"
+#include "minimize_bb.hpp"
+
+#include <vector>
 
 // Forward declarations
 namespace micromag { class MaterialField3D; }
@@ -52,11 +55,14 @@ int relax(VectorField3D& m,
           const SpinTorqueSum*   stt   = nullptr);
 
 // ---------------------------------------------------------------------------
-// minimize()  — steepest-descent energy minimisation
+// minimize()  — steepest-descent energy minimisation with an energy line search
 //
-// Equivalent to mumax3 Minimize(): moves m along the steepest energy-descent
-// direction (the damping-like torque direction) using a fixed step, then
-// accepts the move only if energy decreases (backtracking line search).
+// Moves m along the steepest energy-descent direction (the damping-like torque
+// direction) with an Euler step, then accepts the move only if the energy
+// decreases (backtracking line search: dt×1.2 on success, dt×0.5 on failure).
+// Monotone in energy. NOTE: this is NOT the mumax3 Minimize() algorithm —
+// mumax3 Minimize() is the Barzilai–Borwein steepest descent implemented by
+// minimize_bb() below.
 //
 // Converges when max |m × H_eff| < threshold [A/m].
 // Returns the number of steps taken.
@@ -75,5 +81,43 @@ int minimize(VectorField3D& m,
              const EffectiveFieldSum& heff,
              MinimizeOptions opts     = {},
              const MaterialField3D*  matf = nullptr);
+
+// ---------------------------------------------------------------------------
+// minimize_bb()  — Barzilai–Borwein steepest descent (mumax3 Minimize())
+//
+// CPU float64 reference of MinimizeBBGPU. Algorithm, units and the (round-off
+// level) differences from mumax3 are documented in minimize_bb.hpp. One field
+// evaluation per step, no energy evaluation, non-monotone. Stops when the
+// largest per-cell |Δm| over the last `samples` steps is <= stop_max_dm.
+//
+// Cells with matf->Ms(i) == 0 (and cells with m = 0, e.g. outside a geometry
+// mask) receive zero torque, are never moved and are excluded from the
+// reductions (mumax3: "no torque to Msat==0 cells").
+// ---------------------------------------------------------------------------
+struct MinimizeBBOptions {
+    Real stop_max_dm   = 1e-6;                // mumax3 MinimizerStop
+    int  samples       = 10;                  // mumax3 MinimizerSamples
+    Real h_init        = bb_default_h_init;   // [m/A] = μ0 · 1e-4 T⁻¹
+    int  max_steps     = 10'000'000;
+    Real wall_clock_s  = -1.0;                // <0 off; 0 = take no step (mumax3)
+    bool throw_on_max_steps = false;
+    bool record_history     = false;          // fill MinimizeBBResult::history
+};
+
+struct MinimizeBBResult {
+    int    steps        = 0;      // number of BB updates taken
+    bool   converged    = false;  // stop criterion met (not max_steps/wall clock)
+    double last_max_dm  = 0.0;    // max|Δm| of the last step
+    double window_max_dm= 0.0;    // max|Δm| over the last `samples` steps
+    double max_torque   = 0.0;    // final max|m×H| [A/m]
+    double last_h       = 0.0;    // BB step that the next step would use [m/A]
+    std::vector<MinimizeBBStep> history;   // only if opts.record_history
+};
+
+MinimizeBBResult minimize_bb(VectorField3D& m,
+                             const Material& mat,
+                             const EffectiveFieldSum& heff,
+                             MinimizeBBOptions opts = {},
+                             const MaterialField3D* matf = nullptr);
 
 }  // namespace micromag

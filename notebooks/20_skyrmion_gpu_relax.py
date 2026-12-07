@@ -84,7 +84,7 @@ zeeman_gpu = mm.ZeemanFieldGPU(g, mm.Vec3(0, 0, 0))   # no external field
 # ---------------------------------------------------------------------------
 # GPU energy minimisation WITH DMI (FieldSumGPU + MinimizeGPU).
 # Since the Rohart-Thiaville free boundary condition landed, damped-LLG
-# relaxation near D/D_c can wander between metastable basins; the conjugate
+# relaxation near D/D_c can wander between metastable basins; the line-search
 # energy minimiser is the recommended path for topological states and holds
 # the seeded Q (validated: Q = -0.97 for this material set).
 # ---------------------------------------------------------------------------

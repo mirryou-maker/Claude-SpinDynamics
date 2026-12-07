@@ -51,7 +51,7 @@ C++/CUDA engine and a thin `micromag` Python module. Full theory is in [Part B](
 | **Fast on small / 2D problems** | At SP#4 (10 K cells) `f32` is ~5× faster than mumax3 per field-eval — CUDA-Graph eliminates kernel-launch overhead. Crossover with mumax3/MuMax-CO is ~0.1–0.5 M cells. |
 | **Native spin torques & DMI** | Slonczewski STT, Spin–Orbit Torque, Zhang–Li, bulk & interfacial DMI, RKKY, magnetoelastic, surface anisotropy — all GPU, all composable. (mumax3 has no native SOT.) |
 | **Per-cell materials & geometry** | `MaterialField3D` (per-cell Ms/A/K/α/axis), `GeomMask`, `RegionMap` + inter-region exchange — on CPU **and** GPU. |
-| **Auto integrator selection** | `recommend_integrator()` picks RK4 / RK45-DP / Heun / Depondt–Mertens / RelaxGPU / MinimizeGPU from α, T, goal, spin torque and a phase-error estimate, and returns the matching mumax3 call (`SetSolver(n)`, `Relax()`, `Minimize()`). |
+| **Auto integrator selection** | `recommend_integrator()` picks RK4 / RK45-DP / Heun / Depondt–Mertens / RelaxGPU / MinimizeBBGPU from α, T, goal, spin torque and a phase-error estimate, and returns the matching mumax3 call (`SetSolver(n)`, `Relax()`, `Minimize()`). |
 | **µMAG-validated** | SP#1 (L_c), SP#2 (remanence), SP#3 (H_sw), SP#4 (switching), SP#5 (Zhang–Li). Cross-checked against mumax3 / mumax+ / MuMax-CO / OOMMF. |
 | **Python + C++** | Script in Python (NumPy bridge, mx3 runner) or link the C++ library directly. |
 
@@ -377,7 +377,7 @@ exch.set_inter_exchange(0, 1, A_IEC=5e-12)   # explicit coupling across a region
 
 ### 4.4 Relaxation & dynamics operators — which to use (and mumax3 parity)
 
-Claude-SD offers three *dynamical integrators* and two *energy relaxers*. **They are not
+Claude-SD offers three *dynamical integrators* and three *energy relaxers*. **They are not
 interchangeable**, and choosing the wrong one silently changes the physics you get — most visibly
 at a skyrmion phase boundary, where the operator choice, not the effective field, decides whether a
 metastable texture survives. Pick from this table:
@@ -388,7 +388,38 @@ metastable texture survives. Pick from this table:
 | `RK45IntegratorGPU` | **yes** | `mat.alpha` | the *actual* LLG trajectory (adaptive) | dynamics **and** faithful relaxation to a metastable state; low-α; fewest steps |
 | `HeunIntegratorGPU` | **yes** | `mat.alpha` | a *stochastic* LLG trajectory | finite-temperature SLLG (thermal) |
 | `RelaxGPU`     | **no** — damping-only descent | **`opts.alpha_relax`, *not* `mat.alpha`** | the nearest energy minimum, quickly | fast energy relaxation when you do **not** need a dynamically faithful path |
-| `MinimizeGPU`  | **no** — steepest descent, adaptive step | — (geometric descent) | the **nearest local minimum** (preserves the seed) | cleanest single-texture energy minimization |
+| `MinimizeGPU`  | **no** — steepest descent, energy line search | — (geometric descent) | the **nearest local minimum** (preserves the seed) | cleanest single-texture energy minimization |
+| `MinimizeBBGPU` | **no** — Barzilai–Borwein steepest descent (mumax3 `Minimize()`) | — (geometric descent) | a nearby local minimum (non-monotone path) | fast minimization **near equilibrium**; float32 builds |
+
+**The three energy relaxers compared** (all precession-free, none uses `mat.alpha`):
+
+| | `RelaxGPU` | `MinimizeGPU` | `MinimizeBBGPU` (v1.3.0) |
+|---|---|---|---|
+| Algorithm | fixed-step Euler on the damping term, step ≤ ½ Euler limit | Euler step + energy line search (×1.2 / ×0.5) | Barzilai–Borwein steepest descent, Cayley update (Exl et al., *J. Appl. Phys.* **115**, 17D118 (2014)) |
+| mumax3 counterpart | `Relax()` (operator; mumax3 uses adaptive RK23 + relative stop) | none | `Minimize()` (same algorithm) |
+| Field evaluations / step | 1 | 2 (+ energy reductions, host sync every step) | 1 (+ one 5-double D2H) |
+| Monotone in energy | yes (small step) | yes | **no** |
+| Stop criterion | `max\|m×H\| < threshold` [A/m] | `max\|m×H\| < threshold` [A/m] | `max\|Δm\|` over the last `samples` steps `≤ stop_max_dm` (dimensionless; mumax3 `MinimizerStop`/`MinimizerSamples`) |
+| float32 build | converges to a ~2–5 A/m noise floor | **stalls** (energy differences below float32 resolution) | converges (stop on Δm) |
+| Masks / Ms = 0 | — | per-cell Ms weights the energy | m = 0 cells inert; `set_Ms_field` / `set_mask` exclude cells |
+| CPU float64 reference | `relax()` | `minimize()` | `minimize_bb()` |
+
+**Usage guidance.** Near equilibrium (a small field step in a sweep, settling a seeded texture, polishing a
+relaxed state) use `MinimizeBBGPU`. **Far from equilibrium** (random start, right after a large field change)
+**relax first, then minimize**: BB is non-monotone and from a far-away start it can end in a different local
+minimum than the damped path. Use `MinimizeGPU` when you need a monotone descent that keeps a seeded topology
+(float64 only). In `.mx3` scripts `minimize()` uses `MinimizeBBGPU` (GPU) or `minimize_bb()` (CPU) since
+v1.3.0; `MinimizeMethod = "descent"` restores the previous behaviour (§4.6).
+
+```python
+bb = mm.MinimizeBBGPU(g)
+o  = mm.MinimizeBBGPUOptions()      # stop_max_dm=1e-6, samples=10, h_init=mu0*1e-4 [m/A]
+bb.upload(m0); steps = bb.run(mat, demag, fields, o); bb.download(m0)
+print(bb.converged, bb.max_torque, bb.window_max_dm)
+```
+
+The BB step `h` has units m/A in Claude-SD (torque in A/m) versus 1/T in mumax3 (torque in T), so
+`h_init = μ0 · 1e-4` reproduces mumax3's `1e-4`; the BB1/BB2 ratios carry their own units.
 
 > **Gotchas that bite in practice**
 > - **`RelaxGPU` ignores `mat.alpha`.** It is a pure Landau–Lifshitz *damping-only* descent driven by
@@ -467,7 +498,11 @@ print(mm.mean_magnetization(eng.m))                       # final <m>
 
 Or from the command line: `python -m micromag.mx3 examples/mx3/sp4.mx3 [out_dir]`. Supported subset:
 grid/cell, `Msat`/`Aex`/`alpha`/`Ku1`/`Dind`, `m` init, regions, time-dependent `B_ext`,
-`relax`/`minimize`/`run`/`steps`, `save`/`tableSave`, and Go-style `for`/`if`. A ready-to-run script is
+`relax`/`minimize`/`run`/`steps`, `save`/`tableSave`, and Go-style `for`/`if`. `minimize()` is the
+Barzilai–Borwein minimiser (`MinimizeBBGPU` on the GPU backend with open boundaries, CPU `minimize_bb()` on
+the CPU backend) and honours `MinimizerStop`, `MinimizerSamples` and `MinimizeWallClockTime`;
+`MinimizeMethod = "descent"` selects the pre-1.3.0 `MinimizeGPU` path. On the GPU backend with PBC,
+`minimize()` keeps the previous high-damping stepping fallback (as `relax()`). A ready-to-run script is
 [`examples/run_mx3_example.py`](../examples/run_mx3_example.py) (auto-selects GPU/CPU). For the complete
 list of supported and **unsupported** mumax3 API, see
 [Appendix A — mumax3 `.mx3` API coverage](#appendix-a--mumax3-mx3-api-coverage).
@@ -540,7 +575,7 @@ exch  = mm.ExchangeField()      # z part in energy-consistent flux form
 
 `DemagField`/`DemagFieldGPU` switch to an in-plane 2-D FFT plus a layer-pair sum with the exact
 unequal-box Newell tensor (far pairs by quadrature), so every CPU/GPU integrator, `RelaxGPU` and
-`MinimizeGPU` work unchanged. Exchange, Zeeman, uniaxial/cubic anisotropy, interfacial DMI, RKKY,
+`MinimizeGPU`/`MinimizeBBGPU` work unchanged. Exchange, Zeeman, uniaxial/cubic anisotropy, interfacial DMI, RKKY,
 magnetoelastic, the thermal field (σ ∝ 1/√t_k; CPU, Heun GPU, Depondt GPU) and the energies are
 layer-aware; `mean_magnetization` is thickness-weighted and `write_vtk_legacy` writes the true z
 coordinates. Replica batching works too: `mm.BatchedLLGGPU(R, g, cfg, dt)` accepts a layered grid
@@ -864,7 +899,13 @@ Noise is generated per step on GPU with cuRAND.
 ### 7.4 Energy minimizers
 
 - **RelaxGPU** — damped-LLG to a torque threshold (good for flux-closure/vortex equilibria).
-- **MinimizeGPU** — Barzilai–Borwein / FIRE energy minimization (faster for stiff DMI textures).
+- **MinimizeGPU** / CPU `minimize()` — Euler steepest descent with an energy backtracking line search
+  (monotone; keeps a seeded topology).
+- **MinimizeBBGPU** / CPU `minimize_bb()` — Barzilai–Borwein steepest descent, the mumax3 `Minimize()`
+  algorithm (Exl et al., *J. Appl. Phys.* **115**, 17D118 (2014)): Cayley update
+  `m = ((4 − h²|k|²) m₀ + 4hk)/(4 + h²|k|²)` along the precession-free torque `k = −m×(m×H)`,
+  BB1 `h = Δm·Δm / Δm·Δk` on even steps and BB2 `h = Δm·Δk / Δk·Δk` on odd steps (`Δk = k₀ − k`),
+  stop when `max|Δm|` over the last `samples` steps ≤ `stop_max_dm`. See §4.4 for the comparison table.
 
 ### 7.5 Exchange-stability time-step guideline
 
@@ -884,7 +925,7 @@ Noise is generated per step on GPU with cuRAND.
 | Finite temperature (T > 0), no spin torque | **DepondtMertensGPU** | `SetSolver(2)` (Heun; closest) | Stratonovich, norm-exact rotation; fixed step |
 | Finite temperature with STT/SOT | **HeunIntegratorGPU** | `SetSolver(2)` | Stratonovich; Depondt–Mertens has no torque path |
 | `goal="relax"` | **RelaxGPU** | `Relax()` | damping-only, step ≤ ½ Euler limit, torque threshold |
-| `goal="minimize"` | **MinimizeGPU** | `Minimize()` | steepest-descent energy minimiser (mumax3 uses CG) |
+| `goal="minimize"` | **MinimizeBBGPU** | `Minimize()` | same algorithm: Barzilai–Borwein steepest descent, stop on max\|Δm\|; relax first if far from equilibrium |
 | T = 0 dynamics, α ≥ 0.3 | **Heun** | `SetSolver(2)` | precession quenched; 2 evals/step |
 | T = 0 dynamics, 0.05 ≤ α < 0.3 | **Heun** if phase error < 1°, else **RK4** | `SetSolver(2)` / `SetSolver(4)` | analytic phase-error estimate |
 | T = 0 dynamics, α < 0.05 | **RK45-DP** | `SetSolver(5)` | adaptive step → fewest evaluations |
@@ -1012,7 +1053,8 @@ integ.upload(m); integ.step(mat, demag, fields, T_K=300.0)
 
 # Quasistatic
 relax = mm.RelaxGPU(grid)        # damped-LLG to torque threshold
-mini  = mm.MinimizeGPU(grid)     # steepest-descent energy minimization
+mini  = mm.MinimizeGPU(grid)     # steepest descent + energy line search
+bb    = mm.MinimizeBBGPU(grid)   # Barzilai–Borwein (mumax3 Minimize()); CPU: mm.minimize_bb(m, mat, heff)
 ```
 
 ### 8.7 Per-cell materials, geometry, regions
