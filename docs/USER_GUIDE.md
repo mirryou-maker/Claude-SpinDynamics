@@ -1239,16 +1239,18 @@ an OOMMF double-precision anchor. Full cross-solver numbers: `benchmarks/RESULTS
 **Geometry**: 500×125×3 nm Permalloy (200×50×1 cells, 2.5 nm). **Protocol**: saturate +x, apply Field A
 H = (−24.6, 4.3, 0) kA/m at t = 0. **Observable**: ⟨mx⟩(t), t_switch.
 
-| Method | ⟨mx⟩(1 ns) | t_switch | vs µMAG |
-|--------|-----------|---------|---------|
-| CPU RK45 | −0.982 | 175 ps | **0.4 %** |
-| GPU RK45 (adaptive) | −0.982 | 175 ps | **0.4 %** |
-| GPU RK4 (dt = 5×10⁻¹⁴ s) | −0.944 | ~125 ps | 4.2 %* |
-| OOMMF (CPU f64, RKF54) | −0.984 | — | 0.19 % |
-| mumax3 / mumax+ | −0.969 / −0.980 | 135 ps | 1.8 % / 0.6 % |
-| µMAG reference | −0.9862 | 174–176 ps | — |
+| Mesh | Solver | ⟨mx⟩(1 ns) | t_switch |
+|------|--------|-----------|---------|
+| 200×50 (2.5 nm) | Claude-SD f64 RK45 | −0.9839 | 138.4 ps |
+| 200×50 (2.5 nm) | mumax+ / mumax3 (f32 RK45) | −0.9845 / −0.9847 | 138.5 / 138.6 ps |
+| 250×64 (2 nm) | Claude-SD f64/f32, RK45 or RK4 | −0.9840 to −0.9851 | 138.3–139.6 ps |
+| 250×64 (2 nm) | mumax3, MuMax-CO / OOMMF (f64 RKF54) | −0.9845 / −0.9849 | 139.0 / 138.8 ps |
+| µMAG submissions | 6 series at 2.5 nm / all 11 reaching 1 ns | −0.9819 to −0.9852 / −0.9812 to −0.9863 | 137.2–139.9 ps |
 
-*Fixed-step RK4 oscillates near equilibrium; RK45 removes the artifact.
+µMAG publishes no single reference value; the submission values are extracted by
+`benchmarks/sp4_200x50/fetch_mumag_sp4.py` (→ `mumag_sp4_field1_submissions.json`).
+Protocol: relax from m ∝ (1, 0.1, 0) in zero field to the S-state, then apply field A
+(data: `benchmarks/sp4_200x50/sp4_crosscode.json`).
 
 ### 9.2 Standard Problem #1 (vortex/single-domain crossover)
 

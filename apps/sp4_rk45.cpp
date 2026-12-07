@@ -81,7 +81,7 @@ int main() {
         std::cout << std::fixed << std::setprecision(5);
         std::cout << "  steps      : " << steps << "\n";
         std::cout << "  wall time  : " << wall << " s\n";
-        std::cout << "  final <mx> : " << a.x << "  (ref -0.9862)\n";
+        std::cout << "  final <mx> : " << a.x << "  (muMAG submissions -0.9812 .. -0.9863)\n";
         std::cout << "  final <my> : " << a.y << "\n";
     }
 
@@ -111,7 +111,7 @@ int main() {
         std::cout << "  rejected   : " << rk45.n_rejected() << "\n";
         std::cout << "  total      : " << rk45.n_accepted()+rk45.n_rejected() << "\n";
         std::cout << "  wall time  : " << wall << " s\n";
-        std::cout << "  final <mx> : " << a.x << "  (ref -0.9862)\n";
+        std::cout << "  final <mx> : " << a.x << "  (muMAG submissions -0.9812 .. -0.9863)\n";
         std::cout << "  final <my> : " << a.y << "\n";
     }
 

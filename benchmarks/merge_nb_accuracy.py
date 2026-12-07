@@ -16,7 +16,9 @@ sys.path.insert(0, str(HERE / "results"))
 import results_io as rio  # noqa: E402
 
 REF = {  # muMAG / analytic reference values
-    "SP4_mx_1ns": -0.9862, "SP1_Lc_nm": 116.0, "SP3_Hsw_mT": -20.0,
+    "SP4_mx_1ns": -0.98395,  # median of the six 2.5 nm muMAG submissions (no official value;
+    #                          benchmarks/sp4_200x50/mumag_sp4_field1_submissions.json)
+    "SP1_Lc_nm": 116.0, "SP3_Hsw_mT": -20.0,
     "FMR_GHz": 1.4006,
 }
 
