@@ -455,8 +455,9 @@ def recommend_integrator(
         ``"dynamics"`` -- track the LLG trajectory accurately (default).
         ``"relax"`` (alias ``"converge"``) -- damping-only relaxation to the
         nearest equilibrium (RelaxGPU; mumax3 ``Relax()``).
-        ``"minimize"`` -- energy minimisation by steepest descent
-        (MinimizeGPU; mumax3 ``Minimize()``).
+        ``"minimize"`` -- energy minimisation by Barzilai-Borwein steepest
+        descent (MinimizeBBGPU; mumax3 ``Minimize()``, Exl et al.,
+        J. Appl. Phys. 115, 17D118 (2014)).
         For T_K > 0 the goal is ignored (thermal runs are dynamics).
     dt : float, optional
         Proposed fixed timestep [s].  Used to compute Heun phase error.
@@ -616,25 +617,31 @@ def recommend_integrator(
 
     elif goal == "minimize":
         # Rule 2b: energy minimisation
-        rec     = "MinimizeGPU"
+        rec     = "MinimizeBBGPU"
         heun_ok = True
         mumax3  = "Minimize()"
         reason  = (
-            "goal='minimize': MinimizeGPU takes steepest-descent steps along "
-            "the damping torque, accepting a step when the total energy "
-            "decreases (step x1.2) and halving it otherwise. Compare with "
-            "mumax3 Minimize(), which uses a conjugate-gradient method, so "
-            "the two may stop in different local minima from the same seed."
+            "goal='minimize': MinimizeBBGPU is the same algorithm as mumax3 "
+            "Minimize(): steepest descent along the precession-free torque "
+            "with Barzilai-Borwein step sizes (BB1/BB2 alternating; Exl et "
+            "al., J. Appl. Phys. 115, 17D118 (2014)), one field evaluation "
+            "per step, stopping when max|dm| over the last MinimizerSamples "
+            "steps falls below MinimizerStop. The stop criterion is on dm, "
+            "so it also converges in float32 builds."
         )
         warning = (
-            "In float32 builds the energy round-off floor prevents very "
-            "tight torque tolerances (about 10 A/m); use the float64 build "
-            "for tight convergence."
+            "BB steepest descent is not monotone in energy. Far from "
+            "equilibrium (random start, right after a large field change) "
+            "relax first (goal='relax') and then minimize; otherwise it may "
+            "end in a different local minimum than the damped path. "
+            "MinimizeGPU (energy line search, keeps a seeded topology) is "
+            "still available but stalls in float32 builds."
         )
         usage   = (
-            "mini = mm.MinimizeGPU(grid)\n"
+            "mini = mm.MinimizeBBGPU(grid)\n"
             "mini.upload(m0)\n"
-            "res = mini.run(mat, demag, fields, mm.MinimizeGPUOptions())"
+            "steps = mini.run(mat, demag, fields, mm.MinimizeBBGPUOptions())\n"
+            "mini.download(m0)   # mini.converged, mini.max_torque"
         )
 
     elif alpha >= 0.3:

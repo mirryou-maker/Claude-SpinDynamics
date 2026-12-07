@@ -8,7 +8,8 @@
 #   Sweep B from +100 mT to -100 mT using Minimize() at each step.
 #
 # Our equivalent: RK45 with α=0.5 (overdamped) plays the role of
-# mumax's conjugate-gradient Minimize().
+# mumax3's Minimize() (Barzilai-Borwein steepest descent; Exl et al.,
+# J. Appl. Phys. 115, 17D118 (2014)). mm.MinimizeBBGPU is the same algorithm.
 
 # %%
 import sys, time

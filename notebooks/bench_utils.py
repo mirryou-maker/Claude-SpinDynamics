@@ -194,6 +194,8 @@ def auto_integrator(mm, grid, mat, T_K=0.0, goal="dynamics", dt=None,
         integ = mm.RK4IntegratorGPU(grid, step)
     elif name == "RelaxGPU":
         integ = mm.RelaxGPU(grid)
+    elif name == "MinimizeBBGPU":
+        integ = mm.MinimizeBBGPU(grid)
     elif name == "MinimizeGPU":
         integ = mm.MinimizeGPU(grid)
     else:

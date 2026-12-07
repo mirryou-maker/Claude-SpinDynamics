@@ -55,7 +55,13 @@ Control flow (Go-style braces)
 
 Run / relax
     relax()
-    minimize()
+    minimize()                         # Barzilai-Borwein steepest descent
+                                       # (mumax3 Minimize(); see below)
+    MinimizerStop = 1e-6               # stop: max|dm| over the last
+    MinimizerSamples = 10              #       MinimizerSamples steps
+    MinimizeWallClockTime = -1         # seconds; <0 off, 0 = no step
+    MinimizeMethod = "descent"         # pre-1.3.0 minimize() (energy line
+                                       # search); default "bb"
     run(t)
     steps(n)
 
@@ -400,6 +406,14 @@ class Engine:
         self.maxdt = 0.0
         self.mindt = 0.0
         self.solver = 5             # 5/6 -> adaptive RK45; else RK4
+
+        # minimize() (mumax3 Minimize(): Barzilai-Borwein steepest descent)
+        self.minimizer_stop = 1e-6      # MinimizerStop
+        self.minimizer_samples = 10     # MinimizerSamples
+        self.minimize_wallclock = -1.0  # MinimizeWallClockTime [s]
+        self.minimize_method = "bb"     # MinimizeMethod: "bb" | "descent"
+        self.minimize_converged = None  # result of the last minimize()
+        self.minimize_steps = None
 
         # built objects (lazy)
         self._fields_built = False
@@ -772,6 +786,58 @@ class Engine:
             self._relax_via_stepping()
 
     def minimize(self):
+        """mumax3 Minimize(): Barzilai-Borwein steepest descent.
+
+        Paths (MinimizeMethod = "bb", the default since v1.3.0):
+          * GPU backend, open BC   -> MinimizeBBGPU (FieldSumGPU fields)
+          * CPU backend (open/PBC) -> CPU minimize_bb (float64 reference);
+                                      per-region Ms = 0 cells are excluded
+          * GPU backend with PBC   -> unchanged fallback (high-damping RK4
+                                      stepping, as relax()); BB is not used
+                                      there because the GPU relax/minimize
+                                      paths have never been wired to PBC.
+        MinimizerStop / MinimizerSamples / MinimizeWallClockTime are honoured
+        by both BB paths. MinimizeMethod = "descent" restores the pre-1.3.0
+        behaviour (MinimizeGPU energy line search on GPU, stepping fallback
+        otherwise).
+        """
+        method = str(self.minimize_method).strip().lower()
+        if method in ("descent", "linesearch", "legacy"):
+            return self._minimize_descent()
+        if method not in ("bb", "barzilai-borwein", "barzilaiborwein"):
+            _warn(f"MinimizeMethod '{self.minimize_method}' unknown; using \"bb\"")
+        demag, fs = self._active_fields()
+        if self.gpu and demag is not None and not any(self.pbc):
+            mini = mm.MinimizeBBGPU(self.grid)
+            opts = mm.MinimizeBBGPUOptions()
+            opts.stop_max_dm = float(self.minimizer_stop)
+            opts.samples = int(self.minimizer_samples)
+            opts.wall_clock_s = float(self.minimize_wallclock)
+            mini.upload(self.m)
+            mini.run(self.mat, demag, fs, opts)
+            mini.download(self.m)
+            self.minimize_converged = bool(mini.converged)
+            self.minimize_steps = int(mini.steps)
+        elif not self.gpu:
+            opts = mm.MinimizeBBOptions()
+            opts.stop_max_dm = float(self.minimizer_stop)
+            opts.samples = int(self.minimizer_samples)
+            opts.wall_clock_s = float(self.minimize_wallclock)
+            res = mm.minimize_bb(self.m, self.mat, fs, opts, self._matf)
+            self.minimize_converged = bool(res.converged)
+            self.minimize_steps = int(res.steps)
+        else:
+            self._relax_via_stepping()
+            self.minimize_converged = None
+            self.minimize_steps = None
+            return
+        if not self.minimize_converged and float(self.minimize_wallclock) != 0.0:
+            _warn(f"minimize(): not converged after {self.minimize_steps} steps")
+
+    def _minimize_descent(self):
+        """Pre-1.3.0 minimize(): MinimizeGPU (energy line search) on GPU."""
+        self.minimize_converged = None
+        self.minimize_steps = None
         demag, fs = self._active_fields()
         if self.gpu and demag is not None and not any(self.pbc):
             mini = mm.MinimizeGPU(self.grid)
@@ -1123,7 +1189,10 @@ class Interpreter:
         e = self.eng
         return {"msat": e.mat.Ms, "aex": e.aex, "alpha": e.mat.alpha,
                 "ku1": e.ku1, "dind": e.dind, "dbulk": e.dbulk,
-                "maxerr": e.maxerr, "maxdt": e.maxdt, "mindt": e.mindt}.get(name, 0.0)
+                "maxerr": e.maxerr, "maxdt": e.maxdt, "mindt": e.mindt,
+                "minimizerstop": e.minimizer_stop,
+                "minimizersamples": e.minimizer_samples,
+                "minimizewallclocktime": e.minimize_wallclock}.get(name, 0.0)
 
     def _do_assign(self, name, op, rhs_toks):
         if op in ("++", "--"):
@@ -1178,6 +1247,16 @@ class Interpreter:
             e.maxdt = float(val)
         elif name == "mindt":
             e.mindt = float(val)
+        elif name == "minimizerstop":
+            e.minimizer_stop = float(val)
+        elif name == "minimizersamples":
+            if int(val) < 1:
+                raise ValueError("MinimizerSamples must be >= 1")
+            e.minimizer_samples = int(val)
+        elif name == "minimizewallclocktime":
+            e.minimize_wallclock = float(val)
+        elif name == "minimizemethod":
+            e.minimize_method = str(val)
         elif name == "m":
             e.set_m(val)
         else:
