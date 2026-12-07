@@ -1,4 +1,4 @@
-# Claude-SD v1.1.1 — release notes (draft)
+# Claude-SD v1.1.1 — release notes
 
 ## Erratum: periodic-boundary GPU demagnetization (`DemagFieldPeriodicGPU`)
 
