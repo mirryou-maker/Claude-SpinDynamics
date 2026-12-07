@@ -380,9 +380,10 @@ void bind_gpu(py::module_& m) {
     py::class_<MinimizeGPU>(m, "MinimizeGPU")
         .def(py::init<const StructuredGrid&>(), py::arg("grid"),
              py::keep_alive<1, 2>(),   // MinimizeGPU stores const StructuredGrid* — keep grid alive
-             "GPU steepest-descent minimisation with adaptive step size. "
-             "Equivalent to mumax3 Minimize(). "
-             "Requires one D2H energy scalar per step.")
+             "GPU steepest-descent minimisation with an energy line search "
+             "(adaptive step, monotone, preserves a seeded topology). NOT the "
+             "mumax3 Minimize() algorithm — see MinimizeBBGPU. "
+             "Two field evaluations + energy D2H per step.")
         .def("upload",   &MinimizeGPU::upload,   py::arg("m"))
         .def("download", &MinimizeGPU::download, py::arg("m_out"))
         .def("set_Ms_field", &MinimizeGPU::set_Ms_field, py::arg("Ms"),
@@ -411,6 +412,74 @@ void bind_gpu(py::module_& m) {
              py::arg("opts") = MinimizeGPU::Options{},
              "Run GPU minimize with FieldSumGPU. Returns steps taken.")
         .def_property_readonly("grid", &MinimizeGPU::grid,
+             py::return_value_policy::reference_internal);
+
+    // ------------------------------------------------------------------
+    // MinimizeBBGPU — Barzilai–Borwein steepest descent (mumax3 Minimize())
+    // ------------------------------------------------------------------
+    {
+        using Opts = MinimizeBBGPU::Options;
+        py::class_<Opts>(m, "MinimizeBBGPUOptions")
+            .def(py::init<>())
+            .def_readwrite("stop_max_dm",    &Opts::stop_max_dm,
+                           "Stop when max|dm| over the last `samples` steps <= this "
+                           "(mumax3 MinimizerStop, default 1e-6).")
+            .def_readwrite("samples",        &Opts::samples,
+                           "mumax3 MinimizerSamples (default 10).")
+            .def_readwrite("h_init",         &Opts::h_init,
+                           "Initial BB step [m/A] (default mu0*1e-4 = mumax3 1e-4 /T).")
+            .def_readwrite("max_steps",      &Opts::max_steps)
+            .def_readwrite("wall_clock_s",   &Opts::wall_clock_s,
+                           "<0 disabled (default); 0 = take no step (mumax3).")
+            .def_readwrite("throw_on_max",   &Opts::throw_on_max)
+            .def_readwrite("record_history", &Opts::record_history);
+    }
+
+    py::class_<MinimizeBBGPU>(m, "MinimizeBBGPU")
+        .def(py::init<const StructuredGrid&>(), py::arg("grid"),
+             py::keep_alive<1, 2>(),   // stores const StructuredGrid* — keep grid alive
+             "GPU Barzilai–Borwein steepest-descent minimiser (mumax3 Minimize(); "
+             "Exl et al., JAP 115, 17D118 (2014)). One field evaluation and one "
+             "small D2H per step; non-monotone; stops on max|dm|. "
+             "Usage: upload(m); run(mat, demag, fields, opts); download(m_out).")
+        .def("upload",   &MinimizeBBGPU::upload,   py::arg("m"))
+        .def("download", &MinimizeBBGPU::download, py::arg("m_out"))
+        .def("set_Ms_field", &MinimizeBBGPU::set_Ms_field, py::arg("Ms"),
+             "Cells with Ms == 0 become inactive (zero torque, excluded).")
+        .def("clear_Ms_field", &MinimizeBBGPU::clear_Ms_field)
+        .def("set_mask", &MinimizeBBGPU::set_mask, py::arg("mask"),
+             "Cells with mask < 0.5 become inactive.")
+        .def("clear_mask", &MinimizeBBGPU::clear_mask)
+        .def_property_readonly("has_active_mask", &MinimizeBBGPU::has_active_mask)
+        .def("run",
+             [](MinimizeBBGPU& self, const Material& mat,
+                IDemagGPU& demag, ExchangeFieldGPU& exch,
+                ZeemanFieldGPU& zeeman, UniaxialAnisotropyFieldGPU* aniso,
+                MinimizeBBGPU::Options opts) {
+                 return self.run(mat, demag, exch, zeeman, aniso, opts);
+             },
+             py::arg("mat"), py::arg("demag"), py::arg("exch"),
+             py::arg("zeeman"), py::arg("aniso") = nullptr,
+             py::arg("opts") = MinimizeBBGPU::Options{},
+             "Run BB minimisation (fixed-field overload). Returns steps taken.")
+        .def("run",
+             [](MinimizeBBGPU& self, const Material& mat,
+                IDemagGPU& demag, FieldSumGPU& extra_fields,
+                MinimizeBBGPU::Options opts) {
+                 return self.run(mat, demag, extra_fields, opts);
+             },
+             py::arg("mat"), py::arg("demag"), py::arg("extra_fields"),
+             py::arg("opts") = MinimizeBBGPU::Options{},
+             "Run BB minimisation with FieldSumGPU. Returns steps taken.")
+        .def_property_readonly("converged",     &MinimizeBBGPU::converged)
+        .def_property_readonly("steps",         &MinimizeBBGPU::steps)
+        .def_property_readonly("last_max_dm",   &MinimizeBBGPU::last_max_dm)
+        .def_property_readonly("window_max_dm", &MinimizeBBGPU::window_max_dm)
+        .def_property_readonly("max_torque",    &MinimizeBBGPU::max_torque,
+                               "Final max|m×H| [A/m].")
+        .def_property_readonly("last_h",        &MinimizeBBGPU::last_h)
+        .def_property_readonly("history",       &MinimizeBBGPU::history)
+        .def_property_readonly("grid", &MinimizeBBGPU::grid,
              py::return_value_policy::reference_internal);
 
     // ------------------------------------------------------------------
