@@ -287,9 +287,9 @@ def test_minimize_bb_samples_honoured():
     assert res.converged and res.steps == 7
 
 
-def _mx3_engine(src):
+def _mx3_engine(src, gpu=False):
     from micromag import mx3
-    it = mx3.Interpreter(mx3.Engine(gpu=False, outdir=tempfile.mkdtemp()))
+    it = mx3.Interpreter(mx3.Engine(gpu=gpu, outdir=tempfile.mkdtemp()))
     it.run_source(src)
     return it.eng
 
@@ -310,6 +310,19 @@ def test_mx3_minimize_uses_bb_and_honours_minimizer_stop():
     assert e.minimize_steps == 3 and e.minimize_converged
 
     e2 = _mx3_engine(_MX3_BASE + "minimize()\n")
+    assert e2.minimize_converged and e2.minimize_steps > 3
+    assert e2.m[0].y > 0.99
+
+
+@pytest.mark.skipif(not hasattr(mm, "MinimizeBBGPU"),
+                    reason="GPU module not built")
+def test_mx3_minimize_gpu_uses_bb_and_honours_minimizer_stop():
+    """GPU mx3 path (open BC) goes through MinimizeBBGPU, same as the CPU path."""
+    e = _mx3_engine(_MX3_BASE + "MinimizerStop = 10\nMinimizerSamples = 3\nminimize()\n",
+                    gpu=True)
+    assert e.minimize_steps == 3 and e.minimize_converged
+
+    e2 = _mx3_engine(_MX3_BASE + "minimize()\n", gpu=True)
     assert e2.minimize_converged and e2.minimize_steps > 3
     assert e2.m[0].y > 0.99
 
