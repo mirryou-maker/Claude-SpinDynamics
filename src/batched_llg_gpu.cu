@@ -102,9 +102,9 @@ __global__ void thermal_kernel(GReal* __restrict__ H, const double* __restrict__
     const double Ms = prm[P_MS * R + r], alpha = prm[P_ALPHA * R + r];   // F2
     if (!(T > 0.0) || !(Ms > 0.0)) return;
     const double V = Vk[idx / nxy];
-    const double mu0 = 4.0e-7 * 3.14159265358979323846;
-    const double gamma0 = 1.760859630e11;
-    const double sigma = sqrt(2.0 * alpha * 1.380649e-23 * T /
+    const double mu0 = constants::mu_0;
+    const double gamma0 = constants::gamma_0;
+    const double sigma = sqrt(2.0 * alpha * constants::k_B * T /
                               (mu0*mu0 * Ms * gamma0 * V * dt));
     double e0, e1, e2;
     gpu::philox_normal3(seed, (unsigned long long)tid + rng_off, offset, e0, e1, e2);
@@ -127,7 +127,7 @@ __global__ void omega_kernel(GReal* __restrict__ w, const GReal* __restrict__ m,
     const int r = int(tid / N);
     // F2 per-replica coefficients
     const double gp = prm[P_GP * R + r], alpha = prm[P_ALPHA * R + r];
-    const double g0hbar_over_2eMsd = prm[P_G0H * R + r];
+    const double g0hbar_over_eMsd = prm[P_G0H * R + r];
     const double k1 = prm[P_K1 * R + r], k2 = prm[P_K2 * R + r];
     const long idx = tid - long(r) * N;
     const long base = long(r) * 3 * N;
@@ -140,7 +140,7 @@ __global__ void omega_kernel(GReal* __restrict__ w, const GReal* __restrict__ m,
     const double mdotp = mx*px + my*py + mz*pz;
     const double eps = Pval * lam2 / ((lam2 + 1.0) + (lam2 - 1.0)*mdotp);
     // (k1, k2) = Gilbert->LL map of (1, -beta) (host side)
-    const double aj0 = g0hbar_over_2eMsd * Jarr[r] * eps;
+    const double aj0 = g0hbar_over_eMsd * Jarr[r] * eps;
     const double aj = aj0 * k1;
     const double bj = aj0 * k2;
     const double mpx = my*pz - mz*py, mpy = mz*px - mx*pz, mpz = mx*py - my*px;

@@ -118,7 +118,7 @@ __global__ void macrospin_step_kernel(
     const double ex    = prm[P_EX    * R + r];
     const double ey    = prm[P_EY    * R + r];
     const double ez    = prm[P_EZ    * R + r];
-    const double gamma0_hbar_over_2eMsd = prm[P_G0H * R + r];   // γ₀ħ/(e Ms d)
+    const double gamma0_hbar_over_eMsd = prm[P_G0H * R + r];   // γ₀ħ/(e Ms d)
     const double k1    = prm[P_K1    * R + r];
     const double k2    = prm[P_K2    * R + r];
     const unsigned long long off = (unsigned long long)scount[r] * mg::kPhiloxStepStride;
@@ -127,16 +127,16 @@ __global__ void macrospin_step_kernel(
     const D3 easy = {ex, ey, ez};
     const D3 Hext = {Hx, Hy, Hz};
     const D3 p    = {px, py, pz};
-    const double aj_base = gamma0_hbar_over_2eMsd * Jarr[r];
+    const double aj_base = gamma0_hbar_over_eMsd * Jarr[r];
 
     // thermal σ = √(2α k_B T/(μ₀² Ms γ₀ V dt))  (per-replica T; mirrors
     // DepondtMertensGPU::therm_sigma — the μ₀² is the A/m field-unit correction).
     const double T = Tarr[r];
     double sigma = 0.0;
     if (T > 0.0 && Ms > 0.0) {
-        const double mu0 = 4.0e-7 * 3.14159265358979323846;
-        const double gamma0 = 1.760859630e11;
-        const double num = 2.0 * alpha * 1.380649e-23 * T;
+        const double mu0 = constants::mu_0;
+        const double gamma0 = constants::gamma_0;
+        const double num = 2.0 * alpha * constants::k_B * T;
         const double den = mu0 * mu0 * Ms * gamma0 * V * dt;
         sigma = sqrt(num / den);
     }
