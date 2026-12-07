@@ -1,0 +1,23 @@
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:166: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+/home/cyyou/work/rng_fix/csd/tests/test_heun_integrator_gpu.cpp:171: PASSED:
+test cases:  162 |  161 passed | 1 failed
+assertions: 7828 | 7827 passed | 1 failed
+

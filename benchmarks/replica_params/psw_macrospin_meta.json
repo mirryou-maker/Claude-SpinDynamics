@@ -1,0 +1,29 @@
+{
+  "engine": "macrospin",
+  "Ms": 1100000.0,
+  "alpha": 0.01,
+  "d_free": 1.5e-09,
+  "diameter": 4e-08,
+  "V": 1.884955592153876e-24,
+  "K0": 98881.70086119698,
+  "Delta0": 45.0,
+  "Jc0": 30045549880.267185,
+  "P": 0.6,
+  "T": 300.0,
+  "sigma_K": 0.05,
+  "dt": 1e-13,
+  "t_eq": 1e-09,
+  "t_pulse": 5e-09,
+  "trials": 5000,
+  "R": 85000,
+  "seed": 20261201,
+  "switch_criterion": "retired when m_z < -0.5 during the pulse",
+  "wall_s": {
+    "thermal": 32.17161259999557,
+    "thermal+sigmaK": 32.631563100003405,
+    "thermal+sigmaK15": 32.21832020000147
+  },
+  "gpu": "NVIDIA GeForce RTX 5060 Ti",
+  "module": "D:\\Claude-Code-R\\Claude-SD-f2",
+  "date": "2026-12-01 09:18"
+}

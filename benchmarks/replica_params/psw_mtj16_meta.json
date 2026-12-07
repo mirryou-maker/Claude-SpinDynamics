@@ -1,0 +1,30 @@
+{
+  "engine": "mtj16",
+  "nx": 16,
+  "dx": 2.5e-09,
+  "Ms": 1100000.0,
+  "alpha": 0.01,
+  "A": 1.5e-11,
+  "d_free": 1.5e-09,
+  "keff": 160000.0,
+  "K1": 920265.42216873,
+  "Jc0_macrospin_estimate": 48616558361.90434,
+  "P": 0.6,
+  "T": 300.0,
+  "sigma_K": 0.05,
+  "sigma_K_applies_to": "K_eff (interface PMA); demag shape term unchanged",
+  "dt": 2e-14,
+  "t_eq": 2e-10,
+  "t_pulse": 3e-09,
+  "trials": 64,
+  "R": 704,
+  "seed": 20261201,
+  "switch_criterion": "<m_z> < 0 at pulse end",
+  "wall_s": {
+    "thermal": 809.8429663999996,
+    "thermal+sigmaK": 892.8150201000099
+  },
+  "gpu": "NVIDIA GeForce RTX 5060 Ti",
+  "module": "D:\\Claude-Code-R\\Claude-SD-f2",
+  "date": "2026-12-01 09:14"
+}

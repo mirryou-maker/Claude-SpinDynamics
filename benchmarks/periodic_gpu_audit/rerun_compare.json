@@ -1,0 +1,28 @@
+{
+ "nb19": {
+  "rms_v110": 3.813227010430812e-16,
+  "rms_fixed": 3.813227010430812e-16,
+  "max_diff": 0.0,
+  "spatial_spread": 0.0
+ },
+ "nb18_128x128x16_m": {
+  "max_diff": 0.0,
+  "spatial_spread": 0.0
+ },
+ "nb18_32x32x4_m": {
+  "max_diff": 0.0,
+  "spatial_spread": 0.0
+ },
+ "nb18_64x64x8_m": {
+  "max_diff": 0.0,
+  "spatial_spread": 0.0
+ },
+ "demo_v110": {
+  "max": 1.9622515871489712,
+  "mean": 0.5135069260987362
+ },
+ "demo_fixed": {
+  "max": 1.9622519199872763,
+  "mean": 0.5135070006184878
+ }
+}

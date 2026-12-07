@@ -1,0 +1,17 @@
+fdd90d9ce8b5e8246de7350dfe3fb6ed94840175
+  REQUIRE( st.max_corr < 0.05 )
+  max|corr|=0.010172 max|corr(sq)|=0.0109936 var_x/var_z=0.999429
+  REQUIRE( st.max_sqcorr < 0.035 )
+  max|corr|=0.010172 max|corr(sq)|=0.0109936 var_x/var_z=0.999429
+  max|corr|=0.010172 max|corr(sq)|=0.0109936 var_x/var_z=0.999429
+  REQUIRE( st.max_corr < 0.05 )
+  max|corr|=0.0091398 max|corr(sq)|=0.0113993 var_x/var_z=1.0025
+  REQUIRE( st.max_sqcorr < 0.035 )
+  max|corr|=0.0091398 max|corr(sq)|=0.0113993 var_x/var_z=1.0025
+  max|corr|=0.0091398 max|corr(sq)|=0.0113993 var_x/var_z=1.0025
+  REQUIRE( st.max_corr < 0.05 )
+  max|corr|=0.0107608 max|corr(sq)|=0.0100821 var_x/var_z=0.997973
+  REQUIRE( st.max_sqcorr < 0.035 )
+  max|corr|=0.0107608 max|corr(sq)|=0.0100821 var_x/var_z=0.997973
+  max|corr|=0.0107608 max|corr(sq)|=0.0100821 var_x/var_z=0.997973
+All tests passed (9 assertions in 3 test cases)

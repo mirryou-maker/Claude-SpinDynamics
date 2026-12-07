@@ -1,0 +1,2 @@
+record,commit,host,chi2,dof,i_half_sim,ci95_lo,ci95_hi,i_half_fp,T0_first_switch,dtcheck_P_sim(dt=2e-14),dtcheck_max_abs_z_vs_FP
+new_fdd90d9,fdd90d9ce8b5,ubuntu-CYY98,21.67,26,1.0371,1.0337,1.0419,1.0383,1.002,0.0630 0.1940 0.3480 0.5930 0.8115,1.90

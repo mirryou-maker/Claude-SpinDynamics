@@ -1,0 +1,31 @@
+section,item,claimed,computed,ok
+1,new vs old per point chi2,25.7,25.7,True
+1,new vs old per point max|z|,2.23,2.23,True
+1,old record chi2 (manuscript),21.0,21.0,True
+3/9,stride1 runs,24,24,True
+3/9,stride1 mean excess %,+2.5,+2.5,True
+3/9,stride1 SE %,1.1,1.1,True
+3,stride1 z vs FP,+2.25,+2.25,True
+3/9,stride3 runs,16,16,True
+3/9,stride3 mean excess %,-0.9,-0.9,True
+3/9,stride3 SE %,1.1,1.1,True
+3,stride3 z vs FP,-0.77,-0.77,True
+3/9,stride8 runs,24,24,True
+3/9,stride8 mean excess %,-0.7,-0.7,True
+3/9,stride8 SE %,1.1,1.1,True
+3,stride8 z vs FP,-0.62,-0.62,True
+3,stride1 per-set means %,+3.9/+2.2/+1.3,+3.9/+2.2/+1.3,True
+3,stride8 per-set means %,+0.6/-2.3/-0.4,+0.6/-2.3/-0.4,True
+3,Welch stride1 vs 8 t,2.04,2.04,True
+3,Welch stride1 vs 8 p,0.047,0.047,True
+3,Welch stride3 vs 8 p,0.91,0.91,True
+3,manuscript (old) excess t>=3ns max %,4.9,4.9,True
+4,pre-fix 64x64 J=0.23 P rule / dt/2,0.27 / 0.51,0.27 / 0.51,True
+4,pre-fix commit,36b9c95,36b9c95,True
+6,pre-fix (old record) layered vs uniform 1x3 chi2,67,67,True
+6,pre-fix width 1 layer -> 6 layers,0.29 -> 0.72,0.29 -> 0.72,True
+R,36b9c95 1.5 Jc0 dt=1e-13 t>=3 ns max|z|,3.36,3.36,True
+R,36b9c95 fixed threshold 2 Jc0 pooled/FP,0.969--1.150,0.969--1.150,True
+R,fixed threshold 2 Jc0 new vs old chi2 / points / p,23.4/15 0.08,23.4/15 0.08,True
+R,36b9c95 rule-dt J50 8/16/32/64,0.2986/0.2617/0.2427/0.2408,0.2986/0.2617/0.2427/0.2408,True
+R,f32 batched J=2.6e11 old -> new (z),0.500 -> 0.410 (-2.04),0.500 -> 0.410 (-2.04),True

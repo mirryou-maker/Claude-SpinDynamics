@@ -1,0 +1,46 @@
+{
+ "stage": "calibdt",
+ "micromag": "1.1.1",
+ "Jc0": 1215413959047.6084,
+ "Delta": 120.71617526733199,
+ "tau_N": 1.98889754226788e-08,
+ "x_thr": -0.5,
+ "dt": 1e-13,
+ "tau": 2.5e-11,
+ "date": "2026-12-02 01:48",
+ "provenance": {
+  "source_commit": "fdd90d9ce8b5e8246de7350dfe3fb6ed94840175",
+  "micromag_version": "1.1.1",
+  "micromag_version_in_source": "1.1.1",
+  "micromag_file": "/home/cyyou/work/rng_fix/csd/build/cuda-f64/python/micromag/__init__.py",
+  "build_dir": "/home/cyyou/work/rng_fix/csd/build/cuda-f64/python",
+  "build_cache": {
+   "CMAKE_BUILD_TYPE": "Release",
+   "CMAKE_CUDA_COMPILER": "/home/cyyou/miniforge3/envs/csdb/bin/nvcc",
+   "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+   "MICROMAG_CUDA_ARCHS": "86",
+   "MICROMAG_FLOAT32": "OFF",
+   "MICROMAG_VKFFT": "OFF"
+  },
+  "cuda_available": true,
+  "host": "ubuntu-CYY98",
+  "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+  "python": "3.11.16",
+  "gpu": "NVIDIA GeForce RTX 3070 Ti, 580.178.04, 8192 MiB",
+  "gpu_util_at_start": "1 %, 222 MiB",
+  "other_gpu_processes": "1313188, python, 160 MiB",
+  "nvcc": "Build cuda_12.6.r12.6/compiler.35059454_0",
+  "cuda_driver_version": "CUDA Version: 13.0",
+  "date_utc": "2026-12-01T16:38:31+00:00",
+  "argv": [
+   "run_wer_splitting.py",
+   "mc",
+   "fp",
+   "dt",
+   "calib",
+   "calibdt",
+   "kill0"
+  ],
+  "diag_variant": ""
+ }
+}

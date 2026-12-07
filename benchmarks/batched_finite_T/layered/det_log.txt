@@ -1,0 +1,7 @@
+is_uniform_z: True False
+T=    0 t=0.02 ns  max|dm| cell = 6.11e-16  Psw uni 0.000 lay-eq 0.000
+T=    0 t=0.10 ns  max|dm| cell = 6.52e-15  Psw uni 0.000 lay-eq 0.000
+T=    0 t=0.30 ns  max|dm| cell = 1.29e-13  Psw uni 0.000 lay-eq 0.000
+T=  300 t=0.02 ns  max|dm| cell = 4.91e-15  Psw uni 0.000 lay-eq 0.000
+T=  300 t=0.10 ns  max|dm| cell = 4.16e-14  Psw uni 0.000 lay-eq 0.000
+T=  300 t=0.30 ns  max|dm| cell = 2.36e-13  Psw uni 0.562 lay-eq 0.562
