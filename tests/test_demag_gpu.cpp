@@ -10,7 +10,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 #include "micromag/grid.hpp"
 #include "micromag/field.hpp"
@@ -189,6 +191,44 @@ TEST_CASE("DemagFieldGPU: accumulate is additive", "[demag][gpu]") {
     for (Index i = 0; i < g.size(); ++i) {
         REQUIRE_THAT(H2[i].z, WithinRel(2.0 * H1[i].z, 1e-10));
     }
+}
+
+// Per-component (split) vs batch=3 demag FFTs must give the same field.
+// MICROMAG_DEMAG_FFT_SPLIT is read once, in the constructor.
+TEST_CASE("DemagFieldGPU: split and batched FFT paths agree", "[demag][gpu]") {
+    StructuredGrid g(48, 40, 3, 3e-9, 3e-9, 3e-9);
+    Material mat = Material::permalloy();
+    VectorField3D m(g);
+    for (Index i = 0; i < g.size(); ++i) {
+        const double a = 0.37 * double(i), b = 0.11 * double(i);
+        m[i] = Vec3(std::cos(a) * std::sin(b + 0.3), std::sin(a) * std::sin(b + 0.3), std::cos(b + 0.3));
+    }
+    auto field = [&](const char* mode) {
+#ifdef _WIN32
+        _putenv_s("MICROMAG_DEMAG_FFT_SPLIT", mode);
+#else
+        setenv("MICROMAG_DEMAG_FFT_SPLIT", mode, 1);
+#endif
+        DemagFieldGPU d(g);
+        // VkFFT builds have one FFT path: fft_split() stays false there.
+        if (mode[0] == '0') CHECK_FALSE(d.fft_split());
+        VectorField3D H(g); H.set_uniform(Vec3(0, 0, 0));
+        d.accumulate(m, mat, H);
+        return H;
+    };
+    const VectorField3D H0 = field("0"), H1 = field("1");
+#ifdef _WIN32
+    _putenv_s("MICROMAG_DEMAG_FFT_SPLIT", "");
+#else
+    unsetenv("MICROMAG_DEMAG_FFT_SPLIT");
+#endif
+    double dmax = 0.0, hmax = 0.0;
+    for (Index i = 0; i < g.size(); ++i) {
+        const Vec3 d = H1[i] - H0[i];
+        dmax = std::max({dmax, std::abs(d.x), std::abs(d.y), std::abs(d.z)});
+        hmax = std::max({hmax, std::abs(H0[i].x), std::abs(H0[i].y), std::abs(H0[i].z)});
+    }
+    CHECK(dmax <= gtol(1e-12, 1e-5) * hmax);
 }
 
 #endif // MICROMAG_CUDA

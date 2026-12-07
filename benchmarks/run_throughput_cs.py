@@ -50,7 +50,10 @@ if __name__ == "__main__":
     want = [s.upper() for s in sys.argv[1:]] or list(SCENARIOS)
     print(f"{'build':<12}{'scenario':<8}{'cells':>10}{'ms/step':>10}{'ms/eval':>10}{'IQR':>9}")
     print("-" * 60)
+    only = [b for b in os.environ.get("CSD_TP_BUILDS", "").split(",") if b]
     for build, py_dir in BUILDS.items():
+        if only and build not in only:
+            continue
         if not (py_dir).exists():
             print(f"{build:<12} (module dir missing, skipped)")
             continue

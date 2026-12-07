@@ -16,6 +16,7 @@
 #include "micromag/cuda_sync_debug.hpp"
 #include "micromag/gpu_real.hpp"
 #include <cuda_runtime.h>
+#include <cstdlib>
 #include <stdexcept>
 #include <string>
 
@@ -508,6 +509,59 @@ __global__ static void scatter_m_all3(
 // ===========================================================================
 namespace micromag {
 
+#ifndef MICROMAG_VKFFT
+// Batch=3 vs three batch=1 demag FFTs.  One cuFFT launch per stage over all
+// three components has the lowest launch count, but when the three-component
+// working set no longer fits in L2 while one component still does, three
+// per-component transforms keep the active data cache-resident.  Nsight
+// profiles (benchmarks/fft_share) showed the batch=3 cuFFT kernels 1.6-1.9x
+// slower per component than mumax3's per-component transforms of the same size.
+// Rule, fitted to A/B data on two GPUs (benchmarks/fft_share/ab_fft_split_*.json;
+// within 1.6 % of the faster mode at every measured size), with b the complex
+// buffer of one component:
+//   float32: split iff b >= 2 MiB, b <= L2 and 3 b > L2/2
+//            (RTX 5060 Ti, 32 MiB L2: 1.09-1.39x at 0.26-0.54 M cells;
+//             RTX 3070 Ti, 4 MiB L2: 1.05-1.11x at 65-130 K cells);
+//   float64: never (FFTs are compute-bound on consumer GPUs: <= 1.6 % gain on
+//            the 5060 Ti, 1-6 % loss on the 3070 Ti).
+// MICROMAG_DEMAG_FFT_SPLIT=0/1 forces either path.
+static bool choose_fft_split(size_t cplx_bytes_one_component) {
+    if (const char* e = std::getenv("MICROMAG_DEMAG_FFT_SPLIT")) {
+        if (e[0] == '0') return false;
+        if (e[0] == '1') return true;
+    }
+    if (sizeof(GREAL_CUFFT_REAL) != 4) return false;
+    int dev = 0, l2 = 0;
+    if (cudaGetDevice(&dev) != cudaSuccess ||
+        cudaDeviceGetAttribute(&l2, cudaDevAttrL2CacheSize, dev) != cudaSuccess || l2 <= 0)
+        return false;
+    const size_t b = cplx_bytes_one_component, L2 = static_cast<size_t>(l2);
+    return b >= (size_t{2} << 20) && b <= L2 && 3 * b > L2 / 2;
+}
+
+void DemagFieldGPU::exec_fwd_batch_(void* /*stream: plans already bound*/) const {
+    auto* in  = reinterpret_cast<GREAL_CUFFT_REAL*>(d_M_all_);
+    auto* out = reinterpret_cast<GREAL_CUFFT_COMPLEX*>(d_MF_all_);
+    if (!fft_split_) {
+        CUFFT_CHECK(GREAL_CUFFT_EXEC_FWD(plan_fwd_batch_, in, out));
+        return;
+    }
+    for (int c = 0; c < 3; ++c)
+        CUFFT_CHECK(GREAL_CUFFT_EXEC_FWD(plan_fwd_1_, in + c * real_sz_, out + c * cplx_sz_));
+}
+
+void DemagFieldGPU::exec_inv_batch_(void* /*stream: plans already bound*/) const {
+    auto* in  = reinterpret_cast<GREAL_CUFFT_COMPLEX*>(d_MF_all_);
+    auto* out = reinterpret_cast<GREAL_CUFFT_REAL*>(d_M_all_);
+    if (!fft_split_) {
+        CUFFT_CHECK(GREAL_CUFFT_EXEC_INV(plan_inv_batch_, in, out));
+        return;
+    }
+    for (int c = 0; c < 3; ++c)
+        CUFFT_CHECK(GREAL_CUFFT_EXEC_INV(plan_inv_1_, in + c * cplx_sz_, out + c * real_sz_));
+}
+#endif // !MICROMAG_VKFFT
+
 DemagFieldGPU::DemagFieldGPU(const StructuredGrid& grid)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
       dx_(grid.dx()), dy_(grid.dy()),
@@ -583,6 +637,11 @@ DemagFieldGPU::DemagFieldGPU(const StructuredGrid& grid)
         nullptr, 1, (int)cplx_sz_,   // input
         nullptr, 1, (int)real_sz_,   // output
         GREAL_CUFFT_ITYPE, 3));
+    fft_split_ = choose_fft_split(cplx_sz_ * sizeof(GREAL_CUFFT_COMPLEX));
+    if (fft_split_) {
+        CUFFT_CHECK(cufftPlan3d(&plan_fwd_1_, n[0], n[1], n[2], GREAL_CUFFT_TYPE));
+        CUFFT_CHECK(cufftPlan3d(&plan_inv_1_, n[0], n[1], n[2], GREAL_CUFFT_ITYPE));
+    }
 #endif // !MICROMAG_VKFFT
 
     // Step 6c: create dedicated stream; associate plans with it
@@ -594,6 +653,10 @@ DemagFieldGPU::DemagFieldGPU(const StructuredGrid& grid)
 #ifndef MICROMAG_VKFFT
     CUFFT_CHECK(cufftSetStream(plan_fwd_batch_, s));
     CUFFT_CHECK(cufftSetStream(plan_inv_batch_, s));
+    if (fft_split_) {
+        CUFFT_CHECK(cufftSetStream(plan_fwd_1_, s));
+        CUFFT_CHECK(cufftSetStream(plan_inv_1_, s));
+    }
 #else
     // P3: initialise VkFFT applications for the batch forward/inverse.
     // VkFFT uses out-of-place R2C: inputBuffer(real) → buffer(complex) and
@@ -686,6 +749,10 @@ void DemagFieldGPU::set_stream(void* s) {
 #ifndef MICROMAG_VKFFT
     cufftSetStream(plan_fwd_batch_, static_cast<cudaStream_t>(s));
     cufftSetStream(plan_inv_batch_, static_cast<cudaStream_t>(s));
+    if (fft_split_) {
+        cufftSetStream(plan_fwd_1_, static_cast<cudaStream_t>(s));
+        cufftSetStream(plan_inv_1_, static_cast<cudaStream_t>(s));
+    }
 #else
     if (vkfft_state_) {
         // VkFFT dereferences cfg.stream at each VkFFTAppend call.
@@ -705,6 +772,8 @@ DemagFieldGPU::~DemagFieldGPU() {
 #ifndef MICROMAG_VKFFT
     cufftDestroy(plan_fwd_batch_);
     cufftDestroy(plan_inv_batch_);
+    if (plan_fwd_1_) cufftDestroy(plan_fwd_1_);
+    if (plan_inv_1_) cufftDestroy(plan_inv_1_);
 #else
     if (vkfft_state_) {
         struct VkFFT_State { VkFFTApplication fwd; VkFFTApplication inv; };
@@ -880,9 +949,7 @@ void DemagFieldGPU::accumulate(const VectorField3D& m,
     // 3. Batch forward FFT
     // ------------------------------------------------------------------
 #ifndef MICROMAG_VKFFT
-    CUFFT_CHECK(GREAL_CUFFT_EXEC_FWD(plan_fwd_batch_,
-                              reinterpret_cast<GREAL_CUFFT_REAL*>(d_M_all_),
-                              reinterpret_cast<GREAL_CUFFT_COMPLEX*>(d_MF_all_)));
+    exec_fwd_batch_(s);
 #else
     {
         struct VkFFT_State { VkFFTApplication fwd; VkFFTApplication inv; };
@@ -931,9 +998,7 @@ void DemagFieldGPU::accumulate(const VectorField3D& m,
     // Inverse FFT output reuses d_M_all_ (free after the forward FFT) instead
     // of a dedicated d_H_all_ buffer — same size (3×real_sz), saves VRAM.
 #ifndef MICROMAG_VKFFT
-    CUFFT_CHECK(GREAL_CUFFT_EXEC_INV(plan_inv_batch_,
-                              reinterpret_cast<GREAL_CUFFT_COMPLEX*>(d_MF_all_),
-                              reinterpret_cast<GREAL_CUFFT_REAL*>(d_M_all_)));
+    exec_inv_batch_(s);
 #else
     {
         struct VkFFT_State { VkFFTApplication fwd; VkFFTApplication inv; };
@@ -1063,9 +1128,7 @@ void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 
     // 4. Batch forward FFT
 #ifndef MICROMAG_VKFFT
-    CUFFT_CHECK(GREAL_CUFFT_EXEC_FWD(plan_fwd_batch_,
-        reinterpret_cast<GREAL_CUFFT_REAL*>(d_M_all_),
-        reinterpret_cast<GREAL_CUFFT_COMPLEX*>(d_MF_all_)));
+    exec_fwd_batch_(s);
 #else
     {
         struct VkFFT_State { VkFFTApplication fwd; VkFFTApplication inv; cudaStream_t stream; };
@@ -1106,9 +1169,7 @@ void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 
     // 6. Batch inverse FFT — output reuses d_M_all_ (free after forward FFT).
 #ifndef MICROMAG_VKFFT
-    CUFFT_CHECK(GREAL_CUFFT_EXEC_INV(plan_inv_batch_,
-        reinterpret_cast<GREAL_CUFFT_COMPLEX*>(d_MF_all_),
-        reinterpret_cast<GREAL_CUFFT_REAL*>(d_M_all_)));
+    exec_inv_batch_(s);
 #else
     {
         struct VkFFT_State { VkFFTApplication fwd; VkFFTApplication inv; cudaStream_t stream; };

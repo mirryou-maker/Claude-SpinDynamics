@@ -10,6 +10,7 @@
 //          v = u (1 + αβ) / (1 + α²)
 //      (Thiaville et al., EPL 69, 990 (2005)); in particular v = u at β = α.
 //      The pre-fix code gave v = u for every β, so the β = 0 case fails it.
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
