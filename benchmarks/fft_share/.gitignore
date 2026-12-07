@@ -1,0 +1,4 @@
+*.nsys-rep
+*.sqlite
+_cs_*.py
+_mx_*
