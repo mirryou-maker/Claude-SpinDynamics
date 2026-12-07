@@ -10,7 +10,8 @@ Usage: py -3 benchmarks/fft_share/ab_fft_split.py <build_python_dir> [out.json]
 import os, sys, json, time, statistics, subprocess, pathlib
 build = sys.argv[1]
 out_path = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None
-os.add_dll_directory(r"C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.2/bin/x64")
+if hasattr(os, "add_dll_directory"):
+    os.add_dll_directory(r"C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.2/bin/x64")
 sys.path.insert(0, build)
 import numpy as np
 import micromag as mm
@@ -92,5 +93,5 @@ for gid, (nx, ny, nz) in GRIDS.items():
 
 if out_path:
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
-    out_path.write_text(json.dumps(dict(build=build, repo_head=head + "+dirty", gpu="RTX 5060 Ti",
+    out_path.write_text(json.dumps(dict(build=build, repo_head=head + "+dirty", gpu=os.environ.get("AB_GPU", "RTX 5060 Ti"),
                                         results=res), indent=1))
