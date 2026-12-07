@@ -628,7 +628,7 @@ void bind_gpu(py::module_& m) {
              },
              py::arg("mat"), py::arg("demag"), py::arg("fields"),
              py::arg("T_K") = 0.0, py::arg("torques") = nullptr,
-             "One Depondt–Mertens step; returns the dt taken. T_K>0 not yet wired.")
+             "One Depondt–Mertens step; returns the dt taken. T_K>0 adds the Philox thermal field (Stratonovich); spin torques are not wired.")
         .def_property("dt", &DepondtMertensGPU::dt, &DepondtMertensGPU::set_dt)
         .def_property_readonly("options",
              [](DepondtMertensGPU& i) -> DepondtGPUOptions& { return i.options(); },

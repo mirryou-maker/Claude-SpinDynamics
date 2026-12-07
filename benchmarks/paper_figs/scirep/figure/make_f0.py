@@ -91,9 +91,9 @@ l1, b1, w1, h1 = box(axL, X0, TOP, ["core spine:  types -> grid -> field -> mate
 
 # Row 2: three interface boxes, each auto-sized, then laid out with a fixed gap
 r2_specs = [
-    (["IEffectiveField", "25 field terms:", "demag, exchange, DMI,", "anisotropies, RKKY, ..."], C_IFACE, 6.8),
+    (["IEffectiveField", "field terms:", "demag, exchange, DMI,", "anisotropies, RKKY, ..."], C_IFACE, 6.8),
     (["ISpinTorque", "Slonczewski STT,", "SOT, Zhang-Li"], C_IFACE, 6.8),
-    (["Integrators / minimizers", "RK4  ·  RK45 (DOPRI5)", "Heun (SLLG)", "Relax  ·  conj.-gradient"], C_IFACE, 6.8),
+    (["Integrators / minimizers", "RK4  ·  RK45 (DOPRI5)", "Heun  ·  Depondt-Mertens", "Relax  ·  steepest descent"], C_IFACE, 6.8),
 ]
 gap = 0.28
 sizes2 = [box_size(axL, t, fs, title_bold_first=True) for t, _, fs in r2_specs]
@@ -190,8 +190,7 @@ RTOP = 11.6
 GAP_ROW_R = 1.30   # wider than GAP_ROW so panel (b)'s total height matches (a)
 l, b, w, h = box(axR, RX0, RTOP,
                   ["Go control layer + generated CUDA kernels",
-                   "(mumax3 / MuMax-CO)",
-                   r"C++/CUDA library (mumax$^+$)"],
+                   "(mumax3 / MuMax-CO)"],
                   C_CORE, fs=7.4)
 row_top = b - GAP_ROW_R
 w1r, h1r, _ = box_size(axR, ["float32 only", "(no f64 kernels)"], 7.0)
@@ -218,7 +217,7 @@ arrow(axR, l2r + w2r / 2, row_bottom, RX0 + w3r * 0.7, row_top2)
 
 row_top3 = b3r - GAP_ROW_R
 l4r, b4r, w4r, h4r = box(axR, RX0, row_top3,
-                          [".mx3 scripting (mumax3 / MuMax-CO)", r"Python (mumax$^+$, magnum.np)"],
+                          [".mx3 scripting (mumax3 / MuMax-CO)"],
                           C_TOP, fs=7.2)
 arrow(axR, RX0 + w3r / 2, b3r, RX0 + w4r / 2, row_top3)
 

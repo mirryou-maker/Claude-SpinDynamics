@@ -183,18 +183,25 @@ def auto_integrator(mm, grid, mat, T_K=0.0, goal="dynamics", dt=None,
     rec = mm.recommend_integrator(mat, T_K=T_K, goal=goal, dt=dt,
                                   B_eff_T=B_eff_T, t_end=t_end, verbose=False)
     name = rec["integrator"]
+    step = dt if dt else 5e-14
     if name == "HeunIntegratorGPU":
-        integ = mm.HeunIntegratorGPU(grid, dt if dt else 5e-14, seed)
-        mumax_solver = 2          # mumax3 SetSolver(2) = Heun
+        integ = mm.HeunIntegratorGPU(grid, step, seed)
+    elif name == "DepondtMertensGPU":
+        integ = mm.DepondtMertensGPU(grid, step, seed)
     elif name == "RK45IntegratorGPU":
         integ = mm.RK45IntegratorGPU(grid)
-        mumax_solver = 5          # mumax3 SetSolver(5) = Dormand-Prince RK45
-    else:  # RK4IntegratorGPU
-        integ = mm.RK4IntegratorGPU(grid, dt if dt else 5e-14)
-        mumax_solver = 4          # mumax3 SetSolver(4) = RK4
+    elif name == "RK4IntegratorGPU":
+        integ = mm.RK4IntegratorGPU(grid, step)
+    elif name == "RelaxGPU":
+        integ = mm.RelaxGPU(grid)
+    elif name == "MinimizeGPU":
+        integ = mm.MinimizeGPU(grid)
+    else:
+        raise ValueError(f"auto_integrator: unknown recommendation {name!r}")
+    # recommend_integrator() already returns the matching mumax3 call
+    # (rec["mumax3"]) and SetSolver index (rec["mumax_solver"]).
     choice = dict(rec)
-    choice["mumax_solver"] = mumax_solver
     if verbose:
-        print(f"[auto_integrator] -> {name}  (mumax3 SetSolver({mumax_solver}))  "
+        print(f"[auto_integrator] -> {name}  (mumax3 {rec['mumax3']})  "
               f"reason: {rec.get('reason','')}")
     return integ, choice

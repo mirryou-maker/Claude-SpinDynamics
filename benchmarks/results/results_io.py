@@ -79,10 +79,28 @@ def make_record(scenario, solver, build, integrator, dim, cells, **kw):
         "value": kw.get("value"),
         "error_vs_ref": kw.get("error_vs_ref"),
         "error_vs_csf64": kw.get("error_vs_csf64"),
-        "hw": kw.get("hw", "RTX 5060 Ti, CUDA 13.2"),
+        "hw": kw.get("hw") or _detect_hw(),
         "notes": kw.get("notes", ""),
     }
     return rec
+
+
+def _detect_hw():
+    """GPU name of this host (nvidia-smi), so records never carry a stale
+    hard-coded label. Override with make_record(..., hw=...) or CSD_BENCH_HW."""
+    import os, subprocess
+    if os.environ.get("CSD_BENCH_HW"):
+        return os.environ["CSD_BENCH_HW"]
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version",
+                              "--format=csv,noheader"], capture_output=True,
+                             text=True, timeout=10).stdout.strip().splitlines()
+        if out:
+            name, drv = [x.strip() for x in out[0].split(",")]
+            return f"{name.replace('NVIDIA GeForce ', '')}, driver {drv}"
+    except Exception:
+        pass
+    return "unknown"
 
 
 if __name__ == "__main__":
