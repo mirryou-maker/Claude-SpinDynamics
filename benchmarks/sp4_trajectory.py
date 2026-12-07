@@ -50,5 +50,5 @@ out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sp4_trajectory_c
 np.savetxt(out, arr, delimiter=",", header="t_ns,mx,my,mz", comments="")
 # t_switch = first time mx crosses 0
 tsw = next((arr[i,0] for i in range(len(arr)-1) if arr[i,1] >= 0 and arr[i+1,1] < 0), float("nan"))
-print(f"<mx>(1ns)={arr[-1,1]:.4f}  t_switch={tsw*1000:.0f} ps  (ref: -0.9862)")
+print(f"<mx>(1ns)={arr[-1,1]:.4f}  t_switch={tsw*1000:.0f} ps  (muMAG submissions: -0.9812..-0.9863)")
 print(f"wrote {out}  ({len(arr)} points)")

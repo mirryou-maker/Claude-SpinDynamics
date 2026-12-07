@@ -15,7 +15,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 B, ALPHA = 0.05, 0.005
 GAMMA = {"claude-sd": 1.760859630e11,   # include/micromag/types.hpp gamma_0
          "mumax3": 1.7595e11,           # mumax3 GammaLL
-         "mumax+": 1.7595e11}           # mumax+ default gamma (assumed = mumax3)
+         "mumax+": 1.7595e11}           # mumax+ 1.2.1 default: util/constants.py GAMMALL_DEFAULT,
+                                       # Ferromagnet.gamma docstring "Default = 1.7595e11 rad/Ts"
 
 
 def model(t, A, tau, f, ph, c):

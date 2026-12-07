@@ -33,8 +33,10 @@ ax.plot(mx[:, 0] * 1e9, mx[:, 1], lw=1.4, ls="-.", color="#d62728",
 if co is not None:
     ax.plot(co[:, 0] * 1e9, co[:, 1], lw=1.0, ls=":", color="#9467bd",
             label="MuMax-CO")
-ax.axhline(-0.9862, color="k", ls=":", lw=1.0,
-           label=r"$\mu$MAG ref.\ $\langle m_x\rangle(1\,\mathrm{ns})=-0.9862$")
+import json
+_r = json.loads((BM.parent / "sp4_200x50" / "mumag_sp4_field1_submissions.json").read_text())["summary"]["mx_range_all"]
+ax.axhspan(_r[0], _r[1], color="0.55", lw=0, alpha=0.5,
+           label=r"$\mu$MAG submissions, $\langle m_x\rangle(1\,\mathrm{ns})$")
 ax.set_xlabel(r"$t$ (ns)")
 ax.set_ylabel(r"$\langle m_x\rangle$")
 ax.legend(fontsize=14.4, loc="upper right")

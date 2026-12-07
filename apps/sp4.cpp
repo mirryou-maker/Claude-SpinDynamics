@@ -8,7 +8,8 @@
 //
 //   Key reference values (uMAG, cell size 2.5 x 2.5 x 3 nm):
 //     Switching time  t_sw ~ 0.10 - 0.15 ns  (when <mx> crosses zero)
-//     Final state     <mx> ~ -0.9862,  <my> ~ 0.0,  <mz> ~ 0.0
+//     Final state     <mx>(1 ns): published muMAG submissions -0.9812 .. -0.9863
+//                     (benchmarks/sp4_200x50/mumag_sp4_field1_submissions.json)
 //
 // Build:  cmake --build build/windows-msvc --config Release
 // Run:    .\build\windows-msvc\bin\Release\sp4.exe
@@ -151,14 +152,14 @@ int main() {
     smx /= N;  smy /= N;  smz /= N;
 
     std::cout << "\n=== Final state ===\n";
-    std::cout << "  <mx> = " << smx << "  (uMAG ref ~ -0.9862)\n";
+    std::cout << "  <mx> = " << smx << "  (muMAG submissions -0.9812 .. -0.9863)\n";
     std::cout << "  <my> = " << smy << "  (uMAG ref ~  0.0)\n";
     std::cout << "  <mz> = " << smz << "  (uMAG ref ~  0.0)\n";
     if (switched) {
-        const Real err_mx = std::abs(smx - (-0.9862));
-        std::cout << "\n  |<mx> - (-0.9862)| = " << err_mx;
-        if (err_mx < 0.02)
-            std::cout << "  OK  within 2% of uMAG reference\n";
+        const bool in_spread = (smx >= -0.9863 && smx <= -0.9812);
+        std::cout << "\n  <mx> = " << smx;
+        if (in_spread)
+            std::cout << "  OK  within the published muMAG spread\n";
         else
             std::cout << "  (run longer or refine grid for better agreement)\n";
     } else {

@@ -2,7 +2,9 @@
 # # µMAG Standard Problem #4 — Field A
 # **Permalloy 500×125×3 nm, RK45 adaptive integrator**
 #
-# Reference: Miltat et al. (2002); µMAG expected `<mx> = −0.9862` at equilibrium.
+# Reference: µMAG SP#4 submissions give `<mx>(1 ns)` = −0.9812 … −0.9863 (−0.9819 … −0.9852
+# on 2.5 nm cells); there is no single official value
+# (benchmarks/sp4_200x50/mumag_sp4_field1_submissions.json).
 #
 # This notebook runs the full switching simulation from Python using the
 # Claude-SpinDynamics C++ backend via pybind11 bindings.
@@ -86,8 +88,8 @@ mys = np.array(mys)
 print(f"Steps : {len(ts)}")
 print(f"t_sim : {ts[-1]:.3f} ns    wall : {wall:.1f} s")
 print(f"Final <m> = ({mxs[-1]:.5f}, {mys[-1]:.5f}, {mzs[-1]:.5f})")
-print(f"uMAG ref  = (-0.98620,  0.00263,  0.00000)")
-print(f"Error     = {abs(mxs[-1]+0.9862)*100:.3f}%")
+print("muMAG submissions <mx>(1 ns): -0.9812 .. -0.9863")
+print(f"Inside spread: {-0.9863 <= mxs[-1] <= -0.9812}")
 
 # %% [markdown]
 # ## 5. Switching Curve

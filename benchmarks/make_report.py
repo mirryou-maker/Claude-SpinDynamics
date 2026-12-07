@@ -106,7 +106,7 @@ def accuracy_table(data):
     lines = ["\n# Accuracy — cross-solver observables (latest build)\n",
              "| Observable | " + " | ".join(cols) + " | µMAG/analytic ref |",
              "|---|" + "|".join(["---"] * (len(cols) + 1)) + "|"]
-    refs = {"SP4_accuracy": "mx(1ns) = -0.9862", "SP1_Lc": "L_c ~ 116 nm",
+    refs = {"SP4_accuracy": "mx(1ns) = -0.9812..-0.9863 (muMAG submissions)", "SP1_Lc": "L_c ~ 116 nm",
             "SP3_Hsw": "H_sw ~ -20 mT", "FMR_freq": "f = 1.4006 GHz",
             "DW_v_2e12": "—"}
     for s in scens:

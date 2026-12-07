@@ -97,8 +97,8 @@ GPU adaptive RK45 vs. fixed-step RK4 on SP#4 (0.3 ns):
 
 | Standard Problem | Quantity | Claude-SpinDynamics | Reference | Note |
 |-----------------|---------|-----------------|---------------|-------|
-| SP#4 Field A | ⟨mx⟩ (1 ns) | −0.982 | µMAG −0.9862 | **0.4 %** |
-| SP#4 Field A | t_switch | 175 ps | µMAG 174–176 ps | < 1 % |
+| SP#4 Field A | ⟨mx⟩ (1 ns) | −0.9839 (2.5 nm mesh) | µMAG submissions −0.9819 to −0.9852 (2.5 nm) | within spread |
+| SP#4 Field A | t_switch | 138.4 ps | µMAG submissions 137.2–139.9 ps | within spread |
 | SP#1 (t = 10 nm) | L_c | ~100–115 nm | 110–120 nm | within range |
 | SP#2 | remanent ⟨mx⟩/Ms | matches mumax3 | mumax3 | ≤ 0.006 across sweep |
 | SP#3 | H_sw (energy-min.) | −13.8 mT | mumax3 −13.3 mT | protocol-consistent |

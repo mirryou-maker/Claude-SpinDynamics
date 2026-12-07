@@ -7,7 +7,7 @@
 //   - Logs <mx>(t) every 50 ps for trajectory analysis
 //   - Short CPU run (500 steps) for early-time accuracy check
 //
-// uMAG reference:  <mx>(1 ns) = -0.9862,  t_switch ~ 0.175 ns
+// muMAG submissions: <mx>(1 ns) = -0.9812 .. -0.9863, t_switch 137-140 ps
 //
 // Usage: .\build\windows-msvc-cuda\bin\Release\sp4_gpu_1ns.exe
 
@@ -68,7 +68,7 @@ static int run_main() {
               << " (" << grid.size() << " cells)\n"
               << "dt      : " << dt << " s\n"
               << "N_steps : " << N_total << " -> t_sim = " << N_total*dt*1e9 << " ns\n"
-              << "uMAG ref: <mx>(1 ns) = -0.9862\n\n";
+              << "muMAG submissions: <mx>(1 ns) = -0.9812 .. -0.9863\n\n";
 
     // ------------------------------------------------------------------
     // CPU reference -- 500 steps (25 ps) for accuracy cross-check
@@ -153,13 +153,13 @@ static int run_main() {
     // ------------------------------------------------------------------
     std::cout << "\n--- Summary ---\n"
               << "  Final <mx> = " << std::setprecision(6) << final_avg.x
-              << "  (uMAG ref = -0.9862)\n"
-              << "  Error      = " << std::setprecision(4)
-              << std::abs(final_avg.x + 0.9862) * 100 << " %\n";
+              << "  (muMAG submissions -0.9812 .. -0.9863: "
+              << ((final_avg.x >= -0.9863 && final_avg.x <= -0.9812) ? "inside" : "outside")
+              << ")\n";
 
     if (switched)
         std::cout << "  t_switch  ~ " << std::setprecision(3) << t_switch
-                  << " ns  (uMAG ref ~ 0.175 ns)\n";
+                  << " ns  (muMAG submissions 0.137-0.140 ns)\n";
 
     std::cout << "\n  Wall time  = " << std::setprecision(2) << total_wall << " s\n"
               << "  Per step   = " << std::setprecision(3)

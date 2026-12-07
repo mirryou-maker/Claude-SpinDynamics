@@ -1,0 +1,138 @@
+{
+ "source": "https://www.ctcms.nist.gov/~rdm/std4/results.html",
+ "summary": {
+  "n_series_to_1ns": 11,
+  "mx_range_all": [
+   -0.98632536,
+   -0.98121396
+  ],
+  "mx_range_2p5nm": [
+   -0.98516263,
+   -0.981946
+  ],
+  "n_2p5nm": 6,
+  "tsw_range_ps": [
+   137.1677991533144,
+   139.8971715243694
+  ]
+ },
+ "submissions": [
+  {
+   "submission": "Albuquerque, Miltat, Thiaville",
+   "cell": "2 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/albuq/FIELD_1_SM_DT25.TXT",
+   "t_ns": 1.0,
+   "mx": -0.98121396,
+   "t_sw_ps": 139.8971715243694,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "Albuquerque, Miltat, Thiaville",
+   "cell": "4 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/albuq/FIELD_1_LM_DT25.TXT",
+   "t_ns": 1.0,
+   "mx": -0.98632536,
+   "t_sw_ps": 137.9689249394334,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "McMichael et al. (OOMMF 1.1)",
+   "cell": "2.5 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/nist/prob4a.odt",
+   "t_ns": 1.0,
+   "mx": -0.98354774,
+   "t_sw_ps": 137.56696547433225,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "Buda et al.",
+   "cell": "2.5 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/buda/Evolution_200X50X1_H1new",
+   "t_ns": 1.0,
+   "mx": -0.981946,
+   "t_sw_ps": 139.3976331360947,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "Martinez, Torres, Lopez-Diaz",
+   "cell": "2.5 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/torres/m_vs_t_h1_2-5nmcell.out",
+   "t_ns": 1.00028,
+   "mx": -0.9839,
+   "t_sw_ps": 138.25462139716657,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "Roy, Svedlindh",
+   "cell": "2.5 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/Roy/mvstf1_2p5.gz",
+   "t_ns": 1.0,
+   "mx": -0.98434,
+   "t_sw_ps": 138.45317391304346,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "Roy, Svedlindh",
+   "cell": "5 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/Roy/mvstf1_5p0.gz",
+   "t_ns": 0.999995,
+   "mx": -0.983797,
+   "t_sw_ps": 138.67258695652174,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "d'Aquino, Serpico, Miano",
+   "cell": "2.5 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/dAquino/mumag4_170_2p5",
+   "t_ns": 1.0,
+   "mx": -0.98516263,
+   "t_sw_ps": 138.48813891290342,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "d'Aquino, Serpico, Miano",
+   "cell": "3.125 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/dAquino/mumag4_170_3p125",
+   "t_ns": 1.0,
+   "mx": -0.98502931,
+   "t_sw_ps": 138.5270911075891,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "Berkov (MicroMagus)",
+   "cell": "2.5 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/Berkov/MicroMagus_TimeDep_AllMagnProj_Field1.txt",
+   "t_ns": 0.9991,
+   "mx": -0.984,
+   "t_sw_ps": 137.1677991533144,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "Donahue, Porter (OOMMF 1.2)",
+   "cell": "1 nm",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/Donahue/stdprob4a.odt",
+   "t_ns": 1.000000000000004,
+   "mx": -0.9848503124741145,
+   "t_sw_ps": 138.41947434177254,
+   "reaches_1ns": true
+  },
+  {
+   "submission": "Martins, Rocha",
+   "cell": "1 nm (2 cells thick)",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/martins/avmag_p4_f1_1nm.dat",
+   "t_ns": 0.98,
+   "mx": -0.9772107,
+   "t_sw_ps": 137.47759385812384,
+   "reaches_1ns": false
+  },
+  {
+   "submission": "Martins, Rocha",
+   "cell": "2 nm (2 cells thick)",
+   "file": "https://www.ctcms.nist.gov/~rdm/std4/martins/avmag_p4_f1_2nm.dat",
+   "t_ns": 0.98,
+   "mx": -0.9739052,
+   "t_sw_ps": 136.47859932502388,
+   "reaches_1ns": false
+  }
+ ]
+}

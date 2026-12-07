@@ -68,7 +68,7 @@ static void run(const char* label, bool use_gpu,
     std::cout << std::fixed << std::setprecision(5);
     std::cout << label << "\n";
     std::cout << "  t_switch  = " << (switched ? std::to_string(t_sw) : "none") << " ns\n";
-    std::cout << "  <mx>_final= " << a.x << "  (ref ~ -0.9862)\n";
+    std::cout << "  <mx>_final= " << a.x << "  (muMAG submissions -0.9812 .. -0.9863)\n";
     std::cout << "  wall time = " << std::setprecision(1) << wall << " s\n\n";
 }
 
