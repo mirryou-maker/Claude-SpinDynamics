@@ -21,7 +21,7 @@ OUT    = HERE / "_throughput_out"
 
 EXES = {
     "mumax3":   r"D:/Mumax3/mumax3.exe",
-    "mumax-co": r"D:/Claude-Code-R/MuMax-CO/mumax3-src/mumax3.exe",
+    "mumax-co": r"D:/Claude-Code-R/Done/MuMax-CO/mumax3-src/mumax3.exe",
 }
 
 # (id, mx3_stem, nx, ny, nz, dim, large)
@@ -30,6 +30,11 @@ SCENARIOS = {
     "S2": ("s2_nonpow2_2d_rk4", 200,  50,  1, "2D", False),
     "S3": ("s3_nonpow2_3d_rk4", 300, 300,  6, "3D", False),
     "S5": ("s5_large3d_rk4",    500, 500, 10, "3D", True),
+    # review M5 (2026-11-28): crossover between S1 (65K) and S3 (540K)
+    "X1": ("x1_crossover_rk4",  180, 180,  4, "3D", False),
+    "X2": ("x2_crossover_rk4",  224, 224,  4, "3D", False),
+    "X3": ("x3_crossover_rk4",  256, 256,  4, "3D", False),
+    "X4": ("x4_crossover_rk4",  320, 320,  4, "3D", False),
 }
 
 N_WARM = 10
@@ -62,8 +67,12 @@ def run_mx3(exe, mx3_path):
     p = subprocess.run([exe, "-f", "-o", str(out_dir), str(mx3_path)],
                        capture_output=True, text=True, timeout=900)
     wall = time.perf_counter() - t0
-    low = (p.stdout + p.stderr).lower()
-    ok = "panic" not in low and ("error" not in low or "no error" in low)
+    # Ignore mumax3's harmless "//CPU info: Unknown, Error: exec: "wmic" ..." banner
+    # (wmic is absent on recent Windows builds); judge success on the rest.
+    lines = [ln for ln in (p.stdout + p.stderr).lower().splitlines()
+             if not ln.startswith("//cpu info")]
+    low = " ".join(lines)
+    ok = p.returncode == 0 and "panic" not in low and ("error" not in low or "no error" in low)
     return wall, ok
 
 

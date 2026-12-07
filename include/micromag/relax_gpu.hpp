@@ -1,4 +1,6 @@
 #pragma once
+
+#include <vector>
 // relax_gpu.hpp — GPU-side energy minimisation (relax / minimize).
 // All convergence checking stays on GPU; only ONE scalar D2H per check.
 // Requires MICROMAG_CUDA=1.
@@ -64,6 +66,11 @@ struct RelaxGPUOptions {
     int  max_steps     = 500'000;
     int  check_every   = 200;    // convergence check interval (GPU iterations)
     bool throw_on_max  = false;  // throw if max_steps reached without convergence
+    bool limit_dt      = true;   // cap dt at relax_stable_dt() (half the explicit-
+                                 // Euler limit, see relax_stability.hpp). Above
+                                 // the limit the relaxation never converges and
+                                 // the returned state is round-off driven.
+                                 // false = use dt as given (v1.1.0 and earlier).
 };
 
 class RelaxGPU {
@@ -101,10 +108,13 @@ public:
                           FieldSumGPU& extra_fields);
 
     const StructuredGrid& grid() const { return *grid_; }
+    // Step [s] actually used by the last run() (after the limit_dt cap).
+    double last_dt() const { return last_dt_; }
 
 private:
     const StructuredGrid* grid_;
     size_t                N_;
+    double                last_dt_ = 0.0;
 
     GReal*  d_m_  = nullptr;   // [3N] current magnetisation (GReal for P11 float32)
     GReal*  d_H_  = nullptr;   // [3N] effective field scratch
@@ -176,7 +186,7 @@ public:
     // (E = -mu0/2 sum Ms_i m.H dV). Without it the uniform mat.Ms is used.
     void set_Ms_field(const ScalarField3D& Ms);
     void clear_Ms_field();
-    bool has_Ms_field() const { return d_Ms_w_ != nullptr; }
+    bool has_Ms_field() const { return ms_weighted_; }
 
     // Fixed-field overload.
     int run(const Material& mat,
@@ -202,7 +212,11 @@ private:
     double* d_max_     = nullptr;   // [1] reduction scalar output (CUB); stays double
     double* d_energy_  = nullptr;   // [N] per-cell scratch (m·H or |m×H|²); double
     double* d_Ms_w_    = nullptr;   // [N] optional per-cell Ms weight for the
-                                    // line-search energy (null = uniform mat.Ms)
+                                    // line-search energy (null = uniform mat.Ms).
+                                    // Layered grids: always allocated and holds
+                                    // [Ms_i *] V_i/V_ref (V_ref = layer-0 volume).
+    bool    ms_weighted_ = false;   // d_Ms_w_ includes Ms (set_Ms_field called)
+    std::vector<double> vol_w_;     // layered only: V_i / V_ref per cell (empty = uniform)
     void*   d_cub_tmp_ = nullptr;   // CUB DeviceReduce temp storage (lazily sized)
     size_t  cub_bytes_ = 0;
     void*   stream_= nullptr;
@@ -210,6 +224,13 @@ private:
     // CUB reductions over d_energy_ (assume d_H_ holds H_eff for d_m_src).
     double reduce_max_torque(const GReal* d_m_src);   // Max → sqrt = |m×H|max [A/m]
     double reduce_mdotH_sum(const GReal* d_m_src);    // Sum of m·H (unscaled)
+    double reduce_mdotV_sum(const GReal* d_m_src, const Vec3& v);  // Sum of w·m·v
+
+    // Line-search score S(m) = Σ w m·H(m) + Σ w m·H_zee  (d_H_ must hold H(m)).
+    // E = -mu0/2 Ms dV · S exactly for fields linear in m (exchange, DMI,
+    // demag, uniaxial K1) plus the uniform Zeeman field, whose energy carries
+    // no factor 1/2. LOWER energy = HIGHER score.
+    double line_score(const GReal* d_m_src, const Vec3& H_zee);
 
     double compute_energy(const Material& mat,
                           IDemagGPU& demag,

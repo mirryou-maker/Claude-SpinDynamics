@@ -16,6 +16,7 @@
 #include "micromag/grid.hpp"
 #include "micromag/material.hpp"
 #include "micromag/relax_gpu.hpp"
+#include "micromag/relax_stability.hpp"
 #include "micromag/topological_charge.hpp"
 
 using namespace micromag;
@@ -422,6 +423,140 @@ TEST_CASE("BulkDMIFieldGPU: lower energy for Bloch skyrmion than uniform", "[rel
 
     const double Q_uni = topological_charge_Q(m_uni);
     REQUIRE(std::abs(Q_uni) < 0.1);
+}
+
+// ---------------------------------------------------------------------------
+// T-stab: the default dt = 1 ps exceeds the explicit-Euler stability limit on
+// a 2 nm Co/Pt grid (exchange stiffness ~6e7 A/m). Without the cap the
+// relaxation never converges (max torque stays ~1e7 A/m and Q is round-off
+// driven); with the cap (limit_dt, default) it converges and keeps the seeded
+// single skyrmion (|Q| ~ 0.9 with the free-boundary edge canting).
+// Same material/seed as benchmarks/sensitivity/_p1_worker.py, smaller disk.
+// ---------------------------------------------------------------------------
+TEST_CASE("RelaxGPU: limit_dt caps an unstable step and restores convergence", "[relax][gpu]") {
+    const Index NX = 48, NY = 48;
+    const Real DX = 2e-9;
+    StructuredGrid g(NX, NY, 1, DX, DX, 1e-9);
+    Material mat;
+    mat.Ms = 800e3; mat.A_exchange = 15e-12; mat.K_uniaxial = 0.8e6;
+    mat.easy_axis = Vec3{0, 0, 1}; mat.alpha = 0.3;
+    const Real D = 0.68 * 4.0 * std::sqrt(mat.A_exchange * mat.K_uniaxial) / std::acos(-1.0);
+
+    auto seed = [&]() {
+        VectorField3D m(g);
+        for (Index iy = 0; iy < NY; ++iy)
+            for (Index ix = 0; ix < NX; ++ix) {
+                const Real rx = (Real(ix) - NX / 2) * DX, ry = (Real(iy) - NY / 2) * DX;
+                m[ix + NX * iy] = Vec3{0, 0, (rx * rx + ry * ry < 12e-9 * 12e-9) ? -1.0 : 1.0};
+            }
+        return m;
+    };
+    const double dt_stab = relax_stable_dt(g, mat, 1.0);
+    INFO("relax_stable_dt = " << dt_stab);
+    REQUIRE(dt_stab < 1e-12);            // the default step is above the limit here
+    REQUIRE(dt_stab > 5e-14);
+
+    auto run = [&](bool limit, double& torque, double& Q, double& used_dt) {
+        DemagFieldGPU demag(g); ExchangeFieldGPU exch(g);
+        InterfacialDMIFieldGPU dmi(g, D); UniaxialAnisotropyFieldGPU ani(g);
+        FieldSumGPU fs; fs.add(exch); fs.add(dmi); fs.add(ani);
+        RelaxGPU relax(g);
+        VectorField3D m = seed();
+        relax.upload(m);
+        RelaxGPU::Options o;               // dt = 1e-12 (default)
+        o.threshold = 1e-4 * mat.Ms; o.max_steps = 60000; o.limit_dt = limit;
+        const int steps = relax.run(mat, demag, fs, o);
+        used_dt = relax.last_dt();
+        torque = relax.max_torque_now(mat, demag, fs);
+        relax.download(m);
+        Q = topological_charge_Q(m);
+        return steps;
+    };
+    double tq_on, Q_on, dt_on, tq_off, Q_off, dt_off;
+    const int n_on = run(true, tq_on, Q_on, dt_on);
+    run(false, tq_off, Q_off, dt_off);
+    INFO("capped: steps=" << n_on << " dt=" << dt_on << " torque=" << tq_on << " Q=" << Q_on);
+    INFO("uncapped: dt=" << dt_off << " torque=" << tq_off << " Q=" << Q_off);
+    REQUIRE(dt_off == 1e-12);
+    REQUIRE(dt_on == dt_stab);
+    REQUIRE(tq_off > 1e6);                 // documents the unstable regime
+    REQUIRE(n_on < 60000);                 // capped run converges
+    REQUIRE(tq_on < 1e-4 * mat.Ms);
+    REQUIRE(std::abs(Q_on) > 0.8);
+    REQUIRE(std::abs(Q_on) < 1.05);
+}
+
+// A step already below the limit is used unchanged (bit-identical to v1.1.1).
+TEST_CASE("RelaxGPU: limit_dt leaves a stable step unchanged", "[relax][gpu]") {
+    StructuredGrid g(4, 4, 2, 5e-9, 5e-9, 5e-9);
+    auto mat = mat_py();
+    DemagFieldGPU demag(g); ExchangeFieldGPU exch(g);
+    ZeemanFieldGPU zeeman(g, Vec3{5e5, 0, 0});
+    VectorField3D m0(g);
+    for (Index i = 0; i < m0.size(); ++i) m0[i] = Vec3{0.6, 0.8, 0.0};
+    RelaxGPU::Options o; o.dt = 1e-14; o.threshold = 100.0; o.max_steps = 2000;
+    REQUIRE(o.dt < relax_stable_dt(g, mat, o.alpha_relax));
+    VectorField3D a(g), b(g);
+    { RelaxGPU r(g); r.upload(m0); r.run(mat, demag, exch, zeeman, nullptr, o);
+      REQUIRE(r.last_dt() == o.dt); r.download(a); }
+    o.limit_dt = false;
+    { RelaxGPU r(g); r.upload(m0); r.run(mat, demag, exch, zeeman, nullptr, o); r.download(b); }
+    for (Index i = 0; i < a.size(); ++i) {
+        REQUIRE(a[i].x == b[i].x); REQUIRE(a[i].y == b[i].y); REQUIRE(a[i].z == b[i].z);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// MinimizeGPU line search must accept DOWNHILL steps. Regression for the
+// inverted comparison (score Σm·H ∝ -E was compared as if it were E): the
+// minimiser then rejected every descent step, halved dt to dt_min and
+// force-accepted tiny steps, so m stayed at the seed. Here a skyrmion with
+// the chirality disfavoured by D>0 must leave the seed, end converged, lower
+// the energy, and match RelaxGPU on the same problem. A Zeeman field inside
+// the FieldSumGPU exercises the Zeeman energy weighting (no factor 1/2).
+// ---------------------------------------------------------------------------
+TEST_CASE("MinimizeGPU: line search descends and matches RelaxGPU", "[relax][gpu]") {
+    const Index NX = 32, NY = 32;
+    const Real DX = 2e-9;
+    StructuredGrid g(NX, NY, 1, DX, DX, 1e-9);
+    Material mat;
+    mat.Ms = 800e3; mat.A_exchange = 15e-12; mat.K_uniaxial = 0.8e6;
+    mat.easy_axis = Vec3{0, 0, 1}; mat.alpha = 0.3;
+    const Real D = 2.5e-3;
+
+    VectorField3D m0(g);
+    init_neel_skyrmion(m0, g, Real{4e-9});
+    for (Index i = 0; i < m0.size(); ++i) m0[i] = Vec3{-m0[i].x, -m0[i].y, m0[i].z};  // wrong helicity
+
+    DemagFieldGPU demag(g); ExchangeFieldGPU exch(g);
+    InterfacialDMIFieldGPU dmi(g, D); UniaxialAnisotropyFieldGPU ani(g);
+    ZeemanFieldGPU zee(g, Vec3{0, 0, 2e4});
+    FieldSumGPU fs; fs.add(exch); fs.add(dmi); fs.add(ani); fs.add(zee);
+    auto energy = [&](const VectorField3D& m) {
+        return demag.energy(m, mat) + exch.energy(m, mat) + dmi.energy(m, mat)
+             + ani.energy(m, mat) + zee.energy(m, mat);
+    };
+
+    MinimizeGPU mini(g); mini.upload(m0);
+    MinimizeGPU::Options mo; mo.threshold = 10.0; mo.max_steps = 200000; mo.check_every = 100;
+    const int n_min = mini.run(mat, demag, fs, mo);
+    VectorField3D m_min(g); mini.download(m_min);
+
+    RelaxGPU relax(g); relax.upload(m0);
+    RelaxGPU::Options ro; ro.threshold = 1.0; ro.max_steps = 2000000;
+    const int n_rel = relax.run(mat, demag, fs, ro);
+    VectorField3D m_rel(g); relax.download(m_rel);
+
+    const double E0 = energy(m0), Emin = energy(m_min), Erel = energy(m_rel);
+    const double Q0 = topological_charge_Q(m0), Qmin = topological_charge_Q(m_min),
+                 Qrel = topological_charge_Q(m_rel);
+    INFO("E0=" << E0 << " Emin=" << Emin << " Erel=" << Erel);
+    INFO("Q0=" << Q0 << " Qmin=" << Qmin << " Qrel=" << Qrel << " n_min=" << n_min << " n_rel=" << n_rel);
+    REQUIRE(n_min < mo.max_steps);                 // converged, not stalled at the seed
+    REQUIRE(n_rel < ro.max_steps);
+    REQUIRE(Emin < E0);
+    REQUIRE(std::abs(Emin - Erel) < 1e-3 * std::abs(E0 - Erel));   // same minimum
+    REQUIRE(std::abs(Qmin - Qrel) < 0.02);
 }
 
 #endif // MICROMAG_CUDA

@@ -1,0 +1,185 @@
+{
+ "build_dir": "../../build/windows-msvc-cuda/python",
+ "repo_head": "fdd90d9",
+ "results": [
+  {
+   "DD": 0.6799480366673024,
+   "dt": 1e-12,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 29268855.156819236,
+   "converged": false,
+   "Q": -0.3079659272628189,
+   "mz": 0.687352411129591,
+   "n_core_cells": 590
+  },
+  {
+   "DD": 0.6799480366673024,
+   "dt": 1e-12,
+   "max_steps": 80000,
+   "steps_ret": 80000,
+   "max_torque_Am": 29390563.81818035,
+   "converged": false,
+   "Q": -0.6630783663835117,
+   "mz": 0.5323182644763963,
+   "n_core_cells": 1563
+  },
+  {
+   "DD": 0.6799480366673024,
+   "dt": 5e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 24656264.201853227,
+   "converged": false,
+   "Q": -0.45531658744979375,
+   "mz": 0.6949223977640928,
+   "n_core_cells": 1059
+  },
+  {
+   "DD": 0.6799480366673024,
+   "dt": 5e-13,
+   "max_steps": 80000,
+   "steps_ret": 80000,
+   "max_torque_Am": 24658251.60068951,
+   "converged": false,
+   "Q": -0.5472105769308514,
+   "mz": 0.6412736054376067,
+   "n_core_cells": 1361
+  },
+  {
+   "DD": 0.6799480366673024,
+   "dt": 2e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 2969.676642908781,
+   "converged": false,
+   "Q": -0.9021764908657521,
+   "mz": 0.8105352048216038,
+   "n_core_cells": 881
+  },
+  {
+   "DD": 0.6799480366673024,
+   "dt": 2e-13,
+   "max_steps": 80000,
+   "steps_ret": 80000,
+   "max_torque_Am": 728.8219573059317,
+   "converged": false,
+   "Q": -0.9027829134385649,
+   "mz": 0.6769256244421776,
+   "n_core_cells": 1557
+  },
+  {
+   "DD": 0.6799480366673024,
+   "dt": 1e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 4803.673687080603,
+   "converged": false,
+   "Q": -0.9016644638701873,
+   "mz": 0.8562555463695755,
+   "n_core_cells": 657
+  },
+  {
+   "DD": 0.6799480366673024,
+   "dt": 1e-13,
+   "max_steps": 80000,
+   "steps_ret": 80000,
+   "max_torque_Am": 1648.6146269461126,
+   "converged": false,
+   "Q": -0.9025457332046054,
+   "mz": 0.7481375779737658,
+   "n_core_cells": 1199
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 1e-12,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 29844146.26935966,
+   "converged": false,
+   "Q": -6.709610471832761,
+   "mz": 0.1253943395658645,
+   "n_core_cells": 4175
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 1e-12,
+   "max_steps": 80000,
+   "steps_ret": 80000,
+   "max_torque_Am": 29810058.652466383,
+   "converged": false,
+   "Q": -0.2625194825495131,
+   "mz": -0.03136423319333383,
+   "n_core_cells": 5239
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 5e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 24971935.252769724,
+   "converged": false,
+   "Q": -0.6925314255919257,
+   "mz": 0.1410743714974422,
+   "n_core_cells": 4145
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 5e-13,
+   "max_steps": 80000,
+   "steps_ret": 80000,
+   "max_torque_Am": 24994223.668365218,
+   "converged": false,
+   "Q": -0.6907732387396195,
+   "mz": 0.11332701916516844,
+   "n_core_cells": 4324
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 2e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 85539.69702224451,
+   "converged": false,
+   "Q": -0.8431335828167803,
+   "mz": 0.20797487220727762,
+   "n_core_cells": 3895
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 2e-13,
+   "max_steps": 80000,
+   "steps_ret": 80000,
+   "max_torque_Am": 800.1643241377949,
+   "converged": false,
+   "Q": -0.8427108673911904,
+   "mz": 0.15428402272987993,
+   "n_core_cells": 4191
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 1e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 28817.875910056904,
+   "converged": false,
+   "Q": -0.8480305587634078,
+   "mz": 0.3013212241652082,
+   "n_core_cells": 3387
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 1e-13,
+   "max_steps": 80000,
+   "steps_ret": 80000,
+   "max_torque_Am": 4177.74398181271,
+   "converged": false,
+   "Q": -0.8422733858574689,
+   "mz": 0.15686495821288143,
+   "n_core_cells": 4155
+  }
+ ],
+ "module_commit": "fdd90d9",
+ "module_note": "build/windows-msvc-cuda (built 2026-12-05, sources = fdd90d9)",
+ "repo_head_note": "repo_head = HEAD of the working repo when the script ran, NOT the module build"
+}

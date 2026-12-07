@@ -40,6 +40,8 @@ struct RelaxOptions {
     Real dt          = 1e-12;       // fixed step [s]  (larger ok since no precession)
     int  max_steps   = 500'000;     // bail-out guard
     bool throw_on_max_steps = false;// if false: silently return when max_steps hit
+    bool limit_dt    = true;        // cap dt at relax_stable_dt() (relax_stability.hpp);
+                                    // false = use dt as given (v1.1.0 and earlier)
 };
 
 int relax(VectorField3D& m,

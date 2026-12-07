@@ -11,6 +11,8 @@
 
 #include <cmath>
 #include <stdexcept>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "micromag/batched_macrospin_gpu.hpp"
@@ -18,6 +20,7 @@
 #include "micromag/gpu_rng.hpp"       // G0-4 device Philox helper
 #include "micromag/gpu_real.hpp"
 #include "micromag/types.hpp"
+#include "micromag/spin_torque.hpp"  // gilbert_to_ll_mxmxv
 
 namespace micromag {
 
@@ -26,6 +29,10 @@ namespace mg = micromag::gpu;
 namespace {
 
 constexpr int TPB = 256;
+
+// F2: SoA layout of the derived per-replica coefficients d_prm_[k*R + r].
+enum : int { P_MS = 0, P_ALPHA, P_GP, P_V, P_TWOK, P_EX, P_EY, P_EZ,
+             P_G0H, P_K1, P_K2, kNP };
 inline int nblocks(int n) { return (n + TPB - 1) / TPB; }
 
 struct D3 { double x, y, z; };
@@ -39,11 +46,11 @@ __device__ inline double dot(const D3& a, const D3& b) {
 // ω(m) = ω_LLG + ω_STT.
 //   ω_LLG = gp·(H + α m×H),        H = H_ani(m) + H_ext (+ σ·η if with_noise)
 //   ω_STT = −a_J(m×p̂) − b_J p̂     (so ω_STT×m = a_J[m×(m×p̂)] + b_J[m×p̂])
-// gp = γ₀μ₀/(1+α²).  a_J = base·ε(m·p̂), base = γ₀ħJ/(2 e Ms d), b_J = −β a_J.
+// gp = γ₀μ₀/(1+α²).  a_J = base·ε(m·p̂), base = γ₀ħJ/(e Ms d), b_J = −β a_J.
 __device__ inline D3 omega_of(const D3& m, double gp, double alpha,
                               double two_K1_over_mu0Ms, const D3& easy,
                               const D3& Hext, const D3& eta, double sigma,
-                              double aj_base, double P, double lam2, double beta,
+                              double aj_base, double P, double lam2, double k1, double k2,
                               const D3& p)
 {
     // H_eff (A/m)
@@ -58,8 +65,9 @@ __device__ inline D3 omega_of(const D3& m, double gp, double alpha,
     // STT
     const double mdotp = dot(m, p);
     const double eps = P * lam2 / ((lam2 + 1.0) + (lam2 - 1.0) * mdotp);
-    const double aj = aj_base * eps;
-    const double bj = -beta * aj;
+    // (k1, k2) = Gilbert->LL map of (1, -beta) (host side)
+    const double aj = aj_base * eps * k1;
+    const double bj = aj_base * eps * k2;
     const D3 mxp = cross(m, p);
     w.x += -aj * mxp.x - bj * p.x;
     w.y += -aj * mxp.y - bj * p.y;
@@ -83,12 +91,10 @@ __device__ inline D3 rotate(const D3& m, const D3& w, double dt) {
 __global__ void macrospin_step_kernel(
     GReal* __restrict__ m, const double* __restrict__ Jarr,
     const double* __restrict__ Tarr, int R,
-    double Ms, double alpha, double gp, double V,
-    double two_K1_over_mu0Ms, double ex, double ey, double ez,
+    const double* __restrict__ prm,  // F2: [kNP*R] per-replica coefficients (SoA)
     double Hx, double Hy, double Hz,
-    double gamma0_hbar_over_2eMsd,   // base without J: γ₀ħ/(2 e Ms d)
-    double P, double lam2, double beta, double px, double py, double pz,
-    double dt, unsigned seed,
+    double P, double lam2, double px, double py, double pz,
+    double dt, unsigned seed, unsigned long long rng_off,
     // retire/refill state (Phase 2.4): per-replica RNG stream + counters.
     int* __restrict__ active, int* __restrict__ reason,
     long long* __restrict__ scount, const unsigned* __restrict__ rngid,
@@ -99,9 +105,23 @@ __global__ void macrospin_step_kernel(
     if (active[r] == 0) return;   // retired: frozen, no update
     // per-replica RNG stream: subsequence folds the stream id (bumped on refill),
     // offset is this replica's OWN active-step counter (continues after refill).
-    const unsigned long long sub = (unsigned long long)r
+    const unsigned long long sub = (unsigned long long)r + rng_off
                                  + (unsigned long long)rngid[r] * (unsigned long long)R;
-    const unsigned long long off = (unsigned long long)scount[r];
+
+    // F2 per-replica coefficients (host-derived with the pre-F2 expressions,
+    // so uniform values are bitwise the old scalar arguments).
+    const double Ms    = prm[P_MS    * R + r];
+    const double alpha = prm[P_ALPHA * R + r];
+    const double gp    = prm[P_GP    * R + r];
+    const double V     = prm[P_V     * R + r];
+    const double two_K1_over_mu0Ms = prm[P_TWOK * R + r];
+    const double ex    = prm[P_EX    * R + r];
+    const double ey    = prm[P_EY    * R + r];
+    const double ez    = prm[P_EZ    * R + r];
+    const double gamma0_hbar_over_2eMsd = prm[P_G0H * R + r];   // γ₀ħ/(e Ms d)
+    const double k1    = prm[P_K1    * R + r];
+    const double k2    = prm[P_K2    * R + r];
+    const unsigned long long off = (unsigned long long)scount[r] * mg::kPhiloxStepStride;
 
     D3 mv = {double(m[r*3+0]), double(m[r*3+1]), double(m[r*3+2])};
     const D3 easy = {ex, ey, ez};
@@ -128,11 +148,11 @@ __global__ void macrospin_step_kernel(
 
     // predictor
     D3 w1 = omega_of(mv, gp, alpha, two_K1_over_mu0Ms, easy, Hext, eta, sigma,
-                     aj_base, P, lam2, beta, p);
+                     aj_base, P, lam2, k1, k2, p);
     D3 mstar = rotate(mv, w1, dt);
     // corrector (same noise realisation)
     D3 w2 = omega_of(mstar, gp, alpha, two_K1_over_mu0Ms, easy, Hext, eta, sigma,
-                     aj_base, P, lam2, beta, p);
+                     aj_base, P, lam2, k1, k2, p);
     D3 wbar = {0.5*(w1.x+w2.x), 0.5*(w1.y+w2.y), 0.5*(w1.z+w2.z)};
     D3 mnew = rotate(mv, wbar, dt);
 
@@ -147,6 +167,37 @@ __global__ void macrospin_step_kernel(
         if (mnew.z < mz_switch)      { active[r] = 0; reason[r] = 1; }  // SWITCHED
         else if (mnew.z > mz_reset)  { active[r] = 0; reason[r] = 2; }  // RESET
     }
+}
+
+// F1: one-thread-per-slot gather. Slot r takes the full per-replica state of
+// slot src[r] (old index); src[r] < 0 empties the slot. The stream id of slot r
+// is bumped unless the slot continues its own trajectory (src[r] == r).
+__global__ void resample_gather_kernel(
+    int R, const int* __restrict__ src,
+    const GReal* __restrict__ m, GReal* __restrict__ m2,
+    const double* __restrict__ J, double* __restrict__ J2,
+    const double* __restrict__ T, double* __restrict__ T2,
+    const int* __restrict__ act, int* __restrict__ act2,
+    const int* __restrict__ rsn, int* __restrict__ rsn2,
+    const long long* __restrict__ sc, long long* __restrict__ sc2,
+    const double* __restrict__ prm, double* __restrict__ prm2, int nprm,
+    unsigned* __restrict__ rngid)
+{
+    int r = blockIdx.x * blockDim.x + threadIdx.x;
+    if (r >= R) return;
+    const int s = src[r];
+    if (s >= 0) {
+        m2[r*3+0] = m[s*3+0]; m2[r*3+1] = m[s*3+1]; m2[r*3+2] = m[s*3+2];
+        J2[r] = J[s]; T2[r] = T[s];
+        act2[r] = act[s]; rsn2[r] = rsn[s]; sc2[r] = sc[s];
+        for (int k = 0; k < nprm; ++k) prm2[k*R + r] = prm[k*R + s];
+    } else {
+        m2[r*3+0] = m[r*3+0]; m2[r*3+1] = m[r*3+1]; m2[r*3+2] = m[r*3+2];
+        J2[r] = J[r]; T2[r] = T[r];
+        act2[r] = 0; rsn2[r] = 3; sc2[r] = sc[r];
+        for (int k = 0; k < nprm; ++k) prm2[k*R + r] = prm[k*R + r];
+    }
+    if (s != r) rngid[r] += 1u;   // fresh, never-used subsequence for this slot
 }
 
 }  // namespace
@@ -174,6 +225,21 @@ BatchedMacrospinGPU::BatchedMacrospinGPU(int R, const BatchedMacrospinConfig& cf
     d_reason_ = mg::malloc(size_t(R_) * sizeof(int));
     d_scount_ = mg::malloc(size_t(R_) * sizeof(long long));
     d_rngid_  = mg::malloc(size_t(R_) * sizeof(unsigned));
+    d_prm_    = mg::malloc(size_t(kNP) * size_t(R_) * sizeof(double));
+
+    // F2: every replica starts at the cfg values (bitwise the pre-F2 run).
+    Ms_r_.assign(size_t(R_), double(cfg_.Ms));
+    K1_r_.assign(size_t(R_), double(cfg_.K1));
+    alpha_r_.assign(size_t(R_), double(cfg_.alpha));
+    d_r_.assign(size_t(R_), double(cfg_.d_free));
+    V_r_.assign(size_t(R_), double(cfg_.V));
+    easy_r_.resize(size_t(R_) * 3);
+    for (int r = 0; r < R_; ++r) {
+        easy_r_[size_t(r)*3+0] = cfg_.easy.x;
+        easy_r_[size_t(r)*3+1] = cfg_.easy.y;
+        easy_r_[size_t(r)*3+2] = cfg_.easy.z;
+    }
+    upload_params_();
 
     // initial state m = +easy, J = 0, T = 0
     std::vector<GReal> m0(size_t(R_) * 3);
@@ -191,11 +257,16 @@ BatchedMacrospinGPU::BatchedMacrospinGPU(int R, const BatchedMacrospinConfig& cf
     mg::memset(d_reason_, 0, size_t(R_) * sizeof(int));
     mg::memset(d_scount_, 0, size_t(R_) * sizeof(long long));
     mg::memset(d_rngid_,  0, size_t(R_) * sizeof(unsigned));
+    w_.assign(size_t(R_), 1.0);   // F1: unit statistical weights
 }
 
 BatchedMacrospinGPU::~BatchedMacrospinGPU() {
     mg::free(d_m_);      mg::free(d_J_);      mg::free(d_T_);
     mg::free(d_active_); mg::free(d_reason_); mg::free(d_scount_); mg::free(d_rngid_);
+    mg::free(d_prm_);
+    // F1 gather scratch (null-safe)
+    mg::free(d_src_);  mg::free(d_m2_);   mg::free(d_J2_);  mg::free(d_T2_);
+    mg::free(d_act2_); mg::free(d_rsn2_); mg::free(d_sc2_); mg::free(d_prm2_);
 }
 
 void BatchedMacrospinGPU::set_J(const std::vector<double>& J) {
@@ -226,19 +297,13 @@ void BatchedMacrospinGPU::set_state(const std::vector<double>& m) {
 }
 
 void BatchedMacrospinGPU::run(int n_steps) {
-    const double alpha = double(cfg_.alpha);
-    const double gp = constants::gamma_0 * constants::mu_0 / (1.0 + alpha * alpha);
-    const double two_K1_over_mu0Ms =
-        2.0 * double(cfg_.K1) / (constants::mu_0 * double(cfg_.Ms));
-    const double gamma0_hbar_over_2eMsd =
-        constants::gamma_0 * constants::hbar /
-        (2.0 * constants::e_charge * double(cfg_.Ms) * double(cfg_.d_free));
     const double lam2 = double(cfg_.Lambda) * double(cfg_.Lambda);
     const double dt = double(dt_);
 
     GReal* d_m = static_cast<GReal*>(d_m_);
     const double* d_J = static_cast<const double*>(d_J_);
     const double* d_T = static_cast<const double*>(d_T_);
+    const double* d_prm = static_cast<const double*>(d_prm_);
     int* d_active = static_cast<int*>(d_active_);
     int* d_reason = static_cast<int*>(d_reason_);
     long long* d_scount = static_cast<long long*>(d_scount_);
@@ -246,20 +311,91 @@ void BatchedMacrospinGPU::run(int n_steps) {
 
     for (int s = 0; s < n_steps; ++s) {
         GPU_LAUNCH(macrospin_step_kernel, nblocks(R_), TPB, 0, /*stream=*/0,
-            d_m, d_J, d_T, R_,
-            double(cfg_.Ms), alpha, gp, double(cfg_.V),
-            two_K1_over_mu0Ms, double(cfg_.easy.x), double(cfg_.easy.y), double(cfg_.easy.z),
+            d_m, d_J, d_T, R_, d_prm,
             double(cfg_.H_ext.x), double(cfg_.H_ext.y), double(cfg_.H_ext.z),
-            gamma0_hbar_over_2eMsd,
-            double(cfg_.P), lam2, double(cfg_.beta),
+            double(cfg_.P), lam2,
             double(cfg_.p.x), double(cfg_.p.y), double(cfg_.p.z),
-            dt, seed_,
+            dt, seed_, rng_off_,
             d_active, d_reason, d_scount, d_rngid,
             retire_on_ ? 1 : 0, mz_switch_, mz_reset_);
         mg::check_last("macrospin_step_kernel");
         ++step_index_;
     }
     mg::device_sync();
+}
+
+// --- F2: per-replica material parameters -----------------------------------
+// Derived coefficients use EXACTLY the pre-F2 host expressions of run(), so a
+// replica whose values equal the cfg defaults gets bitwise the old arguments.
+void BatchedMacrospinGPU::upload_params_() {
+    std::vector<double> h(size_t(kNP) * size_t(R_));
+    auto at = [&](int k, int r) -> double& { return h[size_t(k) * size_t(R_) + size_t(r)]; };
+    for (int r = 0; r < R_; ++r) {
+        const double alpha = alpha_r_[size_t(r)];
+        const double Ms    = Ms_r_[size_t(r)];
+        const TorqueCoeffs stt_k = cfg_.gilbert_form
+            ? gilbert_to_ll_mxmxv(Real{1}, -Real(cfg_.beta), Real(alpha))
+            : TorqueCoeffs{Real{1}, -Real(cfg_.beta)};
+        at(P_MS, r)    = Ms;
+        at(P_ALPHA, r) = alpha;
+        at(P_GP, r)    = constants::gamma_0 * constants::mu_0 / (1.0 + alpha * alpha);
+        at(P_V, r)     = V_r_[size_t(r)];
+        at(P_TWOK, r)  = 2.0 * K1_r_[size_t(r)] / (constants::mu_0 * Ms);
+        at(P_EX, r)    = easy_r_[size_t(r)*3 + 0];
+        at(P_EY, r)    = easy_r_[size_t(r)*3 + 1];
+        at(P_EZ, r)    = easy_r_[size_t(r)*3 + 2];
+        at(P_G0H, r)   = constants::gamma_0 * constants::hbar /
+                         (constants::e_charge * Ms * d_r_[size_t(r)]);
+        at(P_K1, r)    = double(stt_k.c1);
+        at(P_K2, r)    = double(stt_k.c2);
+    }
+    mg::memcpy(d_prm_, h.data(), h.size() * sizeof(double), mg::MemcpyKind::H2D);
+}
+
+void BatchedMacrospinGPU::check_len_(const std::vector<double>& v, const char* who) const {
+    if (int(v.size()) != R_)
+        throw std::invalid_argument(std::string("BatchedMacrospinGPU::") + who + ": size != R");
+}
+
+void BatchedMacrospinGPU::set_Ms(const std::vector<double>& v) {
+    check_len_(v, "set_Ms");
+    for (double x : v) if (!(x > 0.0)) throw std::invalid_argument("BatchedMacrospinGPU::set_Ms: Ms must be > 0");
+    Ms_r_ = v; upload_params_();
+}
+void BatchedMacrospinGPU::set_K1(const std::vector<double>& v) {
+    check_len_(v, "set_K1");
+    for (double x : v) if (!std::isfinite(x)) throw std::invalid_argument("BatchedMacrospinGPU::set_K1: non-finite K1");
+    K1_r_ = v; upload_params_();
+}
+void BatchedMacrospinGPU::set_alpha(const std::vector<double>& v) {
+    check_len_(v, "set_alpha");
+    for (double x : v) if (!(x >= 0.0)) throw std::invalid_argument("BatchedMacrospinGPU::set_alpha: alpha must be >= 0");
+    alpha_r_ = v; upload_params_();
+}
+void BatchedMacrospinGPU::set_d_free(const std::vector<double>& v) {
+    check_len_(v, "set_d_free");
+    for (double x : v) if (!(x > 0.0)) throw std::invalid_argument("BatchedMacrospinGPU::set_d_free: d_free must be > 0");
+    d_r_ = v; upload_params_();
+}
+void BatchedMacrospinGPU::set_V(const std::vector<double>& v) {
+    check_len_(v, "set_V");
+    for (double x : v) if (!(x > 0.0)) throw std::invalid_argument("BatchedMacrospinGPU::set_V: V must be > 0");
+    V_r_ = v; upload_params_();
+}
+void BatchedMacrospinGPU::set_easy_axis(const std::vector<double>& e) {
+    if (int(e.size()) != R_ * 3)
+        throw std::invalid_argument("BatchedMacrospinGPU::set_easy_axis: size != R*3");
+    std::vector<double> n(e.size());
+    for (int r = 0; r < R_; ++r) {
+        // same normalisation as the constructor (Vec3 / |Vec3|)
+        Vec3 u{e[size_t(r)*3+0], e[size_t(r)*3+1], e[size_t(r)*3+2]};
+        const Real en = std::sqrt(u.dot(u));
+        if (!(en > Real{1e-30}))
+            throw std::invalid_argument("BatchedMacrospinGPU::set_easy_axis: zero-length axis");
+        u = u / en;
+        n[size_t(r)*3+0] = u.x; n[size_t(r)*3+1] = u.y; n[size_t(r)*3+2] = u.z;
+    }
+    easy_r_ = n; upload_params_();
 }
 
 std::vector<double> BatchedMacrospinGPU::get_state() const {
@@ -330,7 +466,8 @@ void BatchedMacrospinGPU::refill(const std::vector<int>& slots,
             throw std::invalid_argument("BatchedMacrospinGPU::refill: slot out of range");
         double x, y, z;
         if (have_state) { x=state[k*3+0]; y=state[k*3+1]; z=state[k*3+2]; }
-        else            { x=cfg_.easy.x;  y=cfg_.easy.y;  z=cfg_.easy.z;  }
+        else            { x=easy_r_[size_t(r)*3+0]; y=easy_r_[size_t(r)*3+1];
+                          z=easy_r_[size_t(r)*3+2]; }   // replica's own axis (= cfg.easy by default)
         double n = std::sqrt(x*x+y*y+z*z); if (n>1e-30){x/=n;y/=n;z/=n;}
         m[r*3+0]=GReal(x); m[r*3+1]=GReal(y); m[r*3+2]=GReal(z);
         active[r] = 1; reason[r] = 0; scount[r] = 0;
@@ -341,6 +478,78 @@ void BatchedMacrospinGPU::refill(const std::vector<int>& slots,
     mg::memcpy(d_reason_, reason.data(), size_t(R_)*sizeof(int),       mg::MemcpyKind::H2D);
     mg::memcpy(d_scount_, scount.data(), size_t(R_)*sizeof(long long), mg::MemcpyKind::H2D);
     mg::memcpy(d_rngid_,  rngid.data(),  size_t(R_)*sizeof(unsigned),  mg::MemcpyKind::H2D);
+}
+
+// --- F1: rare-event branching ----------------------------------------------
+void BatchedMacrospinGPU::set_weights(const std::vector<double>& w) {
+    if (int(w.size()) != R_)
+        throw std::invalid_argument("BatchedMacrospinGPU::set_weights: size != R");
+    for (double x : w)
+        if (!(std::isfinite(x) && x >= 0.0))
+            throw std::invalid_argument("BatchedMacrospinGPU::set_weights: weights must be finite and >= 0");
+    w_ = w;
+}
+
+std::vector<unsigned> BatchedMacrospinGPU::get_rng_ids() const {
+    std::vector<unsigned> v(R_);
+    mg::memcpy(v.data(), d_rngid_, size_t(R_)*sizeof(unsigned), mg::MemcpyKind::D2H);
+    return v;
+}
+
+void BatchedMacrospinGPU::resample(const std::vector<int>& src,
+                                   const std::vector<double>& new_w) {
+    if (int(src.size()) != R_)
+        throw std::invalid_argument("BatchedMacrospinGPU::resample: src size != R");
+    if (int(new_w.size()) != R_)
+        throw std::invalid_argument("BatchedMacrospinGPU::resample: weight size != R");
+    for (int r = 0; r < R_; ++r) {
+        if (src[size_t(r)] < -1 || src[size_t(r)] >= R_)
+            throw std::invalid_argument("BatchedMacrospinGPU::resample: src index out of range");
+        const double x = new_w[size_t(r)];
+        if (!(std::isfinite(x) && x >= 0.0))
+            throw std::invalid_argument("BatchedMacrospinGPU::resample: weights must be finite and >= 0");
+    }
+    if (!d_src_) {   // lazy scratch: only engines that branch pay for it
+        d_src_  = mg::malloc(size_t(R_) * sizeof(int));
+        d_m2_   = mg::malloc(size_t(R_) * 3 * sizeof(GReal));
+        d_J2_   = mg::malloc(size_t(R_) * sizeof(double));
+        d_T2_   = mg::malloc(size_t(R_) * sizeof(double));
+        d_act2_ = mg::malloc(size_t(R_) * sizeof(int));
+        d_rsn2_ = mg::malloc(size_t(R_) * sizeof(int));
+        d_sc2_  = mg::malloc(size_t(R_) * sizeof(long long));
+        d_prm2_ = mg::malloc(size_t(kNP) * size_t(R_) * sizeof(double));
+    }
+    mg::memcpy(d_src_, src.data(), size_t(R_)*sizeof(int), mg::MemcpyKind::H2D);
+    GPU_LAUNCH(resample_gather_kernel, nblocks(R_), TPB, 0, /*stream=*/0,
+        R_, static_cast<const int*>(d_src_),
+        static_cast<const GReal*>(d_m_), static_cast<GReal*>(d_m2_),
+        static_cast<const double*>(d_J_), static_cast<double*>(d_J2_),
+        static_cast<const double*>(d_T_), static_cast<double*>(d_T2_),
+        static_cast<const int*>(d_active_), static_cast<int*>(d_act2_),
+        static_cast<const int*>(d_reason_), static_cast<int*>(d_rsn2_),
+        static_cast<const long long*>(d_scount_), static_cast<long long*>(d_sc2_),
+        static_cast<const double*>(d_prm_), static_cast<double*>(d_prm2_), int(kNP),
+        static_cast<unsigned*>(d_rngid_));
+    mg::check_last("resample_gather_kernel");
+    mg::device_sync();
+    std::swap(d_m_, d_m2_);       std::swap(d_J_, d_J2_);     std::swap(d_T_, d_T2_);
+    std::swap(d_active_, d_act2_); std::swap(d_reason_, d_rsn2_);
+    std::swap(d_scount_, d_sc2_);  std::swap(d_prm_, d_prm2_);
+
+    // host mirrors of the F2 values follow their trajectory
+    auto gather = [&](std::vector<double>& v, int stride) {
+        std::vector<double> o(v.size());
+        for (int r = 0; r < R_; ++r) {
+            const int s = src[size_t(r)] >= 0 ? src[size_t(r)] : r;
+            for (int c = 0; c < stride; ++c)
+                o[size_t(r)*stride + c] = v[size_t(s)*stride + c];
+        }
+        v.swap(o);
+    };
+    gather(Ms_r_, 1); gather(K1_r_, 1); gather(alpha_r_, 1);
+    gather(d_r_, 1);  gather(V_r_, 1);  gather(easy_r_, 3);
+    w_ = new_w;
+    for (int r = 0; r < R_; ++r) if (src[size_t(r)] < 0) w_[size_t(r)] = 0.0;
 }
 
 }  // namespace micromag

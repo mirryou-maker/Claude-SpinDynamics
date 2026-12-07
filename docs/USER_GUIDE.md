@@ -96,6 +96,22 @@ ctest --preset windows-msvc            # 232 tests should pass
 
 The Python module lands in `build/windows-msvc/python/` (CUDA = False).
 
+#### macOS (Apple Silicon, CPU)
+```bash
+# Deps (Homebrew): brew install cmake ninja pkgconf fftw libomp pybind11
+#                  python3 -m venv .venv && .venv/bin/pip install numpy pybind11 pytest
+cmake --preset macos-clang
+cmake --build build/macos-clang -j"$(sysctl -n hw.ncpu)"
+./build/macos-clang/bin/unit_tests                      # all 242 pass (verified on M-series, AppleClang 21)
+export PYTHONPATH=$PWD:$PWD/build/macos-clang/python    # then: python -c "import micromag"
+```
+AppleClang ships no OpenMP, so the preset points `OpenMP_ROOT` at Homebrew's
+`libomp` and `CMAKE_PREFIX_PATH` / `PKG_CONFIG_PATH` at `/opt/homebrew` (edit
+these for an Intel-Mac `/usr/local` prefix). **CPU only:** there is no GPU
+backend on macOS -- the GPU path is CUDA, and Apple's Metal has no native fp64.
+Harmless `ld: warning ... libomp ... built for newer version` messages may
+appear when the Homebrew libomp is newer than the deployment target.
+
 ### 2.3 GPU build (CUDA required)
 
 ```powershell
@@ -510,6 +526,41 @@ Néel/Bloch). Match all three and Claude-SD and mumax3 agree (the showcase reach
 agreement under matched `α=0.05` LLG dynamics); break any one and the two land in different basins near
 $D_c$.
 
+### 4.9 Non-uniform layer thickness (z)
+
+Multilayer stacks often mix very different thicknesses (e.g. a 3 nm free layer on a 1 nm spacer).
+Instead of refining the whole stack to the thinnest layer, give each layer its own thickness:
+
+```python
+g = mm.StructuredGrid.layered(64, 64, 4e-9, 4e-9, [3e-9, 1e-9])   # or mm.StructuredGrid(nx, ny, dx, dy, [...])
+g.is_uniform_z, g.dz_layers, g.dz_k(0), g.z_lower(1), g.cell_volume_layer(1), g.total_volume
+demag = mm.DemagField(g)        # CPU; mm.DemagFieldGPU(g) on GPU — same classes, layered engine inside
+exch  = mm.ExchangeField()      # z part in energy-consistent flux form
+```
+
+`DemagField`/`DemagFieldGPU` switch to an in-plane 2-D FFT plus a layer-pair sum with the exact
+unequal-box Newell tensor (far pairs by quadrature), so every CPU/GPU integrator, `RelaxGPU` and
+`MinimizeGPU` work unchanged. Exchange, Zeeman, uniaxial/cubic anisotropy, interfacial DMI, RKKY,
+magnetoelastic, the thermal field (σ ∝ 1/√t_k; CPU, Heun GPU, Depondt GPU) and the energies are
+layer-aware; `mean_magnetization` is thickness-weighted and `write_vtk_legacy` writes the true z
+coordinates. Replica batching works too: `mm.BatchedLLGGPU(R, g, cfg, dt)` accepts a layered grid
+(z exchange in flux form, thermal σ ∝ 1/√t_k, `enable_demag()` uses a replica-batched layered demag:
+in-plane 2-D cuFFT with batch 3·nz·R and the same layer-pair kernel; `get_avg_m()` is
+thickness-weighted). R = 1 reproduces `DepondtMertensGPU` on the same layered grid to ~1e-15, and the
+batched layered demag equals `DemagFieldGPU` per replica bitwise (§8.10).
+
+```python
+g = mm.StructuredGrid.layered(4, 4, 3e-9, 3e-9, [1e-9, 2e-9])    # e.g. a 1+2 nm free layer
+b = mm.BatchedLLGGPU(128, g, cfg, dt=5e-15, seed=1)
+b.enable_demag()                       # layered batched demag (force_layered=True: same engine on a uniform grid)
+b.set_J([J]*128); b.set_T([300.0]*128); b.set_uniform(0, 0, 1); b.run(40000)
+```
+
+Bulk DMI, Zhang–Li, surface anisotropy, periodic demag, MFM and `save_ovf` reject a layered grid
+with `ValueError`; `grid.dz` / `grid.cell_volume` raise on a layered grid (use `dz_k(k)` /
+`cell_volume_layer(k)`). Equal thicknesses give the ordinary uniform grid.
+Formulae, algorithm and the measured verification table: `docs/design/layered_z_demag.md`.
+
 ---
 
 ## 5. Using & extending Claude-SD with Claude Code
@@ -636,6 +687,28 @@ frequency space (FFTW on CPU, cuFFT/VkFFT on GPU):
 
 Zero-padding converts the FFT's circular convolution into the required linear (aperiodic) convolution.
 
+**Far-field accuracy (since 2026-12).** The Newell 64-term alternating sum cancels terms of size ~R³
+(in cell units) down to a result of size ~V/R³, so in double precision its per-element relative
+error grows roughly as R⁶·ε: for 5 nm cubes 8e-7 at 32 cells, 4e-3 at 128, 0.13 at 256 cells, and
+far worse for elongated cells (5×5×0.3 nm: 1e-4 at 32 cells, 26× the element at 256 cells). Every
+demag kernel (CPU `DemagField`, `DemagFieldGPU`, `BatchedDemagGPU`, both periodic classes, the
+layered engines) therefore uses exact Newell only for centre distances ρ < 8 × the largest cell
+dimension and Gauss–Legendre quadrature of the point-dipole kernel over the two cells beyond
+(`include/micromag/demag_tensor.hpp`; per-element error ≤ 5e-13 there). Measured field change
+(max|ΔH|/max|H|, old vs new = the old kernel's error): SP#4 200×50×1 1.8e-9 (uniform m) / 2.4e-8
+(random m); 256×256×1 film (4, 4, 1 nm) 8.7e-8 / 1.6e-6; 512×512×1 film 8.4e-7 / 2.3e-5;
+64×64×16 block 3.3e-10 / 4.2e-9. SP#4 ⟨mx⟩(1 ns) changes by 7.6e-10 (−0.98204517 → −0.98204518).
+To reproduce the legacy kernel (e.g. for regression comparisons):
+
+```python
+mm.set_demag_far_field_rho(0.0)       # or env MICROMAG_DEMAG_FAR_FIELD_RHO=0; read at construction
+demag_legacy = mm.DemagField(grid)    # pure Newell; demag_legacy.far_field_rho == 0
+mm.set_demag_far_field_rho(8.0)       # default
+mm.demag_pair_tensor(ix, iy, iz, dx, dy, dz, rho_ff=8.0)   # (xx, yy, zz, xy, xz, yz) of one element
+```
+
+Details and the full error tables: `docs/design/layered_z_demag.md` §4.
+
 #### 6.2.3 Demagnetization field (periodic BC)
 
 For full 3D periodicity, the periodic kernel sums standard Newell tensors over ±n_rep image cells:
@@ -645,7 +718,10 @@ N^periodic(r) = Σ_{n ∈ Z³, |n| ≤ n_rep} N^Newell(r + n·L)
 ```
 
 (default `n_rep = 2` → 125 images). No zero-padding (FFT size = grid size → 8× smaller FFT than open BC).
-The k = 0 mode is set to zero (toroidal convention: uniform m gives no demag field).
+The k = 0 mode is set to zero (toroidal convention: uniform m gives no demag field). Image terms are
+far pairs, so each uses the same far-field rule as the open-BC kernel (§6.2.2); CPU and GPU share one
+image-sum routine (before 2026-12 the GPU class had its own Newell helper with wrong off-diagonal
+terms at negative offsets, see the design note §4).
 
 #### 6.2.4 Zeeman field
 
@@ -680,6 +756,24 @@ Interfacial and bulk DMI are provided (`InterfacialDMIFieldGPU`, `BulkDMIFieldGP
 - **Magnetoelastic** anisotropy from a strain tensor.
 - **Surface** (Néel) anisotropy at film interfaces.
 
+### 6.2a Spin torques are Gilbert-form (fixed 2026-11)
+
+All three spin torques below (Slonczewski, SOT, Zhang–Li) are **defined in the Gilbert form** of the LLG
+equation, `dm/dt = −γ m×H + α m×dm/dt + T`, as in the literature and in mumax3. The integrators evaluate
+the explicit Landau–Lifshitz form, so each torque enters as `(T + α m×T)/(1+α²)` (mumax3
+`addslonczewskitorque2` / `addzhanglitorque2`). Consequences:
+
+- For Zhang–Li, **ξ is the physical non-adiabatic β**: ξ = α gives a rigid drift v = u; in the
+  precessional regime of an axially symmetric wall v = u(1+αξ)/(1+α²).
+- A pure damping-like Gilbert torque acquires a field-like part of relative size α in LL form (and vice versa).
+- The conversion uses the uniform `mat.alpha` (batched integrators: `cfg.alpha`); per-cell α from a
+  `MaterialField3D` is not used inside the torque.
+
+**Before 2026-11 the torques were added to the LL right-hand side without this conversion** (ξ then acted
+as β_eff ≈ α + ξ(1+α²); DL/FL mixing by α was missing). `torque.gilbert_form = False` (and
+`cfg.gilbert_form = False` on `BatchedLLGConfig` / `BatchedMacrospinConfig`) restores the old behaviour
+for reproducing earlier results only. Regression tests: `tests/test_stt_gilbert_ll.cpp`.
+
 ### 6.3 Spin-transfer torque (Slonczewski)
 
 Current-perpendicular-to-plane (CPP) STT:
@@ -713,6 +807,11 @@ a_SOT = γ₀ ħ |J_c| |θ_SH| / (2 e Ms d_FM)
 
 Adiabatic + non-adiabatic torque from an in-plane spin-polarized current (used for SP#5 vortex-core
 gyration): parameters current density **J**, polarization **P**, non-adiabaticity **ξ**.
+
+```
+Gilbert form:  T_ZL = u [ (ĵ·∇)m − ξ m×(ĵ·∇)m ],   u = P μ_B |J| / (e Ms)
+LL form used:  u/(1+α²) [ −(1+αξ) m×(m×(ĵ·∇)m) − (ξ−α) m×(ĵ·∇)m ]      (see §6.2a)
+```
 
 ### 6.6 Stochastic LLG (thermal fluctuations)
 
@@ -846,6 +945,12 @@ heff.add(exch); heff.add(demag); heff.add(zeeman)
 heff.total_energy(m, mat)        # total energy [J]
 ```
 
+> **`DemagFieldPeriodic` is periodic along all three axes** (image sum over ±`n_rep` in x, y and z,
+> k = 0 mode zeroed). One-axis periodicity such as mumax3 `SetPBC(10, 0, 0)` (a track periodic in x,
+> open in y and z) is **not supported**; on a thin film the periodic kernel also removes the
+> thickness-direction shape anisotropy (N_z). For such geometries use the open-BC `DemagField` on a
+> long sample, or mumax3.
+
 ### 8.4 GPU field drop-ins
 
 ```python
@@ -952,7 +1057,9 @@ mostly idle when each trial is a separate Python loop (launch/overhead bound,
 ~26 % utilisation). The **batched engines** add a leading *replica* dimension
 `R` and advance all replicas in one kernel launch per step (zero PCIe), giving
 50–160× throughput. Each replica carries its **own** current density `J` and
-temperature `T` (the sweep axes), integrated with Depondt–Mertens (|m|=1 exact)
+temperature `T` (the sweep axes) — and optionally its own Ms, K1, α, easy axis
+and STT thickness (device variation, see below) — integrated with
+Depondt–Mertens (|m|=1 exact)
 and per-replica Philox noise (statistically independent, bitwise reproducible).
 `R=1` reproduces the `DepondtMertensGPU` path to round-off.
 
@@ -974,6 +1081,7 @@ cfg = mm.BatchedLLGConfig()
 cfg.Ms, cfg.alpha, cfg.A, cfg.K1 = 800e3, 0.1, 1.3e-11, 0.0
 b = mm.BatchedLLGGPU(R, grid, cfg, dt=2e-14, seed=42)
 b.enable_demag()            # Phase 2.2: cuFFT batch=3R, shared Newell kernel
+                            # (layered grid → layered batched demag; see §4.9)
 b.set_uniform(0.1, 0.0, 0.995)
 b.set_T([300.0]*R); b.run(2000)
 avg = b.get_avg_m()         # per-replica spatial mean, flat [R*3]
@@ -992,10 +1100,119 @@ while len(times) < N_target:
         b.refill(retired)                      # fresh Philox stream, back to +easy
 ```
 
+#### Per-replica material parameters (device-to-device variation, F2)
+
+Besides `J` and `T`, both engines accept per-replica material values, so one
+batched run can mix thermal fluctuation and device spread (each replica a
+different device). The `cfg` value is the default of every replica; an
+all-equal array reproduces the `cfg` run **bitwise** (same seed).
+
+| Setter (length `R`) | `BatchedMacrospinGPU` | `BatchedLLGGPU` | Enters |
+|---|---|---|---|
+| `set_Ms` | ✓ | ✓ | H_ani = 2K1/(μ0Ms), a_J ∝ 1/(Ms·d), thermal σ; grid: also exchange 2A/(μ0Ms) and the demag source M = Ms_r·m |
+| `set_K1` | ✓ | ✓ | uniaxial anisotropy |
+| `set_alpha` | ✓ | ✓ | precession prefactor, STT Gilbert→LL map, thermal σ |
+| `set_easy_axis` (`(R,3)` or flat `R*3`) | ✓ | ✓ | easy-axis tilt (normalised per replica; the state is not touched) |
+| `set_d_free` | ✓ | ✓ | STT prefactor **only** |
+| `set_V` | ✓ | — | macrospin thermal volume (σ ∝ 1/√V) |
+
+```python
+R = len(J_list) * n_trials
+b = mm.BatchedMacrospinGPU(R, cfg, dt=1e-13, seed=7)
+b.set_K1(cfg.K1 * (1 + 0.05 * rng.standard_normal(R)))   # σ_K/K = 5 %
+b.set_J(np.repeat(J_list, n_trials)); b.set_T([300.0] * R)
+b.run(n_steps)
+# read back: b.Ms_r, b.K1_r, b.alpha_r, b.easy_r, b.d_free_r (, b.V_r)
+```
+
+What is and is not per replica:
+
+* **Macrospin thickness**: a free-layer thickness spread changes both the STT
+  prefactor and the thermal volume — set **both** `set_d_free(d_r)` and
+  `set_V(area * d_r)`. (Δ = K·V/k_BT varies through `set_K1` and/or `set_V`.)
+  The macrospin has no demag, so no shape-anisotropy change follows from Ms or d.
+* **Grid engine geometry is shared**: cell size, layer thicknesses, the Newell
+  demag kernel, the thermal cell volume and the exchange stiffness `A` are the
+  same for all replicas. `set_d_free` there changes the STT prefactor only, not
+  the grid thickness. Per-replica cell size/thickness is not supported (it would
+  need one demag kernel per replica, i.e. no shared-kernel batching).
+* **Per-replica Ms with demag**: the shared kernel is linear in M, so
+  `H_r = −N·(Ms_r m_r)` is exact. With all-equal Ms the scalar demag path is
+  used (bitwise the pre-F2 result); with distinct Ms an Ms_r-scaled copy of m is
+  formed first (one extra `R·3N` buffer, allocated on first use).
+* Shared across replicas: `H_ext`, `P`, `Lambda`, `beta`, `p`, `A`.
+* **Equivalence with single runs**: replica `r` of a heterogeneous batch equals
+  a separate `R=1` run whose `cfg` holds that replica's values and whose Philox
+  subsequence is shifted with `set_rng_offset(r)` (macrospin) or
+  `set_rng_offset(r*N)` (grid), same seed, T > 0. Measured
+  (`tests/test_replica_params_gpu.cpp`): bitwise in the double build, with and
+  without demag (uniform and layered grids); in the float32 build bitwise except
+  the uniform-grid demag with distinct Ms (~4e-7, the Ms_r·m source is rounded to
+  float once). For the macrospin this holds
+  until the first `refill()` (refilled replicas use subsequence
+  `r + offset + rngid·R`, which depends on `R`).
+
+Demo: `benchmarks/replica_params/run_demo.py` (P_sw(J) with σ_K/K = 5 % vs
+thermal only, macrospin and 16×16 MTJ).
+
 Notebook `notebooks/30_thermal_stt_batched_gpu.py` reproduces the notebook-30
 Néel–Brown P_sw(J)/P_sw(T) sweeps this way (Part B: 5000 replicas × 20000 steps
 in ~0.6 s vs ~2.5 h for the per-trial loop). VRAM scales with `R` — on an 8 GB
 card, R≈1024 fits comfortably for ~10³-cell grids; larger grids cap `R`.
+
+#### Rare-event write-error rate: replica branching (F1, macrospin)
+
+Write-error rates of 10⁻⁶–10⁻⁹ cannot be reached by counting failures. The
+macrospin engine therefore exposes branching primitives, and
+`micromag.rare_event` uses them to run splitting estimators inside one GPU run:
+
+| Engine call (`BatchedMacrospinGPU`) | Meaning |
+|---|---|
+| `set_weights(w)`, `get_weights()` | per-slot statistical weight (default 1) |
+| `resample(src, w)` | one device gather: slot `r` takes the **full** state of old slot `src[r]` (m, J, T, F2 parameters, active flag, step counter) and weight `w[r]`; `src[r] = -1` empties the slot (inactive, reason 3, weight 0) |
+| `get_rng_ids()` | per-slot Philox stream id (audit hook) |
+
+RNG rule: slot `r` draws from Philox subsequence `r + rng_offset + rngid[r]·R`.
+A slot that keeps its own trajectory (`src[r] == r`) keeps its stream, every
+other slot gets `rngid[r] += 1`. Stream ids only increase and different slots
+map to disjoint subsequences, so no (subsequence, counter) pair is ever drawn
+twice: each clone gets fresh, independent noise
+(`tests/test_rare_event_gpu.cpp` checks this, plus bitwise identity of the
+continuing trajectory and same-seed reproducibility).
+
+Drivers (pure numpy, decisions depend only on the present ensemble and a
+seeded generator → bitwise reproducible):
+
+```python
+from micromag import rare_event as rev
+G, Rg = 256, 256                                   # 256 independent ensembles x 256 slots
+b = mm.BatchedMacrospinGPU(G * Rg, cfg, 1e-13, seed=1)
+b.set_J([2.0 * Jc0] * (G * Rg)); b.set_T([300.0] * (G * Rg))
+t = np.arange(0.5, 2.26, 0.125) * 1e-9             # multiples of tau
+res = rev.weighted_ensemble(b, G, t, dt=1e-13, tau=25e-12, x_thr=-0.5, seed=1)
+res.mean(), res.ci(0.95)                           # WER(t) and Student-t CI over the G groups
+res.weight_sum, res.occupancy, res.replica_steps   # audits and cost
+```
+
+* `rev.weighted_ensemble` — weighted ensemble (Huber & Kim 1996): every `tau`
+  the slots of each group are binned in `s = 1 − m_z` (`rev.default_edges()`:
+  log-spaced near `m_z = 1`), every occupied bin gets an equal share of the
+  group's slots and is resampled systematically with child weight
+  `W_bin/n_bin`. Unbiased for any bins, group weight conserved exactly, **all
+  slots stay active**; one run gives the whole WER(t) curve.
+* `rev.fixed_threshold_splitting` — the fixed-threshold time-interval splitting
+  of Roy et al., IEEE TMAG 52, 3402106 (2016), in fixed slots: trajectories
+  with `m_z > mz_split` are split in two (half weight) when a slot is free,
+  trajectories with `m_z <= mz_kill` are discontinued and counted switched.
+  Use `mz_kill <= x_thr` (with `mz_kill = 0`, `x_thr = −0.5` the estimate is
+  6–22 % low (measured against 2²⁰-trial direct MC) because trajectories in transit are already counted switched).
+* `rev.direct` — plain batched MC with the same output format.
+
+The `G` groups never exchange replicas, so they are i.i.d. replicates and the
+CI is the Student-t interval of the group means. Different J per group is
+allowed (set J per slot before the call). Validation against direct MC and the
+Fokker–Planck solution down to ~10⁻¹⁰: `benchmarks/wer_splitting/README.md`.
+Scope: macrospin only (`BatchedLLGGPU` has no per-replica RNG stream ids yet).
 
 ### 8.11 GPU backend portability (AMD / Intel)
 

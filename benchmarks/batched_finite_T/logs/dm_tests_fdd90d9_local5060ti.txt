@@ -1,0 +1,415 @@
+﻿HEAD fdd90d9ce8b5e8246de7350dfe3fb6ed94840175; exe built 2026-12-02 01:32 KST after gpu_rng.hpp (kPhiloxStepStride=8) 01:30 KST; RTX 5060 Ti; run 2026-12-04T22:54:34; filter [depondt],[layered]
+Filters: [depondt],[layered]
+Randomness seeded to: 476456778
+[layered][gpu] RK4 40 ps GPU vs CPU: max|dm| 1.32e-15, <m>_cpu (0.977552 -0.175309 0.073729) <m>_gpu (0.977552 -0.175309 0.073729)
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+unit_tests_gpu.exe is a Catch2 v3.15.0 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+GPU layered dynamics: RK4 GPU == CPU RK4 on a 3+1 nm stack
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(149)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(187): PASSED:
+  CHECK( d < 1e-9 )
+with expansion:
+  0.00000000000000132 < 0.000000001
+
+-------------------------------------------------------------------------------
+GPU layered: unsupported GPU features reject non-uniform z
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(300)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(302): PASSED:
+  REQUIRE_THROWS_AS( DemagFieldPeriodicGPU(g), std::invalid_argument )
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(305): PASSED:
+  REQUIRE_THROWS_AS( BulkDMIFieldGPU(g, 1e-3), std::invalid_argument )
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(306): PASSED:
+  REQUIRE_THROWS_AS( SurfaceAnisotropyFieldGPU(1e-3, g), std::invalid_argument )
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(307): PASSED:
+  REQUIRE_THROWS_AS( ZhangLiSTTGPU(g, {1e11, 0, 0}, 0.5, 0.05), std::invalid_argument )
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(308): PASSED:
+  REQUIRE_NOTHROW( InterfacialDMIFieldGPU(g, 1e-3) )
+
+[layered][batched] (iv) thermal std ratio layer(1nm)/layer(3nm) = 1.7133 (theory 1.7321, 1-sigma sampling ~0.8%)
+-------------------------------------------------------------------------------
+Layered batched (iv): per-layer thermal sigma ~ 1/sqrt(t_k)
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(182)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(209): PASSED:
+  CHECK( std::abs(ratio / std::sqrt(t1 / t0) - 1.0) < 0.04 )
+with expansion:
+  0.01083676507605402 < 0.04
+
+-------------------------------------------------------------------------------
+Layered batched (ii): equal thickness == uniform; forced layered demag engine
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(130)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(134): PASSED:
+  REQUIRE( ge.is_uniform_z() )
+with expansion:
+  true
+
+[layered][batched] (ii) equal-thickness vs uniform 0.00e+00; forced layered demag vs uniform engine 4.22e-15
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(148): PASSED:
+  CHECK( d_eq == 0.0 )
+with expansion:
+  0.0 == 0.0
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(149): PASSED:
+  CHECK( d_lay <= gtol(1e-11, 2e-3) )
+with expansion:
+  0.00000000000000422 <= 0.00000000001
+
+-------------------------------------------------------------------------------
+GPU layered exchange: matches CPU flux form
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(127)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(135): PASSED:
+  REQUIRE( gpu.is_layered() )
+with expansion:
+  true
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(136): PASSED:
+  REQUIRE( gpu.has_geometry() )
+with expansion:
+  true
+
+[layered][gpu] exchange GPU vs CPU (Neumann): 1.77e-16
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(143): PASSED:
+  CHECK( e < 1e-12 )
+with expansion:
+  0.00000000000000018 < 0.000000000001
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(145): PASSED:
+  CHECK( std::abs(gpu.energy(m, mat) / cpu.energy(m, mat) - 1) < 1e-12 )
+with expansion:
+  0.0 < 0.000000000001
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(135): PASSED:
+  REQUIRE( gpu.is_layered() )
+with expansion:
+  true
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(136): PASSED:
+  REQUIRE( gpu.has_geometry() )
+with expansion:
+  true
+
+[layered][gpu] exchange GPU vs CPU (periodic): 2.17e-16
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(143): PASSED:
+  CHECK( e < 1e-12 )
+with expansion:
+  0.00000000000000022 < 0.000000000001
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(145): PASSED:
+  CHECK( std::abs(gpu.energy(m, mat) / cpu.energy(m, mat) - 1) < 1e-12 )
+with expansion:
+  0.0 < 0.000000000001
+
+-------------------------------------------------------------------------------
+Layered batched (i): R=1 reproduces DepondtMertensGPU on a layered grid
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(88)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(103): PASSED:
+  REQUIRE( demag.is_layered() )
+with expansion:
+  true
+
+[layered][batched] (i) R=1 vs Depondt, demag=0: max|dm| 1.22e-15
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(125): PASSED:
+  REQUIRE( d <= (with_demag ? gtol(1e-11, 2e-3) : gtol(1e-12, 1e-4)) )
+with expansion:
+  0.00000000000000122 <= 0.000000000001
+with message:
+  demag=0 max|dm| after 1000 steps = 1.22125e-15
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(103): PASSED:
+  REQUIRE( demag.is_layered() )
+with expansion:
+  true
+
+[layered][batched] (i) R=1 vs Depondt, demag=1: max|dm| 1.55e-15
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(125): PASSED:
+  REQUIRE( d <= (with_demag ? gtol(1e-11, 2e-3) : gtol(1e-12, 1e-4)) )
+with expansion:
+  0.00000000000000155 <= 0.00000000001
+with message:
+  demag=1 max|dm| after 1000 steps = 1.55431e-15
+
+-------------------------------------------------------------------------------
+DepondtMertensGPU: adaptive keeps |m| exact and adapts dt
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(121)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(142): PASSED:
+  REQUIRE( max_norm_dev(m_out) < micromag::gtol(1e-10, 5e-5) )
+with expansion:
+  0.0 < 0.0000000001
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(144): PASSED:
+  REQUIRE( integ.dt() != dt0 )
+with expansion:
+  0.000000000001 != 0.00000000000001
+with message:
+  dt0 = 1e-14  dt_final = 1e-12
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(146): PASSED:
+  REQUIRE( mz / m_out.size() > 0.99 )
+with expansion:
+  1.0 > 0.98999999999999999
+with message:
+  dt0 = 1e-14  dt_final = 1e-12
+
+[layered][gpu] RK45 ~0.1 ns: CPU t=1.0014e-10 <m>(0.859992 -0.493319 -0.090456) | GPU t=1.0014e-10 <m>(0.859992 -0.493319 -0.090456)
+-------------------------------------------------------------------------------
+GPU layered dynamics: RK45 GPU (FieldSumGPU) tracks CPU RK45
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(191)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(226): PASSED:
+  CHECK( (a - b).norm() < 5e-3 )
+with expansion:
+  0.00000000006262426 < 0.005
+
+-------------------------------------------------------------------------------
+DepondtMertensGPU T=0: |m| exact + damps to easy axis
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(48)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(71): PASSED:
+  REQUIRE( dev < micromag::gtol(1e-10, 5e-5) )
+with expansion:
+  0.00000000000001366 < 0.0000000001
+with message:
+  max ||m|-1| = 1.36557e-14
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(76): PASSED:
+  REQUIRE( mz > 0.99 )
+with expansion:
+  0.99999999999998612 > 0.98999999999999999
+with messages:
+  max ||m|-1| = 1.36557e-14
+  <mz> after damping = 1
+
+-------------------------------------------------------------------------------
+DepondtMertensGPU T>0: |m| exact + noise active (free spin)
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(94)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(109): PASSED:
+  REQUIRE( max_norm_dev(m_out) < micromag::gtol(1e-10, 5e-5) )
+with expansion:
+  0.00000000000001399 < 0.0000000001
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(116): PASSED:
+  REQUIRE( moved > 1e-6 )
+with expansion:
+  0.61478626204578024 > 0.000001
+with message:
+  <mx^2+my^2> = 0.614786
+
+[layered][gpu] Heun one-step transverse std ratio layer0/layer1 1.7043 (sqrt3 = 1.7321)
+-------------------------------------------------------------------------------
+GPU layered thermal: Heun and Depondt sigma per layer ∝ 1/sqrt(t_k)
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(230)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(252): PASSED:
+  CHECK( std::abs(r / std::sqrt(3.0) - 1) < 0.03 )
+with expansion:
+  0.0160335868483461 < 0.03
+
+[layered][gpu] Depondt one-step transverse std ratio layer0/layer1 1.7110
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(264): PASSED:
+  CHECK( std::abs(r / std::sqrt(3.0) - 1) < 0.03 )
+with expansion:
+  0.01218238358546497 < 0.03
+
+-------------------------------------------------------------------------------
+DepondtMertensGPU: constructor
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(38)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(41): PASSED:
+  REQUIRE( integ.dt() == 1e-13 )
+with expansion:
+  0.0000000000001 == 0.0000000000001
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(42): PASSED:
+  REQUIRE_THROWS_AS( DepondtMertensGPU(g, -1e-13), std::invalid_argument )
+
+-------------------------------------------------------------------------------
+DepondtMertensGPU: therm_sigma ~ 1/sqrt(dt)
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(81)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(85): PASSED:
+  REQUIRE( s1 > 0.0 )
+with expansion:
+  2533880.0011700103059411 > 0.0
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(86): PASSED:
+  REQUIRE_THAT( s1 / s2, WithinRel(std::sqrt(2.0), 1e-9) )
+with expansion:
+  1.41421356237309492 and 1.41421356237309515 are within 1e-07% of each other
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(87): PASSED:
+  REQUIRE( DepondtMertensGPU::therm_sigma(mat, 1e-13, 2e-9,2e-9,2e-9, 0.0) == 0.0 )
+with expansion:
+  0.0 == 0.0
+
+-------------------------------------------------------------------------------
+Layered batched (iii): batched layered demag == LayeredDemagFieldGPU per
+replica
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(153)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(159): PASSED:
+  REQUIRE( bd.is_layered() )
+with expansion:
+  true
+
+[layered][batched] (iii) batched vs single layered demag: max|dH|/max|H| 0.00e+00
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(179): PASSED:
+  CHECK( dmax / hmax <= gtol(1e-15, 1e-6) )
+with expansion:
+  0.0 <= 0.000000000000001
+
+[layered][gpu] T1 equal thickness 6.71e-13; T2 fine-grid average 5.98e-13
+-------------------------------------------------------------------------------
+GPU layered demag T1/T2: equal thickness and fine-grid average
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(89)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(123): PASSED:
+  CHECK( e1 < kTolDemag )
+with expansion:
+  0.00000000000067146 < 0.00000000001
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(124): PASSED:
+  CHECK( e2 < kTolDemag )
+with expansion:
+  0.00000000000059756 < 0.00000000001
+
+[layered][batched] (v) J=5e+11 A/m^2: P_sw layered 0.016, uniform 1.5nm 0.031  (|diff|/se = 1.17)
+[layered][batched] (v) J=8e+11 A/m^2: P_sw layered 0.445, uniform 1.5nm 0.539  (|diff|/se = 2.12)
+[layered][batched] (v) J=1.2e+12 A/m^2: P_sw layered 0.941, uniform 1.5nm 0.945  (|diff|/se = 0.19)
+-------------------------------------------------------------------------------
+Layered batched (v): MTJ-like free layer P_sw(J) layered vs uniform, same nz
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(213)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(260): PASSED:
+  CHECK( worst_z < 3.5 )
+with expansion:
+  2.12157934122174696 < 3.5
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(262): PASSED:
+  CHECK( pl.front() < pl.back() )
+with expansion:
+  0.015625 < 0.94140625
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_batched_gpu.cpp(263): PASSED:
+  CHECK( pf.front() < pf.back() )
+with expansion:
+  0.03125 < 0.9453125
+
+-------------------------------------------------------------------------------
+DepondtMertensGPU FDT: Langevin <mz> in a field
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(154)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(185): PASSED:
+  REQUIRE( max_norm_dev(m) < micromag::gtol(1e-10, 5e-5) )
+with expansion:
+  0.0000000000000403 < 0.0000000001
+with message:
+  <mz> = 0.664744  Langevin L(3) = 0.671636
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_depondt_integrator_gpu.cpp(186): PASSED:
+  REQUIRE_THAT( mz_mean, WithinAbs(L, 0.06) )
+with expansion:
+  0.66474360826152878 is within 0.06 of 0.67163648998035597
+with message:
+  <mz> = 0.664744  Langevin L(3) = 0.671636
+
+[layered][gpu] MinimizeGPU layered: 2000 steps <m>=(0.69174 0.69170 0.20749); uniform 1nm: 2000 steps <m>=(0.69174 0.69170 0.20749)
+-------------------------------------------------------------------------------
+GPU layered MinimizeGPU: runs on a layered grid (smoke)
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(268)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(295): PASSED:
+  CHECK( std::isfinite(ml.x) )
+with expansion:
+  true
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(296): PASSED:
+  CHECK( ml.x >= 0.69 - 1e-9 )
+with expansion:
+  0.69173817262127435 >= 0.68999999899999997
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(297): PASSED:
+  CHECK( (ml - mu).norm() < 1e-2 )
+with expansion:
+  0.00000000001125557 < 0.01
+
+-------------------------------------------------------------------------------
+GPU layered demag: matches CPU layered demag
+-------------------------------------------------------------------------------
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(72)
+...............................................................................
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(79): PASSED:
+  REQUIRE( cpu.is_layered() )
+with expansion:
+  true
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(80): PASSED:
+  REQUIRE( gpu.is_layered() )
+with expansion:
+  true
+
+[layered][gpu] GPU vs CPU layered demag: field 3.18e-16 energy 0.00e+00
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(85): PASSED:
+  CHECK( e < kTolDemag )
+with expansion:
+  0.00000000000000032 < 0.00000000001
+
+D:\Claude-Code-R\Claude-SpinDynamics\tests\test_layered_gpu.cpp(86): PASSED:
+  CHECK( eE < kTolDemag )
+with expansion:
+  0.0 < 0.00000000001
+
+===============================================================================
+All tests passed (53 assertions in 19 test cases)
+

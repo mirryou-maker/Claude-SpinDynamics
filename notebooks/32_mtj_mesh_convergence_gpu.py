@@ -56,16 +56,28 @@ def cfg():
     return c
 
 def measure_Jc0(grid, dt_, t_ns=3.0):
-    """min +J switching a 2%-tilted uniform state at T=0."""
-    Jgrid = np.arange(0.15e12, 3.01e12, 0.15e12)
-    R = len(Jgrid)
-    b = mm.BatchedLLGGPU(R, grid, cfg(), dt_, seed=1); b.enable_demag()
-    b.set_J(list(Jgrid)); b.set_T([0.0]*R)
-    b.set_uniform(0.02, 0.0, np.sqrt(1-0.02**2))
-    b.run(int(t_ns*1e-9/dt_))
-    mz = np.array(b.get_avg_m()).reshape(R,3)[:,2]
-    sw = np.where(mz < -0.5)[0]
-    return float(Jgrid[sw[0]]) if len(sw) else float("nan")
+    """min +J switching a 2%-tilted uniform state at T=0.
+
+    Two batched passes: a coarse 0.05e12 grid brackets the threshold, then 41
+    points across the bracket resolve it to 0.00125e12 (< 1 % of J_c0)."""
+    def first_switch(Jgrid):
+        R = len(Jgrid)
+        b = mm.BatchedLLGGPU(R, grid, cfg(), dt_, seed=1); b.enable_demag()
+        b.set_J(list(Jgrid)); b.set_T([0.0]*R)
+        b.set_uniform(0.02, 0.0, np.sqrt(1-0.02**2))
+        b.run(int(t_ns*1e-9/dt_))
+        mz = np.array(b.get_avg_m()).reshape(R,3)[:,2]
+        sw = np.where(mz < -0.5)[0]
+        return int(sw[0]) if len(sw) else -1
+    coarse = np.arange(0.05e12, 3.001e12, 0.05e12)
+    i = first_switch(coarse)
+    if i < 0:
+        return float("nan")
+    if i == 0:
+        return float(coarse[0])
+    fine = np.linspace(coarse[i-1], coarse[i], 41)
+    j = first_switch(fine)
+    return float(fine[j]) if j >= 0 else float(coarse[i])
 
 results = {}
 for n in MESHES:

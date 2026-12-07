@@ -1,0 +1,5 @@
+uniform 3nm x1       <m_perp^2>/2=0.0337+-0.0005 <|m_avg|>=0.9778 reversed=0.0000 (63s)
+uniform 1.5nm x2     <m_perp^2>/2=0.0357+-0.0006 <|m_avg|>=0.9733 reversed=0.0000 (67s)
+layered (1,2)        <m_perp^2>/2=0.0359+-0.0006 <|m_avg|>=0.9736 reversed=0.0000 (69s)
+uniform 1nm x3       <m_perp^2>/2=0.0340+-0.0006 <|m_avg|>=0.9723 reversed=0.0000 (26s)
+uniform 0.5nm x6     <m_perp^2>/2=0.0374+-0.0007 <|m_avg|>=0.9718 reversed=0.0035 (65s)

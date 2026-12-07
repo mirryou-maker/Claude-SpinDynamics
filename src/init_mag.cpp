@@ -90,7 +90,7 @@ VectorField3D two_domain(const StructuredGrid& g, Vec3 m1, Vec3 m2,
 
     const Real cx = 0.5 * g.nx() * g.dx();
     const Real cy = 0.5 * g.ny() * g.dy();
-    const Real cz = 0.5 * g.nz() * g.dz();
+    const Real cz = 0.5 * g.extent().z;   // layer-aware
 
     for (Index iz = 0; iz < g.nz(); ++iz)
     for (Index iy = 0; iy < g.ny(); ++iy)
@@ -100,7 +100,7 @@ VectorField3D two_domain(const StructuredGrid& g, Vec3 m1, Vec3 m2,
             Real y = (static_cast<Real>(iy) + 0.5) * g.dy() - cy;
             side1 = (y <= 0);
         } else if (axis == 'z') {
-            Real z = (static_cast<Real>(iz) + 0.5) * g.dz() - cz;
+            Real z = g.cell_center(0, 0, iz).z - cz;
             side1 = (z <= 0);
         } else {
             Real x = (static_cast<Real>(ix) + 0.5) * g.dx() - cx;

@@ -1,35 +1,37 @@
-﻿// heun_integrator_gpu.cu ??G8: GPU Heun integrator (SLLG finite-T)
+﻿// heun_integrator_gpu.cu — G8: GPU Heun integrator (SLLG finite-T)
 //
 // Stratonovich Heun scheme:
-//   1. Generate 管^n once per step: N(0, ?) via cuRAND
-//      ? = sqrt(2慣 k_B T / (關? Ms 款? V ?t))  [A/m]
+//   1. Generate η^n once per step: N(0, σ) via cuRAND
+//      σ = sqrt(2α k_B T / (μ₀ Ms γ₀ V Δt))  [A/m]
 //
 //   Predictor:
-//     H = H_eff(m^n) + 管^n
+//     H = H_eff(m^n) + η^n
 //     k1 = f(m^n, H)
-//     m_pred = normalize(m^n + dt쨌k1)
+//     m_pred = normalize(m^n + dt·k1)
 //
-//   Corrector (SAME 管^n ??Stratonovich):
-//     H = H_eff(m_pred) + 管^n
+//   Corrector (SAME η^n — Stratonovich):
+//     H = H_eff(m_pred) + η^n
 //     k2 = f(m_pred, H)
-//     m^{n+1} = normalize(m^n + dt/2쨌(k1 + k2))
+//     m^{n+1} = normalize(m^n + dt/2*(k1 + k2))
 //
 // T_K=0: ?=0, cuRAND skipped, gives deterministic Heun ODE integrator.
 //
 // GPUMagState buffer reuse:
-//   d_m_     ??m^n
-//   d_m0_    ??m_pred
-//   d_ki_    ??k1
-//   d_k_acc_ ??k2
+//   d_m_     → m^n
+//   d_m0_    → m_pred
+//   d_ki_    → k1
+//   d_k_acc_ → k2
 
 #ifdef MICROMAG_CUDA
 
 #include <cuda_runtime.h>
 #include <curand.h>
 #include <cmath>
+#include <vector>
 #include <stdexcept>
 #include <string>
 
+#include "micromag/cuda_sync_debug.hpp"
 #include "micromag/field_kernels_gpu.hpp"
 #include "micromag/gpu_real.hpp"
 #include "micromag/heun_integrator_gpu.hpp"
@@ -102,14 +104,41 @@ static bool heun_do_capture(cudaStream_t s, void*& exec_out, F body) {
     return true;
 }
 
+// Layered grids: noise[c*N + idx] *= scale[layer(idx)]  (scale = sqrt(t_0/t_k)).
+__global__ static void heun_scale_noise_by_layer(GReal* __restrict__ noise,
+                                                 const double* __restrict__ scale,
+                                                 int N, int nxy) {
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= 3 * N) return;
+    const int k = (i % N) / nxy;
+    noise[i] = static_cast<GReal>(static_cast<double>(noise[i]) * scale[k]);
+}
+
+static void heun_apply_layer_scale(void* d_noise, void* d_scale, int N, int nxy, void* s) {
+    if (!d_scale) return;
+    const int blk = 256, grd = (3 * N + blk - 1) / blk;
+    heun_scale_noise_by_layer<<<grd, blk, 0, static_cast<cudaStream_t>(s)>>>(
+        static_cast<GReal*>(d_noise), static_cast<const double*>(d_scale), N, nxy);
+    MICROMAG_KERNEL_CHECK();
+}
+
 // ---------------------------------------------------------------------------
 // Constructor / Destructor
 // ---------------------------------------------------------------------------
 HeunIntegratorGPU::HeunIntegratorGPU(const StructuredGrid& grid,
                                        Real dt, unsigned seed)
     : state_(grid), dt_(dt),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz())
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz(0))
 {
+    // Layered grid: sigma_k = sigma(t_0) * sqrt(t_0/t_k)  (sigma ∝ 1/sqrt(V_k)).
+    if (!grid.is_uniform_z()) {
+        std::vector<double> sc(static_cast<size_t>(grid.nz()));
+        for (Index k = 0; k < grid.nz(); ++k)
+            sc[static_cast<size_t>(k)] = std::sqrt(grid.dz(0) / grid.dz(k));
+        CUDA_CHECK(cudaMalloc(&d_layer_scale_, sc.size() * sizeof(double)));
+        CUDA_CHECK(cudaMemcpy(d_layer_scale_, sc.data(), sc.size() * sizeof(double),
+                              cudaMemcpyHostToDevice));
+    }
     // N_pad: 3*N rounded up to even (cuRAND requirement)
     const size_t N3 = 3 * state_.N();
     N_pad_ = (N3 % 2 == 0) ? N3 : N3 + 1;
@@ -127,10 +156,11 @@ HeunIntegratorGPU::~HeunIntegratorGPU() {
     if (curand_gen_)
         curandDestroyGenerator(static_cast<curandGenerator_t>(curand_gen_));
     cudaFree(d_noise_);
+    if (d_layer_scale_) cudaFree(d_layer_scale_);
 }
 
 // ---------------------------------------------------------------------------
-// run_half ??accumulate fields into d_H, compute torque into d_ki
+// run_half — accumulate fields into d_H, compute torque into d_ki
 // ---------------------------------------------------------------------------
 void HeunIntegratorGPU::run_half(
     const Material& mat,
@@ -253,13 +283,13 @@ void HeunIntegratorGPU::step(
 
     // T>0: thermal noise — cannot use Graph (cuRAND must run each step)
     if (thermal) {
-        // ? = sqrt(2慣 k_B T / (關? Ms 款? V dt))
+        // σ = sqrt(2α k_B T / (μ₀ Ms γ₀ V dt))
         const Real V   = dx_ * dy_ * dz_;
         const Real num = 2.0 * mat.alpha * constants::k_B * T_K;
         const Real den = constants::mu_0 * constants::mu_0 * mat.Ms * constants::gamma_0 * V * h;
         const double sig = std::sqrt(num / den);
 
-        // cuRAND: fills d_noise_[N_pad_] with N(0, sig) ??type matches GReal.
+        // cuRAND: fills d_noise_[N_pad_] with N(0, sig) -- type matches GReal.
 #ifdef MICROMAG_FLOAT32
         CURAND_CHECK(curandGenerateNormal(
             static_cast<curandGenerator_t>(curand_gen_),
@@ -271,6 +301,8 @@ void HeunIntegratorGPU::step(
             static_cast<double*>(d_noise_),
             static_cast<size_t>(N_pad_), 0.0, sig));
 #endif
+        heun_apply_layer_scale(d_noise_, d_layer_scale_, N,
+                               state_.nx() * state_.ny(), state_.stream());
     }
 
     // Predictor: k1 = f(m^n, H_eff + η^n);  m_pred = normalize(m^n + dt·k1)
@@ -289,7 +321,7 @@ void HeunIntegratorGPU::step(
 }
 
 // ---------------------------------------------------------------------------
-// run_half ??FieldSumGPU overload
+// run_half — FieldSumGPU overload
 // ---------------------------------------------------------------------------
 void HeunIntegratorGPU::run_half(
     const Material& mat,
@@ -387,6 +419,8 @@ void HeunIntegratorGPU::step(
         static_cast<double*>(d_noise_),
         static_cast<size_t>(N_pad_), 0.0, sig));
 #endif
+    heun_apply_layer_scale(d_noise_, d_layer_scale_, N,
+                           state_.nx() * state_.ny(), state_.stream());
 
     run_half(mat, state_.d_m(), state_.d_H(), state_.d_ki(),
              demag, extra_fields, true, torques);

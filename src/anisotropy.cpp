@@ -47,7 +47,7 @@ void UniaxialAnisotropyField::accumulate(const VectorField3D& m,
 
 Real UniaxialAnisotropyField::energy(const VectorField3D& m,
                                       const Material& mat) const {
-    const Real dV = m.grid().cell_volume();
+    const StructuredGrid& g = m.grid();   // cell_volume_at: layer-aware dV
 
     if (matf_) {
         const Real k2_mat = mat.Ku2;
@@ -62,7 +62,7 @@ Real UniaxialAnisotropyField::energy(const VectorField3D& m,
             u = u / u_norm;
 
             const Real c = m[idx].dot(u);
-            E -= (K1 * c * c + k2_mat * c * c * c * c) * dV;
+            E -= (K1 * c * c + k2_mat * c * c * c * c) * g.cell_volume_at(idx);
         }
         return E;
     }
@@ -77,7 +77,7 @@ Real UniaxialAnisotropyField::energy(const VectorField3D& m,
     Real E = 0;
     for (Index idx = 0; idx < m.size(); ++idx) {
         const Real c = m[idx].dot(u);
-        E -= (mat.K_uniaxial * c * c + mat.Ku2 * c * c * c * c) * dV;
+        E -= (mat.K_uniaxial * c * c + mat.Ku2 * c * c * c * c) * g.cell_volume_at(idx);
     }
     return E;
 }

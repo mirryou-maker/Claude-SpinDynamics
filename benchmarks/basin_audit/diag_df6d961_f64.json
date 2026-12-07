@@ -1,0 +1,119 @@
+{
+ "build_dir": "D:/Claude-Code-R/CSD_old_df6d961/build/windows-msvc-cuda/python",
+ "repo_head": "fdd90d9",
+ "results": [
+  {
+   "DD": 0.49992844976705625,
+   "dt": 1e-12,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 29158764.48904963,
+   "converged": false,
+   "Q": 0.02905056186674859,
+   "mz": 0.7697726693316096,
+   "n_core_cells": 0
+  },
+  {
+   "DD": 0.49992844976705625,
+   "dt": 2e-13,
+   "max_steps": 20000,
+   "steps_ret": 7400,
+   "max_torque_Am": 67.46973366032626,
+   "converged": true,
+   "Q": -0.8723377303551236,
+   "mz": 0.9873575419042295,
+   "n_core_cells": 25
+  },
+  {
+   "DD": 0.6799480366673024,
+   "dt": 1e-12,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 29270860.213858154,
+   "converged": false,
+   "Q": -0.8660649028791526,
+   "mz": 0.5904546322970647,
+   "n_core_cells": 1230
+  },
+  {
+   "DD": 0.6799480366673024,
+   "dt": 2e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 2969.6766462464866,
+   "converged": false,
+   "Q": -0.9021764908610133,
+   "mz": 0.8105352047640075,
+   "n_core_cells": 881
+  },
+  {
+   "DD": 0.7899096231240019,
+   "dt": 1e-12,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 29485757.10995975,
+   "converged": false,
+   "Q": -1.502143409550795,
+   "mz": 0.17993350026453117,
+   "n_core_cells": 3820
+  },
+  {
+   "DD": 0.7899096231240019,
+   "dt": 2e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 8825.894047593107,
+   "converged": false,
+   "Q": -0.8785948656032151,
+   "mz": 0.3273637693980375,
+   "n_core_cells": 3289
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 1e-12,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 29662300.622921668,
+   "converged": false,
+   "Q": -3.0862098496697667,
+   "mz": 0.13170652694483964,
+   "n_core_cells": 4099
+  },
+  {
+   "DD": 0.9100738310045188,
+   "dt": 2e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 85539.69798823114,
+   "converged": false,
+   "Q": -0.8431335828762213,
+   "mz": 0.2079748711513307,
+   "n_core_cells": 3895
+  },
+  {
+   "DD": 1.0000836244546418,
+   "dt": 1e-12,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 29837169.074179027,
+   "converged": false,
+   "Q": -3.9212359798765317,
+   "mz": 0.1183985532283255,
+   "n_core_cells": 4200
+  },
+  {
+   "DD": 1.0000836244546418,
+   "dt": 2e-13,
+   "max_steps": 20000,
+   "steps_ret": 20000,
+   "max_torque_Am": 11321.382620592933,
+   "converged": false,
+   "Q": -0.7989396023673647,
+   "mz": 0.15646792261378087,
+   "n_core_cells": 4162
+  }
+ ],
+ "module_commit": "df6d961",
+ "module_note": "separate git worktree at df6d961 (July 2026 P1 data commit), built 2026-12-06",
+ "repo_head_note": "repo_head = HEAD of the working repo when the script ran, NOT the module build"
+}

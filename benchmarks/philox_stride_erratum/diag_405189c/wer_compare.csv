@@ -1,0 +1,62 @@
+quantity,old,new
+S11a WE: estimate/MC,0.955 -- 1.033,0.970 -- 1.051
+S11a WE: max|z| vs MC,2.14,1.34
+S11a fixed(kill -0.5): estimate/MC,0.938 -- 1.055,0.922 -- 1.046
+S11a fixed(kill -0.5): max|z| vs MC,2.08,1.82
+S11a fixed(kill 0): estimate/MC,0.780 -- 0.940,0.802 -- 0.990
+S11a fixed(kill 0): max|z| vs MC,17.80,18.64
+S11a fixed(kill 0): min z vs MC,-17.8,-18.6
+S11 text: kill0 lowers estimate by (%),6 -- 22,1 -- 20
+S11a: direct MC vs FP max|z|,0.96,1.08
+S11b WE i=1.5 dt=5e-14: pooled/FP,0.993 -- 1.021,0.988 -- 1.023
+S11b WE i=1.5 dt=5e-14: max|z|,1.42,1.22
+S11b WE i=1.5 dt=5e-14: dispersion,0.78 -- 1.34,0.86 -- 1.40
+S11b WE i=1.5 dt=5e-14: WER range (FP),0.16 -- 3e-10,0.16 -- 3e-10
+S11b WE i=1.5 dt=1e-13: pooled/FP,1.005 -- 1.049,0.998 -- 1.018
+S11b WE i=1.5 dt=1e-13: max|z|,3.36,1.22
+S11b WE i=1.5 dt=1e-13: dispersion,0.64 -- 1.11,0.76 -- 1.22
+S11b WE i=1.5 dt=1e-13: WER range (FP),0.16 -- 3e-10,0.16 -- 3e-10
+S11b WE i=2: pooled/FP,0.984 -- 1.004,0.987 -- 1.009
+S11b WE i=2: max|z|,0.90,1.09
+S11b WE i=2: dispersion,0.60 -- 1.17,0.57 -- 1.12
+S11b WE i=2: WER range (FP),0.52 -- 3.9e-10,0.52 -- 3.9e-10
+S11b WE i=3: pooled/FP,0.985 -- 1.004,1.000 -- 1.022
+S11b WE i=3: max|z|,0.64,0.98
+S11b WE i=3: dispersion,0.45 -- 1.02,0.58 -- 1.04
+S11b WE i=3: WER range (FP),0.92 -- 7.3e-11,0.92 -- 7.3e-11
+S11b fixed i=2: pooled/FP,0.969 -- 1.150,0.875 -- 1.199
+S11b fixed i=2: max|z|,1.91,2.60
+S11b fixed i=2: dispersion,0.53 -- 1.27,0.36 -- 1.56
+S11b fixed i=2: WER range (FP),0.52 -- 3.9e-10,0.52 -- 3.9e-10
+S11 text: WE dispersion (all cases),0.45 -- 1.34,0.57 -- 1.40
+"S11 text: chi2 of 8 runs vs FP (WE rows, 8 dof)",0.3 -- 15.3,1.3 -- 14.1
+main: max |pooled/FP-1| over Fig.6 WE cases (%),2.1,2.3
+main: lowest FP WER in Fig.6 WE cases,7.3e-11,7.3e-11
+SI: i=1.5 dt=1e-13 excess for t>=3 ns (%),2.8 -- 4.9,-0.2 -- 1.4
+SI: i=1.5 dt=1e-13 max|z| for t>=3 ns,3.36,0.86
+Methods: i=1.5 dt=1e-13 excess below 1e-7 (%),3.5 -- 4.9,-0.2 -- 0.8
+S11 ref: i=2 pooled tail (<1e-6) min ratio,0.984,0.991
+S11 ref: i=2 pooled tail max|z|,0.90,0.74
+S11 ref: i=3 pooled tail (<1e-6) min ratio,0.985,1.002
+S11 ref: i=3 pooled tail max|z|,0.64,0.92
+S11 dt: i=2 dt 1e-13 vs 5e-14 max|z|,1.25,1.59
+Table wereff WER~0.1-0.5: FP WER,0.16 / 0.52 / 0.12,0.16 / 0.52 / 0.12
+Table wereff WER~0.1-0.5: WE gain,0.57 / 0.28 / 0.68,0.47 / 0.32 / 0.66
+Table wereff WER~0.1-0.5: fixed gain,0.87 / 1.1 / 1.2,1.1 / 1 / 1
+Table wereff WER~2e-3: FP WER,0.0017 / 0.0016 / 0.0059,0.0017 / 0.0016 / 0.0059
+Table wereff WER~2e-3: WE gain,12 / 13 / 4.7,13 / 13 / 4.5
+Table wereff WER~2e-3: fixed gain,6.3 / 4.2 / 1.9,6 / 4.6 / 2.1
+Table wereff WER~3e-6: FP WER,3.3e-06 / 3.7e-06,3.3e-06 / 3.7e-06
+Table wereff WER~3e-6: WE gain,2.7e+03 / 2.9e+03,3.7e+03 / 2.2e+03
+Table wereff WER~3e-6: fixed gain,3.6e+02 / 2.8e+02,2.9e+02 / 2.4e+02
+Table wereff WER~1.5e-9: FP WER,1.4e-09 / 1.8e-09 / 1.5e-09,1.4e-09 / 1.8e-09 / 1.5e-09
+Table wereff WER~1.5e-9: WE gain,4.2e+06 / 2.5e+06 / 2e+06,4.4e+06 / 2.5e+06 / 2.5e+06
+Table wereff WER~1.5e-9: fixed gain,4.6e+04 / 2.1e+05 / 6e+05,4.3e+05 / 1.7e+05 / 3.1e+05
+Table wereff: min occupancy fixed i=1.5/2/3,1.000 / 0.910 / 0.189,1.000 / 0.889 / 0.165
+Table wereff: min occupancy WE,1.000 / 1.000 / 1.000,1.000 / 1.000 / 1.000
+S11 text: max group-weight deviation,6.9e-15,8.4e-15
+S11 eff example i=2 t=2.125: rel SE,5.8%,5.8%
+S11 eff example: steps for 10% (WE),4.7e+08,4.8e+08
+S11 eff example: steps for 10% (direct),1.2e+15,1.2e+15
+S11 eff example: FP WER,1.8e-09,1.8e-09
+S11 eff example: replica-steps per group,5.4e+06,5.4e+06

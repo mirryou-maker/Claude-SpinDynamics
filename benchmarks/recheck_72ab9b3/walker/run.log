@@ -1,0 +1,9 @@
+--- cuFFT_f64 ---
+  24 points
+--- cuFFT_f32 ---
+  24 points
+--- VkFFT_f64 ---
+  24 points
+--- VkFFT_f32 ---
+  24 points
+wrote D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\recheck_72ab9b3\walker\cs_velocities_multifft.json

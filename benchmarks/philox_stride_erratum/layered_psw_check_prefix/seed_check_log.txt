@@ -1,0 +1,4 @@
+layered (1,2) seed101      J=5.0e+11: first 256 -> 0.082; replicas 256..1023 -> 0.120 (se 0.018); all 1024 -> 0.110
+layered (1,2) seed101      J=8.0e+11: first 256 -> 0.418; replicas 256..1023 -> 0.424 (se 0.018); all 1024 -> 0.423
+uniform 1.5nm x2 seed202   J=5.0e+11: first 256 -> 0.145; replicas 256..1023 -> 0.107 (se 0.018); all 1024 -> 0.116
+uniform 1.5nm x2 seed202   J=8.0e+11: first 256 -> 0.512; replicas 256..1023 -> 0.478 (se 0.018); all 1024 -> 0.486

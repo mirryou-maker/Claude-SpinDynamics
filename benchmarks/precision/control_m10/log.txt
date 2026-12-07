@@ -1,0 +1,10 @@
+f64 relaxed wall x=128.000 nm <mx>=-0.653 <my>=+0.000
+f64 H=    0.0  v=+9.88188e-14 m/s  v/H/mob1d=+nan  quad=0.000  mx=-0.653 my=+0.000  (154s)
+f64 H=    1.0  v=-3.85844e-03 m/s  v/H/mob1d=-0.9157  quad=0.005  mx=-0.653 my=+0.000  (153s)
+f32 relaxed wall x=128.000 nm <mx>=-0.653 <my>=+0.000
+f32+comp H=    0.0  v=+2.12663e-04 m/s  v/H/mob1d=+nan  quad=0.011  mx=-0.653 my=-0.000  (76s)
+f32+comp H=    1.0  v=-3.64544e-03 m/s  v/H/mob1d=-0.8651  quad=0.005  mx=-0.653 my=+0.000  (65s)
+f32 relaxed wall x=128.001 nm <mx>=-0.653 <my>=-0.000
+f32+comp H=    0.0  v=+2.05709e-04 m/s  v/H/mob1d=+nan  quad=0.019  mx=-0.653 my=-0.000  (65s)
+f32+comp H=    1.0  v=-3.65433e-03 m/s  v/H/mob1d=-0.8672  quad=0.005  mx=-0.653 my=+0.000  (133s)
+DONE

@@ -306,7 +306,8 @@ void bind_gpu(py::module_& m) {
             .def_readwrite("dt",            &Opts::dt)
             .def_readwrite("max_steps",     &Opts::max_steps)
             .def_readwrite("check_every",   &Opts::check_every)
-            .def_readwrite("throw_on_max",  &Opts::throw_on_max);
+            .def_readwrite("throw_on_max",  &Opts::throw_on_max)
+            .def_readwrite("limit_dt",      &Opts::limit_dt);
     }
 
     py::class_<RelaxGPU>(m, "RelaxGPU")
@@ -356,7 +357,9 @@ void bind_gpu(py::module_& m) {
              py::arg("mat"), py::arg("demag"), py::arg("extra_fields"),
              "Compute max |m x H_eff| using FieldSumGPU.")
         .def_property_readonly("grid", &RelaxGPU::grid,
-             py::return_value_policy::reference_internal);
+             py::return_value_policy::reference_internal)
+        .def_property_readonly("last_dt", &RelaxGPU::last_dt,
+             "Step [s] used by the last run() after the limit_dt stability cap.");
 
     {
         using Opts = MinimizeGPU::Options;
@@ -456,6 +459,12 @@ void bind_gpu(py::module_& m) {
              "One full RK4 step with FieldSumGPU + SpinTorqueSumGPU (STT/SOT). "
              "Spin torques are applied after LLG torque at each RK4 stage.")
         .def_property("dt", &RK4IntegratorGPU::dt, &RK4IntegratorGPU::set_dt)
+        .def_property("compensated", &RK4IntegratorGPU::compensated,
+                      &RK4IntegratorGPU::set_compensated,
+                      "Compensated (Kahan-style) state update: keeps the rounding "
+                      "residual of m in an extra 3N buffer so increments below the "
+                      "round-off of m are not lost (float32 build, slow dynamics). "
+                      "Default False.")
         .def("max_angle_gpu", &RK4IntegratorGPU::max_angle_gpu,
              "Maximum misalignment angle between adjacent spins (degrees). "
              "Computed on GPU; only 1 double transferred D2H per call.")
@@ -646,6 +655,7 @@ void bind_gpu(py::module_& m) {
         .def_readwrite("P",      &BatchedMacrospinConfig::P)
         .def_readwrite("Lambda", &BatchedMacrospinConfig::Lambda)
         .def_readwrite("beta",   &BatchedMacrospinConfig::beta)
+        .def_readwrite("gilbert_form", &BatchedMacrospinConfig::gilbert_form)
         .def_readwrite("p",      &BatchedMacrospinConfig::p);
 
     py::class_<BatchedMacrospinGPU>(m, "BatchedMacrospinGPU")
@@ -653,6 +663,35 @@ void bind_gpu(py::module_& m) {
              py::arg("R"), py::arg("cfg"), py::arg("dt"), py::arg("seed") = 42u)
         .def("set_J",     &BatchedMacrospinGPU::set_J,     py::arg("J"))
         .def("set_T",     &BatchedMacrospinGPU::set_T,     py::arg("T"))
+        // F2: per-replica material parameters (defaults = cfg values; an
+        // all-equal array reproduces the cfg run bitwise).
+        .def("set_Ms",     &BatchedMacrospinGPU::set_Ms,     py::arg("Ms"),
+             "Per-replica saturation magnetisation [A/m], length R.")
+        .def("set_K1",     &BatchedMacrospinGPU::set_K1,     py::arg("K1"),
+             "Per-replica uniaxial anisotropy [J/m^3], length R.")
+        .def("set_alpha",  &BatchedMacrospinGPU::set_alpha,  py::arg("alpha"),
+             "Per-replica Gilbert damping, length R.")
+        .def("set_d_free", &BatchedMacrospinGPU::set_d_free, py::arg("d_free"),
+             "Per-replica free-layer thickness [m] in the STT prefactor ONLY, length R.")
+        .def("set_easy_axis",
+             [](BatchedMacrospinGPU& self, py::array_t<double, py::array::c_style | py::array::forcecast> e) {
+                 std::vector<double> v(e.data(), e.data() + e.size());
+                 self.set_easy_axis(v);
+             }, py::arg("easy"),
+             "Per-replica easy axis, array (R,3) or flat R*3 (normalised per replica). "
+             "Does not touch the state.")
+        .def("set_rng_offset", &BatchedMacrospinGPU::set_rng_offset, py::arg("offset"),
+             "Philox subsequence offset (default 0). R=1 with offset = r (macrospin) / "
+             "r*N (grid) reproduces replica r of a batch with the same seed.")
+        .def_property_readonly("Ms_r",     &BatchedMacrospinGPU::Ms_r)
+        .def_property_readonly("K1_r",     &BatchedMacrospinGPU::K1_r)
+        .def_property_readonly("alpha_r",  &BatchedMacrospinGPU::alpha_r)
+        .def_property_readonly("easy_r",   &BatchedMacrospinGPU::easy_r)
+        .def_property_readonly("d_free_r", &BatchedMacrospinGPU::d_free_r)
+        .def("set_V",      &BatchedMacrospinGPU::set_V,      py::arg("V"),
+             "Per-replica thermal volume [m^3], length R. A macrospin thickness "
+             "variation changes both d_free and V (V = area*d_free).")
+        .def_property_readonly("V_r",      &BatchedMacrospinGPU::V_r)
         .def("set_state", &BatchedMacrospinGPU::set_state, py::arg("m"))
         .def("run",       &BatchedMacrospinGPU::run,       py::arg("n_steps"))
         .def("get_state", &BatchedMacrospinGPU::get_state)
@@ -667,12 +706,23 @@ void bind_gpu(py::module_& m) {
         .def("refill",        &BatchedMacrospinGPU::refill,
              py::arg("slots"), py::arg("state") = std::vector<double>{},
              "Refill retired slots with a fresh RNG stream (Phase 2.4).")
+        // F1: rare-event branching primitives (driver: micromag.rare_event)
+        .def("set_weights", &BatchedMacrospinGPU::set_weights, py::arg("w"),
+             "Per-slot statistical weights (length R, finite, >= 0; default 1).")
+        .def("get_weights", [](const BatchedMacrospinGPU& self) { return self.weights(); },
+             "Per-slot statistical weights (copy).")
+        .def("resample", &BatchedMacrospinGPU::resample, py::arg("src"), py::arg("w"),
+             "Device gather: slot r takes the full state of old slot src[r] (-1 = empty "
+             "slot) and weight w[r]. Slots with src[r] != r get a fresh Philox stream.")
+        .def("get_rng_ids", &BatchedMacrospinGPU::get_rng_ids,
+             "Per-slot Philox stream ids (audit hook; only increase).")
         .def_property_readonly("R", &BatchedMacrospinGPU::R)
         .def_property_readonly("step_index", &BatchedMacrospinGPU::step_index);
 
     // ------------------------------------------------------------------
     // BatchedLLGGPU — Task 2 Phase 2.1: multi-cell (N>1) replica batching
     // with exchange (Neumann) + uniaxial + Zeeman + STT + thermal.
+    // Accepts uniform and layered grids (StructuredGrid.layered(...)).
     // ------------------------------------------------------------------
     py::class_<BatchedLLGConfig>(m, "BatchedLLGConfig")
         .def(py::init<>())
@@ -686,6 +736,7 @@ void bind_gpu(py::module_& m) {
         .def_readwrite("P",      &BatchedLLGConfig::P)
         .def_readwrite("Lambda", &BatchedLLGConfig::Lambda)
         .def_readwrite("beta",   &BatchedLLGConfig::beta)
+        .def_readwrite("gilbert_form", &BatchedLLGConfig::gilbert_form)
         .def_readwrite("p",      &BatchedLLGConfig::p);
 
     py::class_<BatchedLLGGPU>(m, "BatchedLLGGPU")
@@ -694,8 +745,35 @@ void bind_gpu(py::module_& m) {
              py::arg("R"), py::arg("grid"), py::arg("cfg"), py::arg("dt"), py::arg("seed") = 42u)
         .def("set_J",       &BatchedLLGGPU::set_J,       py::arg("J"))
         .def("set_T",       &BatchedLLGGPU::set_T,       py::arg("T"))
-        .def("enable_demag",   &BatchedLLGGPU::enable_demag,
-             "Enable replica-batched demag (cuFFT batch=R). Call before run().")
+        // F2: per-replica material parameters (defaults = cfg values; an
+        // all-equal array reproduces the cfg run bitwise).
+        .def("set_Ms",     &BatchedLLGGPU::set_Ms,     py::arg("Ms"),
+             "Per-replica saturation magnetisation [A/m], length R.")
+        .def("set_K1",     &BatchedLLGGPU::set_K1,     py::arg("K1"),
+             "Per-replica uniaxial anisotropy [J/m^3], length R.")
+        .def("set_alpha",  &BatchedLLGGPU::set_alpha,  py::arg("alpha"),
+             "Per-replica Gilbert damping, length R.")
+        .def("set_d_free", &BatchedLLGGPU::set_d_free, py::arg("d_free"),
+             "Per-replica free-layer thickness [m] in the STT prefactor ONLY, length R.")
+        .def("set_easy_axis",
+             [](BatchedLLGGPU& self, py::array_t<double, py::array::c_style | py::array::forcecast> e) {
+                 std::vector<double> v(e.data(), e.data() + e.size());
+                 self.set_easy_axis(v);
+             }, py::arg("easy"),
+             "Per-replica easy axis, array (R,3) or flat R*3 (normalised per replica). "
+             "Does not touch the state.")
+        .def("set_rng_offset", &BatchedLLGGPU::set_rng_offset, py::arg("offset"),
+             "Philox subsequence offset (default 0). R=1 with offset = r (macrospin) / "
+             "r*N (grid) reproduces replica r of a batch with the same seed.")
+        .def_property_readonly("Ms_r",     &BatchedLLGGPU::Ms_r)
+        .def_property_readonly("K1_r",     &BatchedLLGGPU::K1_r)
+        .def_property_readonly("alpha_r",  &BatchedLLGGPU::alpha_r)
+        .def_property_readonly("easy_r",   &BatchedLLGGPU::easy_r)
+        .def_property_readonly("d_free_r", &BatchedLLGGPU::d_free_r)
+        .def("enable_demag",   &BatchedLLGGPU::enable_demag, py::arg("force_layered") = false,
+             "Enable replica-batched demag (cuFFT batch=R). Call before run(). "
+             "Layered grids use the layered engine; force_layered=True selects it "
+             "on a uniform grid too.")
         .def_property_readonly("demag_enabled", &BatchedLLGGPU::demag_enabled)
         .def("set_state",   &BatchedLLGGPU::set_state,   py::arg("m"))
         .def("set_uniform", &BatchedLLGGPU::set_uniform, py::arg("mx"), py::arg("my"), py::arg("mz"))
@@ -713,7 +791,11 @@ void bind_gpu(py::module_& m) {
 
     // Base interface — registered before derived classes
     py::class_<ISpinTorqueGPU, std::shared_ptr<ISpinTorqueGPU>>(
-            m, "ISpinTorqueGPU");
+            m, "ISpinTorqueGPU")
+        .def_property("gilbert_form", &ISpinTorqueGPU::gilbert_form,
+                      &ISpinTorqueGPU::set_gilbert_form,
+                      "True (default): Gilbert-form torque converted to LL with "
+                      "mat.alpha (mumax3). False: legacy unconverted torque.");
 
     py::class_<SpinTorqueSumGPU>(m, "SpinTorqueSumGPU")
         .def(py::init<>(),

@@ -1,0 +1,19 @@
+0 %
+2026. 11. 27. (금) 22:05:36 KST
+magnum.np 2.2.0  torch 2.14.1+cu126  precision=f32  GPU=NVIDIA GeForce RTX 3070 Ti
+scenario     cells   ms/eval      IQR
+S1           65536     0.714    0.008
+S2           10000     0.568    0.002
+S3          540000     5.292    0.003
+S5         2500000    21.885    0.002
+
+appended to /home/cyyou/repos/Claude-SpinDynamics/benchmarks/results/all_solvers.json
+magnum.np 2.2.0  torch 2.14.1+cu126  precision=f64  GPU=NVIDIA GeForce RTX 3070 Ti
+scenario     cells   ms/eval      IQR
+S1           65536     2.174    0.000
+S2           10000     0.586    0.000
+S3          540000    22.205    0.001
+S5         2500000    92.427    0.006
+
+appended to /home/cyyou/repos/Claude-SpinDynamics/benchmarks/results/all_solvers.json
+2026. 11. 27. (금) 22:06:30 KST

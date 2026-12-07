@@ -1,4 +1,4 @@
-﻿// rk45_integrator_gpu.cu ??GPU DOPRI5 adaptive LLG integrator
+﻿// rk45_integrator_gpu.cu — GPU DOPRI5 adaptive LLG integrator
 //
 // DOPRI5 Butcher tableau (Dormand-Prince, FSAL):
 //   k1 = f(m)
@@ -8,10 +8,10 @@
 //   k5 = f(m + h*(19372/6561*k1 - 25360/2187*k2 + 64448/6561*k3 - 212/729*k4))
 //   k6 = f(m + h*(9017/3168*k1 - 355/33*k2 + 46732/5247*k3 + 49/176*k4 - 5103/18656*k5))
 //   m5 = m + h*(35/384*k1 + 500/1113*k3 + 125/192*k4 - 2187/6784*k5 + 11/84*k6)
-//   k7 = f(m5)                            ??FSAL: reused as k1 of next step
+//   k7 = f(m5)                            ← FSAL: reused as k1 of next step
 //   err = h*(e1*k1 + e3*k3 + e4*k4 + e5*k5 + e6*k6 + e7*k7)
 //
-// Per-step D2H: one scalar double (error norm) ??negligible vs. demag cost.
+// Per-step D2H: one scalar double (error norm) — negligible vs. demag cost.
 
 #ifdef MICROMAG_CUDA
 
@@ -59,7 +59,7 @@ void RK45IntegratorGPU::alloc_scratch(size_t N) {
 }
 
 // ---------------------------------------------------------------------------
-// eval_ki: compute H_eff(d_m_in) and LLG torque ??d_ki_out
+// eval_ki: compute H_eff(d_m_in) and LLG torque → d_ki_out
 // ---------------------------------------------------------------------------
 void RK45IntegratorGPU::eval_ki(
     const Material& mat,
@@ -114,7 +114,7 @@ void RK45IntegratorGPU::eval_ki(
 }
 
 // ---------------------------------------------------------------------------
-// step ??one DOPRI5 trial-accept loop; returns dt taken
+// step — one DOPRI5 trial-accept loop; returns dt taken
 // ---------------------------------------------------------------------------
 Real RK45IntegratorGPU::step(
     const Material& mat,
@@ -172,7 +172,7 @@ Real RK45IntegratorGPU::step(
             launch_normalize(state_.d_m(), N, s);
             state_.sync();
 
-            // FSAL: k7 ??k1 for next step
+            // FSAL: k7 → k1 for next step
             std::swap(d_k1_, d_k7_);
             k1_valid_ = true;
 
@@ -183,7 +183,7 @@ Real RK45IntegratorGPU::step(
             return static_cast<Real>(h);
         }
 
-        // Reject step: reduce dt, retry (k1 still valid ??m unchanged)
+        // Reject step: reduce dt, retry (k1 still valid — m unchanged)
         dt_ = static_cast<Real>(std::max(
             static_cast<double>(opts_.dt_min),
             dt_ * std::max(static_cast<double>(opts_.fac_min), fac_raw)));
@@ -192,12 +192,12 @@ Real RK45IntegratorGPU::step(
 
         if (dt_ <= opts_.dt_min)
             throw std::runtime_error(
-                "RK45IntegratorGPU: step size reached minimum ??solution may be stiff");
+                "RK45IntegratorGPU: step size reached minimum — solution may be stiff");
     }
 }
 
 // ---------------------------------------------------------------------------
-// eval_ki ??FieldSumGPU overload (optional spin torques)
+// eval_ki — FieldSumGPU overload (optional spin torques)
 // ---------------------------------------------------------------------------
 void RK45IntegratorGPU::eval_ki(
     const Material& mat, IDemagGPU& demag, FieldSumGPU& extra_fields,
@@ -218,7 +218,7 @@ void RK45IntegratorGPU::eval_ki(
 }
 
 // ---------------------------------------------------------------------------
-// step ??FieldSumGPU overload (no spin torques)
+// step — FieldSumGPU overload (no spin torques)
 // ---------------------------------------------------------------------------
 Real RK45IntegratorGPU::step(
     const Material& mat, IDemagGPU& demag, FieldSumGPU& extra_fields)
@@ -365,7 +365,7 @@ Real RK45IntegratorGPU::step(
 
         if (dt_ <= opts_.dt_min)
             throw std::runtime_error(
-                "RK45IntegratorGPU: step size reached minimum ??solution may be stiff");
+                "RK45IntegratorGPU: step size reached minimum — solution may be stiff");
     }
 }
 

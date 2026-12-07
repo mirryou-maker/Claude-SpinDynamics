@@ -1,0 +1,13 @@
+[Claude-SD double] SP#2  lex=5.686 nm  cells/lex=1.5  relaxer=relax  threshold=1.0 A/m
+  d/lex          grid   <mx>/Ms   <my>/Ms   <mz>/Ms  steps@H=0  |mxH|@H=0
+   0.50         4x2x1    1.0000    0.0000    0.0000      63800      0.973   Hc/Ms=-0.0606 all_converged=True
+   1.00         8x2x1    1.0000    0.0000    0.0000      23600      0.953   Hc/Ms=-0.0605 all_converged=True
+   2.00        15x3x1    1.0000    0.0000    0.0000      17200      0.978   Hc/Ms=-0.0601 all_converged=True
+   5.00        38x8x1    0.9999    0.0000    0.0000      27000      0.979   Hc/Ms=-0.0578 all_converged=True
+  10.00       75x15x2    0.9990    0.0001   -0.0000     719400      0.999   Hc/Ms=-0.0559 all_converged=True
+  15.00      112x22x2    0.9786    0.0793    0.0000      45000      0.961   Hc/Ms=-0.0545 all_converged=True
+  20.00      150x30x3    0.9701    0.0819    0.0000      43800      0.986   Hc/Ms=-0.0228 all_converged=True
+  25.00      187x37x4    0.9657    0.0790   -0.0000      48400      0.991   Hc/Ms=-0.0227 all_converged=True
+  30.00      225x45x4    0.9627    0.0756    0.0000      50800      0.971   Hc/Ms=-0.0226 all_converged=True
+
+wrote D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\recheck_72ab9b3\sp2\sp2_remanence_double.csv

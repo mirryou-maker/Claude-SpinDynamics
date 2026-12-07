@@ -1,0 +1,152 @@
+{
+ "what": "mumax3_tiled",
+ "repeats": 3,
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 2060, 595.99.02, 300 MHz, 2115 MHz, 405 MHz, 48, 9.34 W, 0 %, 5 MiB, 6144 MiB, P8\n",
+ "cases": [
+  {
+   "case": "1",
+   "gap_cells": 1,
+   "gap_over_size": 1,
+   "R": 16,
+   "grid_side": 8,
+   "grid_cells": 64,
+   "chunk_steps": 1608,
+   "chunks": 5,
+   "thr_all": [
+    72365.58467750318,
+    72223.86791948968,
+    72298.45423916317
+   ],
+   "thr_rep_step_per_s": 72298.45423916317,
+   "thr_iqr": 70.8583790067496,
+   "s_per_step": 0.00022130486977041066
+  },
+  {
+   "case": "1",
+   "gap_cells": 1,
+   "gap_over_size": 1,
+   "R": 64,
+   "grid_side": 16,
+   "grid_cells": 256,
+   "chunk_steps": 1793,
+   "chunks": 5,
+   "thr_all": [
+    287993.57684834633,
+    287934.82639670337,
+    287860.6042464909
+   ],
+   "thr_rep_step_per_s": 287934.82639670337,
+   "thr_iqr": 66.48630092770327,
+   "s_per_step": 0.00022227252187904405
+  },
+  {
+   "case": "1",
+   "gap_cells": 1,
+   "gap_over_size": 1,
+   "R": 256,
+   "grid_side": 32,
+   "grid_cells": 1024,
+   "chunk_steps": 1736,
+   "chunks": 5,
+   "thr_all": [
+    1116116.4449645493,
+    1116052.5594412696,
+    1116939.055950023
+   ],
+   "thr_rep_step_per_s": 1116116.4449645493,
+   "thr_iqr": 443.2482543766964,
+   "s_per_step": 0.00022936674856370494
+  },
+  {
+   "case": "1",
+   "gap_cells": 1,
+   "gap_over_size": 1,
+   "R": 1024,
+   "grid_side": 64,
+   "grid_cells": 4096,
+   "chunk_steps": 1522,
+   "chunks": 5,
+   "thr_all": [
+    3896841.213512607,
+    3900124.9963677255,
+    3877300.050910121
+   ],
+   "thr_rep_step_per_s": 3896841.213512607,
+   "thr_iqr": 11412.472728802357,
+   "s_per_step": 0.00026277693749727306
+  },
+  {
+   "case": "1",
+   "gap_cells": 3,
+   "gap_over_size": 3,
+   "R": 16,
+   "grid_side": 16,
+   "grid_cells": 256,
+   "chunk_steps": 1772,
+   "chunks": 5,
+   "thr_all": [
+    71850.34619692607,
+    72215.35346606276,
+    71896.46241582991
+   ],
+   "thr_rep_step_per_s": 71896.46241582991,
+   "thr_iqr": 182.50363456836203,
+   "s_per_step": 0.00022254224286391558
+  },
+  {
+   "case": "1",
+   "gap_cells": 3,
+   "gap_over_size": 3,
+   "R": 64,
+   "grid_side": 32,
+   "grid_cells": 1024,
+   "chunk_steps": 1730,
+   "chunks": 5,
+   "thr_all": [
+    277739.2388735252,
+    277849.34514804307,
+    277412.2601729443
+   ],
+   "thr_rep_step_per_s": 277739.2388735252,
+   "thr_iqr": 218.5424875494209,
+   "s_per_step": 0.00023043197014428288
+  },
+  {
+   "case": "1",
+   "gap_cells": 3,
+   "gap_over_size": 3,
+   "R": 256,
+   "grid_side": 64,
+   "grid_cells": 4096,
+   "chunk_steps": 1502,
+   "chunks": 5,
+   "thr_all": [
+    967506.9809126225,
+    966791.3948935514,
+    967163.8453914957
+   ],
+   "thr_rep_step_per_s": 967163.8453914957,
+   "thr_iqr": 357.7930095355259,
+   "s_per_step": 0.00026469144935455525
+  },
+  {
+   "case": "1",
+   "gap_cells": 3,
+   "gap_over_size": 3,
+   "R": 1024,
+   "grid_side": 128,
+   "grid_cells": 16384,
+   "chunk_steps": 1343,
+   "chunks": 5,
+   "thr_all": [
+    3454879.9276074213,
+    3456945.9411892467,
+    3452371.6510048863
+   ],
+   "thr_rep_step_per_s": 3454879.9276074213,
+   "thr_iqr": 2287.1450921804644,
+   "s_per_step": 0.00029639235558300345
+  }
+ ],
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 2060, 595.99.02, 1890 MHz, 2115 MHz, 7000 MHz, 61, 72.42 W, 91 %, 5 MiB, 6144 MiB, P0\n"
+}

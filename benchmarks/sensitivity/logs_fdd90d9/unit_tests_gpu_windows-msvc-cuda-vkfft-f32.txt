@@ -1,0 +1,32 @@
+Randomness seeded to: 1299445295
+[batched][demag] replica independence: max|H_batch - H_R1| = 0.00e+00 A/m
+[batched][demag] 16x16x1 R=1 (GReal 4 B): vs DemagFieldGPU 3.25e-07, vs CPU double 3.56e-07 (max|dH|/max|H|)
+[batched][demag] 16x16x1 R=3 (GReal 4 B): vs DemagFieldGPU 3.25e-07, vs CPU double 3.70e-07 (max|dH|/max|H|)
+[batched][demag] 9x7x3 R=1 (GReal 4 B): vs DemagFieldGPU 2.01e-07, vs CPU double 1.67e-07 (max|dH|/max|H|)
+[batched][demag] 9x7x3 R=3 (GReal 4 B): vs DemagFieldGPU 2.01e-07, vs CPU double 1.92e-07 (max|dH|/max|H|)
+[F2] macrospin uniform-array vs default: max|dm| = 0.000e+00
+[layered][batched] (iv) thermal std ratio layer(1nm)/layer(3nm) = 1.7133 (theory 1.7321, 1-sigma sampling ~0.8%)
+[layered][gpu] GPU vs CPU layered demag: field 2.10e-07 energy 7.66e-08
+[layered][batched] (i) R=1 vs Depondt, demag=0: max|dm| 7.15e-07
+[layered][batched] (i) R=1 vs Depondt, demag=1: max|dm| 7.15e-07
+[layered][gpu] exchange GPU vs CPU (Neumann): 4.65e-08
+[layered][gpu] exchange GPU vs CPU (periodic): 5.11e-08
+[F2] LLG heterogeneous batch vs R=1 runs (nz=1, demag=0): max|dm| = 0.000e+00 (replica spread 7.892e-01)
+[F2] LLG heterogeneous batch vs R=1 runs (nz=1, demag=1): max|dm| = 0.000e+00 (replica spread 8.449e-01)
+[F2] LLG heterogeneous batch vs R=1 runs (nz=3, demag=1): max|dm| = 0.000e+00 (replica spread 7.495e-01)
+[F2] macrospin heterogeneous batch vs R=1 runs: max|dm| = 0.000e+00
+[layered][gpu] T1 equal thickness 3.33e-07; T2 fine-grid average 3.76e-07
+[layered][batched] (ii) equal-thickness vs uniform 0.00e+00; forced layered demag vs uniform engine 7.75e-07
+[F2] LLG uniform-array vs default (nz=1, demag=0): max|dm| = 0.000e+00
+[F2] LLG uniform-array vs default (nz=1, demag=1): max|dm| = 0.000e+00
+[F2] LLG uniform-array vs default (nz=3, demag=1): max|dm| = 0.000e+00
+[layered][gpu] MinimizeGPU layered: 2000 steps <m>=(0.69174 0.69170 0.20749); uniform 1nm: 2000 steps <m>=(0.69174 0.69170 0.20749)
+[farfield][gpu] 192x128x1 (4,4,1 nm) random m: GPU vs CPU  new 1.24e-06  legacy 1.23e-06
+[layered][gpu] Heun one-step transverse std ratio layer0/layer1 1.7644 (sqrt3 = 1.7321)
+[layered][gpu] Depondt one-step transverse std ratio layer0/layer1 1.7110
+[layered][batched] (iii) batched vs single layered demag: max|dH|/max|H| 0.00e+00
+[layered][gpu] RK4 40 ps GPU vs CPU: max|dm| 3.56e-07, <m>_cpu (0.977552 -0.175309 0.073729) <m>_gpu (0.977552 -0.175309 0.073729)
+[layered][gpu] RK45 ~0.1 ns: CPU t=1.0014e-10 <m>(0.859992 -0.493319 -0.090456) | GPU t=1.0000e-10 <m>(0.859254 -0.494820 -0.090097)
+===============================================================================
+All tests passed (7829 assertions in 163 test cases)
+

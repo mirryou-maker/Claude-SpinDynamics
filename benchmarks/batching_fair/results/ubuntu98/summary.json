@@ -1,0 +1,331 @@
+{
+ "cases": {
+  "macro": {
+   "batched_f64": 27321559.285963986,
+   "batched_f64_R": 1024,
+   "seq_f64": 93146.15627921215,
+   "conc_f64_nomps": 93444.79703231719,
+   "conc_f64_nomps_K": 1,
+   "conc_f64_mps": 1012349.5681197029,
+   "conc_f64_mps_K": 32,
+   "speedup_vs_best_csd_alt_f64": 26.988265858314087,
+   "speedup_vs_seq_f64": 293.31923481700835,
+   "batched_f64_byR": {
+    "1": 93146.15627921215,
+    "64": 5019525.772352618,
+    "256": 6833322.441415273,
+    "1024": 27321559.285963986
+   },
+   "batched_f32": null,
+   "batched_f32_R": null,
+   "conc_f32_best": null,
+   "mx3_single": null,
+   "mx3_conc_best": null,
+   "mx3_tiled_g1": 3747401.86081477,
+   "mx3_tiled_g1_R": 1024,
+   "mx3_tiled_g3": 3735157.1501309033,
+   "mx3_tiled_g3_R": 1024,
+   "best_alt_all": "mumax3 타일 g=1×",
+   "best_alt_all_thr": 3747401.86081477,
+   "speedup_f32_vs_best_alt_all": null,
+   "best_alt_no_g1": "mumax3 타일 g=3×",
+   "speedup_f32_vs_best_alt_no_g1": null,
+   "speedup_f64_vs_best_alt_all": 7.290800480102142,
+   "best_indep": "CSD K 프로세스 + MPS",
+   "best_indep_thr": 1012349.5681197029,
+   "speedup_f64_vs_indep": 26.988265858314087,
+   "best_all": "mumax3 타일 gap=1×",
+   "best_all_thr": 3747401.86081477,
+   "speedup_f64_vs_all": 7.290800480102142
+  },
+  "8": {
+   "batched_f64": 1230964.384121418,
+   "batched_f64_R": 1024,
+   "seq_f64": 11794.123119556332,
+   "conc_f64_nomps": 11993.40222210732,
+   "conc_f64_nomps_K": 1,
+   "conc_f64_mps": 62933.072774565735,
+   "conc_f64_mps_K": 16,
+   "speedup_vs_best_csd_alt_f64": 19.559896408219075,
+   "speedup_vs_seq_f64": 104.37099660934555,
+   "batched_f64_byR": {
+    "1": 11794.123119556332,
+    "64": 472984.4689615991,
+    "256": 952869.2033525604,
+    "1024": 1230964.384121418
+   },
+   "batched_f32": null,
+   "batched_f32_R": null,
+   "conc_f32_best": null,
+   "mx3_single": 5174.753227143041,
+   "mx3_conc_best": null,
+   "mx3_tiled_g1": 810782.1946616119,
+   "mx3_tiled_g1_R": 1024,
+   "mx3_tiled_g3": 202860.1700902612,
+   "mx3_tiled_g3_R": 256,
+   "best_alt_all": "mumax3 타일 g=1×",
+   "best_alt_all_thr": 810782.1946616119,
+   "speedup_f32_vs_best_alt_all": null,
+   "best_alt_no_g1": "mumax3 타일 g=3×",
+   "speedup_f32_vs_best_alt_no_g1": null,
+   "speedup_f64_vs_best_alt_all": 1.518242990813548,
+   "best_indep": "CSD K 프로세스 + MPS",
+   "best_indep_thr": 62933.072774565735,
+   "speedup_f64_vs_indep": 19.559896408219075,
+   "best_all": "mumax3 타일 gap=1×",
+   "best_all_thr": 810782.1946616119,
+   "speedup_f64_vs_all": 1.518242990813548
+  },
+  "16": {
+   "batched_f64": 295947.2620720712,
+   "batched_f64_R": 1024,
+   "seq_f64": 6983.218414478777,
+   "conc_f64_nomps": 6952.436703645528,
+   "conc_f64_nomps_K": 1,
+   "conc_f64_mps": 53092.153315762465,
+   "conc_f64_mps_K": 16,
+   "speedup_vs_best_csd_alt_f64": 5.574218478424528,
+   "speedup_vs_seq_f64": 42.37978028275097,
+   "batched_f64_byR": {
+    "1": 6983.218414478777,
+    "64": 210051.95183452428,
+    "256": 269537.5756108867,
+    "1024": 295947.2620720712
+   },
+   "batched_f32": null,
+   "batched_f32_R": null,
+   "conc_f32_best": null,
+   "mx3_single": 4438.798079681187,
+   "mx3_conc_best": 13342.961291998196,
+   "mx3_tiled_g1": 202279.28100451903,
+   "mx3_tiled_g1_R": 256,
+   "mx3_tiled_g3": 50665.3339650967,
+   "mx3_tiled_g3_R": 64,
+   "best_alt_all": "mumax3 타일 g=1×",
+   "best_alt_all_thr": 202279.28100451903,
+   "speedup_f32_vs_best_alt_all": null,
+   "best_alt_no_g1": "CSD 동시 f64",
+   "speedup_f32_vs_best_alt_no_g1": null,
+   "speedup_f64_vs_best_alt_all": 1.4630626557618602,
+   "best_indep": "CSD K 프로세스 + MPS",
+   "best_indep_thr": 53092.153315762465,
+   "speedup_f64_vs_indep": 5.574218478424528,
+   "best_all": "mumax3 타일 gap=1×",
+   "best_all_thr": 202279.28100451903,
+   "speedup_f64_vs_all": 1.4630626557618602
+  },
+  "32": {
+   "batched_f64": 65816.57011509057,
+   "batched_f64_R": 1024,
+   "seq_f64": 5972.049688660675,
+   "conc_f64_nomps": 6007.0262490826335,
+   "conc_f64_nomps_K": 1,
+   "conc_f64_mps": 39287.889971247314,
+   "conc_f64_mps_K": 24,
+   "speedup_vs_best_csd_alt_f64": 1.6752380991511167,
+   "speedup_vs_seq_f64": 11.020767332203988,
+   "batched_f64_byR": {
+    "1": 5972.049688660675,
+    "64": 57687.675337897206,
+    "256": 64524.56171602518,
+    "1024": 65816.57011509057
+   },
+   "batched_f32": null,
+   "batched_f32_R": null,
+   "conc_f32_best": null,
+   "mx3_single": 4105.539423583691,
+   "mx3_conc_best": null,
+   "mx3_tiled_g1": 50675.201006316,
+   "mx3_tiled_g1_R": 64,
+   "mx3_tiled_g3": 12779.608299544267,
+   "mx3_tiled_g3_R": 16,
+   "best_alt_all": "mumax3 타일 g=1×",
+   "best_alt_all_thr": 50675.201006316,
+   "speedup_f32_vs_best_alt_all": null,
+   "best_alt_no_g1": "CSD 동시 f64",
+   "speedup_f32_vs_best_alt_no_g1": null,
+   "speedup_f64_vs_best_alt_all": 1.2987924824785084,
+   "best_indep": "CSD K 프로세스 + MPS",
+   "best_indep_thr": 39287.889971247314,
+   "speedup_f64_vs_indep": 1.6752380991511167,
+   "best_all": "mumax3 타일 gap=1×",
+   "best_all_thr": 50675.201006316,
+   "speedup_f64_vs_all": 1.2987924824785084
+  },
+  "64": {
+   "batched_f64": 13285.420367719937,
+   "batched_f64_R": 1024,
+   "seq_f64": 4765.510005770779,
+   "conc_f64_nomps": 4794.2684095547675,
+   "conc_f64_nomps_K": 1,
+   "conc_f64_mps": 12829.811629330032,
+   "conc_f64_mps_K": 32,
+   "speedup_vs_best_csd_alt_f64": 1.035511724688798,
+   "speedup_vs_seq_f64": 2.7878276095595225,
+   "batched_f64_byR": {
+    "1": 4765.510005770779,
+    "64": 13030.2134740363,
+    "256": 13224.859063665674,
+    "1024": 13285.420367719937
+   },
+   "batched_f32": null,
+   "batched_f32_R": null,
+   "conc_f32_best": null,
+   "mx3_single": 3712.4291738257502,
+   "mx3_conc_best": 11545.011407710876,
+   "mx3_tiled_g1": null,
+   "mx3_tiled_g1_R": null,
+   "mx3_tiled_g3": null,
+   "mx3_tiled_g3_R": null,
+   "best_alt_all": "CSD 동시 f64",
+   "best_alt_all_thr": 12829.811629330032,
+   "speedup_f32_vs_best_alt_all": null,
+   "best_alt_no_g1": "CSD 동시 f64",
+   "speedup_f32_vs_best_alt_no_g1": null,
+   "speedup_f64_vs_best_alt_all": 1.035511724688798,
+   "best_indep": "CSD K 프로세스 + MPS",
+   "best_indep_thr": 12829.811629330032,
+   "speedup_f64_vs_indep": 1.035511724688798,
+   "best_all": "CSD K 프로세스 + MPS",
+   "best_all_thr": 12829.811629330032,
+   "speedup_f64_vs_all": 1.035511724688798
+  },
+  "128": {
+   "batched_f64": null,
+   "batched_f64_R": null,
+   "seq_f64": null,
+   "conc_f64_nomps": null,
+   "conc_f64_nomps_K": null,
+   "conc_f64_mps": null,
+   "conc_f64_mps_K": null,
+   "speedup_vs_best_csd_alt_f64": null,
+   "speedup_vs_seq_f64": null,
+   "batched_f64_byR": {},
+   "batched_f32": null,
+   "batched_f32_R": null,
+   "conc_f32_best": null,
+   "mx3_single": null,
+   "mx3_conc_best": null,
+   "mx3_tiled_g1": null,
+   "mx3_tiled_g1_R": null,
+   "mx3_tiled_g3": null,
+   "mx3_tiled_g3_R": null,
+   "best_alt_all": null,
+   "best_alt_all_thr": null,
+   "speedup_f32_vs_best_alt_all": null,
+   "best_alt_no_g1": null,
+   "speedup_f32_vs_best_alt_no_g1": null,
+   "speedup_f64_vs_best_alt_all": null,
+   "best_indep": null,
+   "best_indep_thr": null,
+   "speedup_f64_vs_indep": null,
+   "best_all": null,
+   "best_all_thr": null,
+   "speedup_f64_vs_all": null
+  }
+ },
+ "psw": {
+  "Claude-SD batched (R=768, 한 번 실행)": {
+   "250000000000.0": [
+    0.15234375,
+    0.022459610609583836,
+    256
+   ],
+   "260000000000.0": [
+    0.4453125,
+    0.031062517438611176,
+    256
+   ],
+   "270000000000.0": [
+    0.7890625,
+    0.025498381619427555,
+    256
+   ]
+  },
+  "Claude-SD R=1 단일 실행 768회 (8 프로세스)": {
+   "250000000000.0": [
+    0.171875,
+    0.023579485288378197,
+    256
+   ],
+   "260000000000.0": [
+    0.45703125,
+    0.031134391562742603,
+    256
+   ],
+   "270000000000.0": [
+    0.76953125,
+    0.026320805197112895,
+    256
+   ]
+  },
+  "mumax3 고립 단일 실행 (J당 96회)": {
+   "250000000000.0": [
+    0.17708333333333334,
+    0.038961095230382395,
+    96
+   ],
+   "260000000000.0": [
+    0.4583333333333333,
+    0.050853536513461146,
+    96
+   ],
+   "270000000000.0": [
+    0.7395833333333334,
+    0.04479116198036088,
+    96
+   ]
+  },
+  "mumax3 타일 gap=7× (R=64, 사실상 고립)": {
+   "250000000000.0": [
+    0.140625,
+    0.04345428801032615,
+    64
+   ],
+   "260000000000.0": [
+    0.515625,
+    0.062469474967654204,
+    64
+   ],
+   "270000000000.0": [
+    0.78125,
+    0.051674830294230284,
+    64
+   ]
+  },
+  "mumax3 타일 gap=3× (R=256)": {
+   "250000000000.0": [
+    0.13671875,
+    0.02147188690678224,
+    256
+   ],
+   "260000000000.0": [
+    0.43359375,
+    0.030973161893160215,
+    256
+   ],
+   "270000000000.0": [
+    0.7578125,
+    0.026775448966514053,
+    256
+   ]
+  },
+  "mumax3 타일 gap=1× (R=256)": {
+   "250000000000.0": [
+    0.1484375,
+    0.02222082080660694,
+    256
+   ],
+   "260000000000.0": [
+    0.40625,
+    0.03069576883887053,
+    256
+   ],
+   "270000000000.0": [
+    0.765625,
+    0.026475472093214762,
+    256
+   ]
+  }
+ }
+}

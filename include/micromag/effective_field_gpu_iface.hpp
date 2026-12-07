@@ -65,6 +65,10 @@ public:
 
     std::size_t size() const { return fields_.size(); }
 
+    // Registered fields, in add() order (read-only; e.g. MinimizeGPU looks up
+    // ZeemanFieldGPU members to weight their energy correctly).
+    const std::vector<IEffectiveFieldGPU*>& fields() const { return fields_; }
+
     // Route all registered fields (and future calls) to a shared CUDA stream.
     // When set, accumulate_gpu_ptr omits cudaDeviceSynchronize() between fields
     // because stream ordering guarantees serial execution.

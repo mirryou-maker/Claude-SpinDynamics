@@ -1,7 +1,7 @@
-﻿// spin_torque_gpu.cu ??GPU spin torque CUDA kernels.
+﻿// spin_torque_gpu.cu — GPU spin torque CUDA kernels.
 //
-// All buffers: component-major [3횞N] on device.
-// Kernel conventions: idx ??[0, N), x-comp at [idx], y at [N+idx], z at [2N+idx].
+// All buffers: component-major [3×N] on device.
+// Kernel conventions: idx ∈ [0, N), x-comp at [idx], y at [N+idx], z at [2N+idx].
 //
 // Each kernel adds to d_dm_out (uses +=) so it can be called after LLG torque.
 
@@ -14,6 +14,7 @@
 
 #include "micromag/gpu_real.hpp"
 #include "micromag/spin_torque_gpu.hpp"
+#include "micromag/spin_torque.hpp"
 
 #define CUDA_CHECK(call) do { \
     cudaError_t _e = (call); \
@@ -26,15 +27,15 @@ namespace micromag {
 // ---------------------------------------------------------------------------
 // SlonczewskiSTT kernel
 //
-// ? = a_J [m횞(m횞p?)] + b_J [m횞p?]
+// τ = a_J [m×(m×p̂)] + b_J [m×p̂]
 // ---------------------------------------------------------------------------
-// base = γ₀ħJ / (2·e·Ms·d)   [1/s]; the polarisation enters through the
+// base = γ₀ħJ / (e·Ms·d)   [1/s]; the polarisation enters through the
 // mumax3 angular efficiency ε(m·p) = P·Λ²/((Λ²+1)+(Λ²−1)(m·p)). Λ→∞ recovers
 // the constant-ε (=P) form; Λ=1 gives ε=P/2 (mumax3 default). Field-like term
 // b_J = −β·a_J (a_J is now angle-dependent).
 __global__ static void kernel_slonczewski(
     GReal* dm_out, const GReal* m, int N,
-    double base, double Pval, double lam2, double beta,
+    double base, double Pval, double lam2, double k1, double k2,
     double px, double py, double pz)
 {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -44,8 +45,9 @@ __global__ static void kernel_slonczewski(
 
     const double mdotp = mx*px + my*py + mz*pz;
     const double eps   = Pval * lam2 / ((lam2 + 1.0) + (lam2 - 1.0) * mdotp);
-    const double aJ = base * eps;
-    const double bJ = -beta * aJ;
+    // LL coefficients: (k1, k2) = Gilbert->LL map of (1, -β), times a_J.
+    const double aJ = base * eps * k1;
+    const double bJ = base * eps * k2;
 
     const double mxpx = my*pz - mz*py;
     const double mxpy = mz*px - mx*pz;
@@ -63,7 +65,7 @@ __global__ static void kernel_slonczewski(
 // ---------------------------------------------------------------------------
 // SOT kernel
 //
-// ? = a_SOT [管_DL m횞(m횞??) + 管_FL (m횞??)]
+// τ = a_SOT [η_DL m×(m×σ̂) + η_FL (m×σ̂)]
 // ---------------------------------------------------------------------------
 __global__ static void kernel_sot(
     GReal* dm_out, const GReal* m, int N,
@@ -91,14 +93,14 @@ __global__ static void kernel_sot(
 // ---------------------------------------------------------------------------
 // Zhang-Li STT kernel
 //
-// ? = u [(캔쨌??m ??刮 m횞(캔쨌??m]
+// dm/dt = u [(u_hat.grad)m - xi m x (u_hat.grad)m]
 // Finite differences: one-sided at boundaries (same as CPU).
 // ---------------------------------------------------------------------------
 __global__ static void kernel_zhangli(
     GReal* dm_out, const GReal* m,
     int nx, int ny, int nz, int N,
     double dx, double dy, double dz,
-    double u_val, double xi,
+    double c_a, double c_n, int project,
     double jhat_x, double jhat_y, double jhat_z)
 {
     int idx = blockIdx.x * blockDim.x + threadIdx.x;
@@ -150,16 +152,23 @@ __global__ static void kernel_zhangli(
         gz += c * (m[2*N+zp] - m[2*N+zm]);
     }
 
-    // ? = u [(캔쨌??m ??刮 m횞(캔쨌??m]
+    // dm/dt = u [(u_hat.grad)m - xi m x (u_hat.grad)m]
     const double mx = m[idx], my_v = m[N+idx], mz_v = m[2*N+idx];
 
     const double cross_x = my_v*gz - mz_v*gy;
     const double cross_y = mz_v*gx - mx*gz;
     const double cross_z = mx*gy   - my_v*gx;
 
-    dm_out[idx]     += u_val * (gx - xi * cross_x);
-    dm_out[N+idx]   += u_val * (gy - xi * cross_y);
-    dm_out[2*N+idx] += u_val * (gz - xi * cross_z);
+    // LL contribution c_a·X + c_n·m×X (Gilbert->LL converted on host).
+    // project: write X as −m×(m×X) (mumax3), dropping its part parallel to m.
+    if (project) {
+        gx = -(my_v*cross_z - mz_v*cross_y);
+        gy = -(mz_v*cross_x - mx*cross_z);
+        gz = -(mx*cross_y   - my_v*cross_x);
+    }
+    dm_out[idx]     += c_a * gx + c_n * cross_x;
+    dm_out[N+idx]   += c_a * gy + c_n * cross_y;
+    dm_out[2*N+idx] += c_a * gz + c_n * cross_z;
 }
 
 // ---------------------------------------------------------------------------
@@ -184,7 +193,7 @@ SlonczewskiSTTGPU::~SlonczewskiSTTGPU() {
 
 double SlonczewskiSTTGPU::a_J(double Ms, double mdotp) const {
     const double base = constants::gamma_0 * constants::hbar * J_
-                        / (2.0 * constants::e_charge * Ms * d_);
+                        / (constants::e_charge * Ms * d_);
     const double lam2 = double(lambda_) * double(lambda_);
     const double eps  = double(P_) * lam2 / ((lam2 + 1.0) + (lam2 - 1.0) * mdotp);
     return base * eps;
@@ -195,15 +204,18 @@ void SlonczewskiSTTGPU::accumulate_gpu_ptr(
 {
     const int N = static_cast<int>(N_);
     const double base = constants::gamma_0 * constants::hbar * double(J_)
-                        / (2.0 * constants::e_charge * mat.Ms * double(d_));
+                        / (constants::e_charge * mat.Ms * double(d_));
     const double lam2 = double(lambda_) * double(lambda_);
+    const TorqueCoeffs k = gilbert_form_
+        ? gilbert_to_ll_mxmxv(Real{1}, -Real(beta_), Real(mat.alpha))
+        : TorqueCoeffs{Real{1}, -Real(beta_)};
     auto s = static_cast<cudaStream_t>(stream_);
     const int threads = 256;
     const int blocks  = (N + threads - 1) / threads;
     kernel_slonczewski<<<blocks, threads, 0, s>>>(
         d_dm_out,
         d_m,
-        N, base, double(P_), lam2, double(beta_), p_.x, p_.y, p_.z);
+        N, base, double(P_), lam2, k.c1, k.c2, p_.x, p_.y, p_.z);
     // Note: no cudaGetLastError() here — that call is forbidden during CUDA Graph
     // capture and would cause the capture to fail.  Kernel launch errors are
     // caught by the integrator's cudaStreamSynchronize() at the end of step().
@@ -241,13 +253,16 @@ void SpinOrbitTorqueGPU::accumulate_gpu_ptr(
 {
     const int N = static_cast<int>(N_);
     const double a = a_SOT(mat.Ms);
+    const TorqueCoeffs k = gilbert_form_
+        ? gilbert_to_ll_mxmxv(Real(a * eta_DL_), Real(a * eta_FL_), Real(mat.alpha))
+        : TorqueCoeffs{Real(a * eta_DL_), Real(a * eta_FL_)};
     auto s = static_cast<cudaStream_t>(stream_);
     const int threads = 256;
     const int blocks  = (N + threads - 1) / threads;
     kernel_sot<<<blocks, threads, 0, s>>>(
         d_dm_out,
         d_m,
-        N, a * eta_DL_, a * eta_FL_,
+        N, double(k.c1), double(k.c2),
         sigma_.x, sigma_.y, sigma_.z);
     // No cudaGetLastError() — see SlonczewskiSTTGPU::accumulate_gpu_ptr.
 }
@@ -259,7 +274,7 @@ void SpinOrbitTorqueGPU::accumulate_gpu_ptr(
 ZhangLiSTTGPU::ZhangLiSTTGPU(
     const StructuredGrid& grid, Vec3 J, Real P, Real xi)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.require_uniform_z("ZhangLiSTTGPU")),
       J_(J), P_(P), xi_(xi)
 {
     cudaStream_t s;
@@ -288,6 +303,9 @@ void ZhangLiSTTGPU::accumulate_gpu_ptr(
     const double jhatx = J_.x / Jmag;
     const double jhaty = J_.y / Jmag;
     const double jhatz = J_.z / Jmag;
+    const TorqueCoeffs k = gilbert_form_
+        ? gilbert_to_ll_zhangli(Real(u_val), Real(-xi_ * u_val), Real(mat.alpha))
+        : TorqueCoeffs{Real(u_val), Real(-xi_ * u_val)};
 
     const int N = static_cast<int>(nx_ * ny_ * nz_);
     auto s = static_cast<cudaStream_t>(stream_);
@@ -298,7 +316,7 @@ void ZhangLiSTTGPU::accumulate_gpu_ptr(
         d_dm_out,
         d_m,
         static_cast<int>(nx_), static_cast<int>(ny_), static_cast<int>(nz_), N,
-        dx_, dy_, dz_, u_val, xi_,
+        dx_, dy_, dz_, double(k.c1), double(k.c2), gilbert_form_ ? 1 : 0,
         jhatx, jhaty, jhatz);
     // No cudaGetLastError() — see SlonczewskiSTTGPU::accumulate_gpu_ptr.
 }

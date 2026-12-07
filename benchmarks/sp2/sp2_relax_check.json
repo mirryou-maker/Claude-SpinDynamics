@@ -1,0 +1,102 @@
+{
+ "0.5": {
+  "legacy": {
+   "m": [
+    0.846974,
+    0.530232,
+    0.038542
+   ],
+   "max_torque_A_per_m": 42100.0
+  },
+  "relax": {
+   "m": [
+    1.0,
+    1e-06,
+    0.0
+   ],
+   "max_torque_A_per_m": 0.1
+  },
+  "minimize": {
+   "m": [
+    1.0,
+    1e-06,
+    -0.0
+   ],
+   "max_torque_A_per_m": 0.0928
+  },
+  "llg": {
+   "m": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "max_torque_A_per_m": 31.1
+  }
+ },
+ "1.0": {
+  "legacy": {
+   "m": [
+    0.944488,
+    0.328472,
+    0.003319
+   ],
+   "max_torque_A_per_m": 23700.0
+  },
+  "relax": {
+   "m": [
+    1.0,
+    1e-06,
+    -0.0
+   ],
+   "max_torque_A_per_m": 0.1
+  },
+  "minimize": {
+   "m": [
+    1.0,
+    1e-06,
+    -0.0
+   ],
+   "max_torque_A_per_m": 0.088
+  },
+  "llg": {
+   "m": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "max_torque_A_per_m": 24.1
+  }
+ },
+ "2.0": {
+  "legacy": {
+   "m": [
+    0.994487,
+    0.104444,
+    2e-06
+   ],
+   "max_torque_A_per_m": 8660.0
+  },
+  "relax": {
+   "m": [
+    0.999996,
+    1e-06,
+    0.0
+   ],
+   "max_torque_A_per_m": 0.1
+  },
+  "minimize": {
+   "m": [
+    0.999996,
+    1e-06,
+    -0.0
+   ],
+   "max_torque_A_per_m": 0.0994
+  }
+ },
+ "notes": {
+  "protocol": "H=0 point of the [111] descent (21-point protocol, i=0..10; legacy = old 10-point descent). legacy/relax/minimize/llg run on the CPU float64 engine (same algorithms as RelaxGPU/MinimizeGPU).",
+  "legacy": "pre-fix settings: dt from min cell dim (dz, although nz=1), 12000 steps/point, threshold 240 A/m -> reproduces the old CSV values exactly (unconverged, |mxH| = 4.2e4 / 2.4e4 / 8.7e3 A/m).",
+  "llg": "full damped LLG (RK45, alpha=0.5, with precession), cap 4e5 steps per field point; d=2 llg not completed (stopped for time).",
+  "gpu_relax": "GPU RelaxGPU production values: sp2_remanence_double.csv / sp2_remanence_double_diag.json (threshold 1 A/m)."
+ }
+}

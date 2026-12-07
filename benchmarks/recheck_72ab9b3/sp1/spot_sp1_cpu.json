@@ -1,0 +1,146 @@
+{
+ "Ms800/minimize/S_L100": {
+  "E_new": 3.3630831799023224,
+  "E_old": 3.3630831799000824,
+  "dE": 2.239985974483716e-12,
+  "branch_new": "single-domain",
+  "branch_old": "single-domain",
+  "steps_new": 11561,
+  "steps_old": 11561
+ },
+ "Ms800/minimize/vortex_L100": {
+  "E_new": 3.686646313186113,
+  "E_old": 3.686646313180283,
+  "dE": 5.830003146911622e-12,
+  "branch_new": "vortex",
+  "branch_old": "vortex",
+  "steps_new": 190,
+  "steps_old": 190
+ },
+ "Ms800/minimize/S_L110": {
+  "E_new": 3.7446533282778307,
+  "E_old": 3.744653328263231,
+  "dE": 1.459987686303066e-11,
+  "branch_new": "single-domain",
+  "branch_old": "single-domain",
+  "steps_new": 14711,
+  "steps_old": 15008
+ },
+ "Ms800/minimize/vortex_L110": {
+  "E_new": 3.8658099004766293,
+  "E_old": 3.8658099004694892,
+  "dE": 7.140066315969307e-12,
+  "branch_new": "vortex",
+  "branch_old": "vortex",
+  "steps_new": 222,
+  "steps_old": 222
+ },
+ "Ms800/minimize/S_L120": {
+  "E_new": 4.125110918876604,
+  "E_old": 4.125110918876009,
+  "dE": 5.950795411990839e-13,
+  "branch_new": "single-domain",
+  "branch_old": "single-domain",
+  "steps_new": 20621,
+  "steps_old": 20478
+ },
+ "Ms800/minimize/vortex_L120": {
+  "E_new": 4.036913143230942,
+  "E_old": 4.036913143225161,
+  "dE": 5.781153333828115e-12,
+  "branch_new": "vortex",
+  "branch_old": "vortex",
+  "steps_new": 263,
+  "steps_old": 261
+ },
+ "Ms800/minimize/S_L130": {
+  "E_new": 4.504449164234041,
+  "E_old": 4.504449164232046,
+  "dE": 1.9948487306464813e-12,
+  "branch_new": "single-domain",
+  "branch_old": "single-domain",
+  "steps_new": 34157,
+  "steps_old": 33888
+ },
+ "Ms800/minimize/vortex_L130": {
+  "E_new": 4.200937786575393,
+  "E_old": 4.200937786572348,
+  "dE": 3.0446756227320293e-12,
+  "branch_new": "vortex",
+  "branch_old": "vortex",
+  "steps_new": 281,
+  "steps_old": 281
+ },
+ "Ms800/relax/S_L100": {
+  "E_new": 3.363083179911589,
+  "E_old": 3.3630831799100127,
+  "dE": 1.5760726057578722e-12,
+  "branch_new": "single-domain",
+  "branch_old": "single-domain",
+  "steps_new": 191812,
+  "steps_old": 191812
+ },
+ "Ms800/relax/vortex_L100": {
+  "E_new": 3.6866463131863387,
+  "E_old": 3.6866463131805136,
+  "dE": 5.825118165603271e-12,
+  "branch_new": "vortex",
+  "branch_old": "vortex",
+  "steps_new": 3409,
+  "steps_old": 3409
+ },
+ "Ms800/relax/S_L110": {
+  "E_new": 3.7446533282904926,
+  "E_old": 3.744653328286567,
+  "dE": 3.9257486150745535e-12,
+  "branch_new": "single-domain",
+  "branch_old": "single-domain",
+  "steps_new": 243948,
+  "steps_old": 243948
+ },
+ "Ms800/relax/vortex_L110": {
+  "E_new": 3.8658099004769086,
+  "E_old": 3.8658099004697797,
+  "dE": 7.128964085723055e-12,
+  "branch_new": "vortex",
+  "branch_old": "vortex",
+  "steps_new": 3893,
+  "steps_old": 3893
+ },
+ "Ms800/relax/S_L120": {
+  "E_new": 4.125110918901386,
+  "E_old": 4.125110918893929,
+  "dE": 7.457146011802251e-12,
+  "branch_new": "single-domain",
+  "branch_old": "single-domain",
+  "steps_new": 339415,
+  "steps_old": 339415
+ },
+ "Ms800/relax/vortex_L120": {
+  "E_new": 4.0369131432315655,
+  "E_old": 4.036913143225732,
+  "dE": 5.8335558605904225e-12,
+  "branch_new": "vortex",
+  "branch_old": "vortex",
+  "steps_new": 4382,
+  "steps_old": 4382
+ },
+ "Ms800/relax/S_L130": {
+  "E_new": 4.504449164281144,
+  "E_old": 4.504449164266066,
+  "dE": 1.5078605031249026e-11,
+  "branch_new": "single-domain",
+  "branch_old": "single-domain",
+  "steps_new": 560850,
+  "steps_old": 560850
+ },
+ "Ms800/relax/vortex_L130": {
+  "E_new": 4.20093778657585,
+  "E_old": 4.200937786572807,
+  "dE": 3.043787444312329e-12,
+  "branch_new": "vortex",
+  "branch_old": "vortex",
+  "steps_new": 4878,
+  "steps_old": 4878
+ }
+}

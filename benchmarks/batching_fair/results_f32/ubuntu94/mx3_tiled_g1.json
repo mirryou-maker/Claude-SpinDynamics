@@ -1,0 +1,296 @@
+{
+ "what": "mumax3_tiled",
+ "repeats": 3,
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 2060, 595.99.02, 390 MHz, 2115 MHz, 5000 MHz, 70, 45.99 W, 0 %, 5 MiB, 6144 MiB, P3\n",
+ "cases": [
+  {
+   "case": "8",
+   "gap_cells": 8,
+   "gap_over_size": 1,
+   "R": 16,
+   "grid_side": 64,
+   "grid_cells": 4096,
+   "chunk_steps": 1150,
+   "chunks": 5,
+   "thr_all": [
+    59680.73966039096,
+    59698.485770175444,
+    59686.82311600089
+   ],
+   "thr_rep_step_per_s": 59686.82311600089,
+   "thr_iqr": 8.873054892239452,
+   "s_per_step": 0.0002680658672166907
+  },
+  {
+   "case": "8",
+   "gap_cells": 8,
+   "gap_over_size": 1,
+   "R": 64,
+   "grid_side": 128,
+   "grid_cells": 16384,
+   "chunk_steps": 1329,
+   "chunks": 5,
+   "thr_all": [
+    213065.5414105406,
+    212855.37738361742,
+    212901.28515370577
+   ],
+   "thr_rep_step_per_s": 212901.28515370577,
+   "thr_iqr": 105.0820134615933,
+   "s_per_step": 0.0003006088007115349
+  },
+  {
+   "case": "8",
+   "gap_cells": 8,
+   "gap_over_size": 1,
+   "R": 256,
+   "grid_side": 256,
+   "grid_cells": 65536,
+   "chunk_steps": 644,
+   "chunks": 5,
+   "thr_all": [
+    413086.9160056083,
+    413225.7476246188,
+    413121.36834997655
+   ],
+   "thr_rep_step_per_s": 413121.36834997655,
+   "thr_iqr": 69.41580950526986,
+   "s_per_step": 0.0006196726182973163
+  },
+  {
+   "case": "8",
+   "gap_cells": 8,
+   "gap_over_size": 1,
+   "R": 1024,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 167,
+   "chunks": 5,
+   "thr_all": [
+    428687.5625732076,
+    428655.3330839227,
+    428853.8084055544
+   ],
+   "thr_rep_step_per_s": 428687.5625732076,
+   "thr_iqr": 99.23766081582289,
+   "s_per_step": 0.0023886860487703793
+  },
+  {
+   "case": "16",
+   "gap_cells": 16,
+   "gap_over_size": 1,
+   "R": 16,
+   "grid_side": 128,
+   "grid_cells": 16384,
+   "chunk_steps": 1326,
+   "chunks": 5,
+   "thr_all": [
+    53281.13236775511,
+    53276.621748984086,
+    53251.5178794555
+   ],
+   "thr_rep_step_per_s": 53276.621748984086,
+   "thr_iqr": 14.807244149807957,
+   "s_per_step": 0.0003003193422320382
+  },
+  {
+   "case": "16",
+   "gap_cells": 16,
+   "gap_over_size": 1,
+   "R": 64,
+   "grid_side": 256,
+   "grid_cells": 65536,
+   "chunk_steps": 646,
+   "chunks": 5,
+   "thr_all": [
+    103319.0596491964,
+    103375.08368282649,
+    103374.94810724903
+   ],
+   "thr_rep_step_per_s": 103374.94810724903,
+   "thr_iqr": 28.01201681504608,
+   "s_per_step": 0.0006191055102983126
+  },
+  {
+   "case": "16",
+   "gap_cells": 16,
+   "gap_over_size": 1,
+   "R": 256,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 167,
+   "chunks": 5,
+   "thr_all": [
+    107439.93306562459,
+    107415.78511246153,
+    107461.70899675292
+   ],
+   "thr_rep_step_per_s": 107439.93306562459,
+   "thr_iqr": 22.96194214570278,
+   "s_per_step": 0.00238272672641777
+  },
+  {
+   "case": "16",
+   "gap_cells": 16,
+   "gap_over_size": 1,
+   "R": 1024,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 40,
+   "chunks": 5,
+   "thr_all": [
+    104566.0608362427,
+    104577.72182942038,
+    104584.5082987039
+   ],
+   "thr_rep_step_per_s": 104577.72182942038,
+   "thr_iqr": 9.223731230609701,
+   "s_per_step": 0.009791760444641114
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1,
+   "R": 16,
+   "grid_side": 256,
+   "grid_cells": 65536,
+   "chunk_steps": 646,
+   "chunks": 5,
+   "thr_all": [
+    25833.221888378106,
+    25824.573490886352,
+    25812.128122266353
+   ],
+   "thr_rep_step_per_s": 25824.573490886352,
+   "thr_iqr": 10.546883055874787,
+   "s_per_step": 0.0006195649273993429
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1,
+   "R": 64,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 168,
+   "chunks": 5,
+   "thr_all": [
+    26890.05899967444,
+    26889.286196483517,
+    26890.30271445802
+   ],
+   "thr_rep_step_per_s": 26890.05899967444,
+   "thr_iqr": 0.5082589872508834,
+   "s_per_step": 0.0023800617172604513
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1,
+   "R": 256,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 40,
+   "chunks": 5,
+   "thr_all": [
+    26177.083595918808,
+    26180.48234141974,
+    26176.123171451316
+   ],
+   "thr_rep_step_per_s": 26177.083595918808,
+   "thr_iqr": 2.179584984212852,
+   "s_per_step": 0.00977954626083374
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1,
+   "R": 1024,
+   "grid_side": 2048,
+   "grid_cells": 4194304,
+   "chunk_steps": 10,
+   "chunks": 5,
+   "thr_all": [
+    25733.61305194826,
+    25739.090863218375,
+    25740.3958885053
+   ],
+   "thr_rep_step_per_s": 25739.090863218375,
+   "thr_iqr": 3.39141827851563,
+   "s_per_step": 0.039783844947814936
+  },
+  {
+   "case": "64",
+   "gap_cells": 64,
+   "gap_over_size": 1,
+   "R": 16,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 169,
+   "chunks": 5,
+   "thr_all": [
+    6797.266382958729,
+    6798.721863564913,
+    6798.599598776211
+   ],
+   "thr_rep_step_per_s": 6798.599598776211,
+   "thr_iqr": 0.727740303092105,
+   "s_per_step": 0.002353425844181219
+  },
+  {
+   "case": "64",
+   "gap_cells": 64,
+   "gap_over_size": 1,
+   "R": 64,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 41,
+   "chunks": 5,
+   "thr_all": [
+    6601.1930864448705,
+    6601.861488153502,
+    6600.0878280313045
+   ],
+   "thr_rep_step_per_s": 6601.1930864448705,
+   "thr_iqr": 0.8868300610993174,
+   "s_per_step": 0.009695217086047661
+  },
+  {
+   "case": "64",
+   "gap_cells": 64,
+   "gap_over_size": 1,
+   "R": 256,
+   "grid_side": 2048,
+   "grid_cells": 4194304,
+   "chunk_steps": 10,
+   "chunks": 5,
+   "thr_all": [
+    6490.058116306353,
+    6490.434727943688,
+    6488.765415580867
+   ],
+   "thr_rep_step_per_s": 6490.058116306353,
+   "thr_iqr": 0.8346561814105371,
+   "s_per_step": 0.03944494724273682
+  },
+  {
+   "case": "64",
+   "gap_cells": 64,
+   "gap_over_size": 1,
+   "R": 1024,
+   "grid_side": 4096,
+   "grid_cells": 16777216,
+   "chunk_steps": 10,
+   "chunks": 5,
+   "thr_all": [
+    6431.224405740607,
+    6433.272208543738,
+    6429.090329930854
+   ],
+   "thr_rep_step_per_s": 6431.224405740607,
+   "thr_iqr": 2.0909393064412143,
+   "s_per_step": 0.15922317981719972
+  }
+ ],
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 2060, 595.99.02, 1875 MHz, 2115 MHz, 7000 MHz, 69, 69.71 W, 100 %, 5 MiB, 6144 MiB, P0\n"
+}

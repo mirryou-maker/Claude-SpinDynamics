@@ -122,6 +122,9 @@ private:
     GPUMagState state_;
     Real        dt_;
     Real        dx_, dy_, dz_;   // cell dims [m] — needed for σ
+                                 // (layered grid: dz_ = t_0, reference layer)
+    double*     d_layer_scale_ = nullptr;   // layered: [nz] sqrt(t_0/t_k); null = uniform
+    int         nxy_ = 0;
     unsigned    seed_;           // Philox key seed (1-B)
     unsigned long long step_index_ = 0;   // Philox counter component (1-B)
     Options     opts_;

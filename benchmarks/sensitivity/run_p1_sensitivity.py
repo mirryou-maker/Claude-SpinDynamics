@@ -58,5 +58,14 @@ if __name__ == "__main__":
 
     out = {"Dc": DC, "DD": DD, "D_list": D_LIST, "N": N, "max_steps": MAX_STEPS,
            "results": results}
-    (HERE / "p1_sensitivity.json").write_text(json.dumps(out, indent=2))
-    print(f"\nwrote {HERE/'p1_sensitivity.json'}")
+    out_name = os.environ.get("P1_OUT", "p1_sensitivity.json")
+    try:
+        out["commit"] = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
+                                       capture_output=True, text=True).stdout.strip()
+        out["gpu"] = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version",
+                                     "--format=csv,noheader"],
+                                    capture_output=True, text=True).stdout.strip()
+    except OSError:
+        pass
+    (HERE / out_name).write_text(json.dumps(out, indent=2))
+    print(f"\nwrote {HERE/out_name}")

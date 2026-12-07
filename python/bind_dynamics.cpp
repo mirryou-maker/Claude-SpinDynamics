@@ -63,6 +63,11 @@ void bind_dynamics(py::module_& m) {
 
     py::class_<ISpinTorque, std::shared_ptr<ISpinTorque>>(m, "ISpinTorque")
         .def("accumulate", &ISpinTorque::accumulate)
+        .def_property("gilbert_form", &ISpinTorque::gilbert_form,
+                      &ISpinTorque::set_gilbert_form,
+                      "True (default): Gilbert-form torque converted to the LL RHS "
+                      "with mat.alpha, as in mumax3. False: legacy pre-2026-11 "
+                      "unconverted torque (reproduce old results only).")
         .def_property_readonly("name", &ISpinTorque::name);
 
     py::class_<SlonczewskiSTT, ISpinTorque, std::shared_ptr<SlonczewskiSTT>>(
@@ -184,7 +189,11 @@ void bind_dynamics(py::module_& m) {
           "Copy a (nz, ny, nx, 3) float64 numpy array into VectorField3D.");
 
     m.def("mean_magnetization",
-          [](const VectorField3D& f) {
+          [](const VectorField3D& f) -> py::tuple {
+              if (!f.grid().is_uniform_z()) {   // layered: thickness-weighted
+                  const Vec3 v = mean_magnetization(f);
+                  return py::make_tuple(v.x, v.y, v.z);
+              }
               double mx = 0, my = 0, mz = 0;
               const Index N = f.size();
               for (Index i = 0; i < N; ++i) {
@@ -193,7 +202,8 @@ void bind_dynamics(py::module_& m) {
               return py::make_tuple(mx/N, my/N, mz/N);
           },
           py::arg("field"),
-          "Return (mean_mx, mean_my, mean_mz) averaged over all cells.");
+          "Return (mean_mx, mean_my, mean_mz): cell average on a uniform grid, "
+          "volume (layer-thickness) weighted average on a layered grid.");
 
 
     // ------------------------------------------------------------------
@@ -290,7 +300,8 @@ void bind_dynamics(py::module_& m) {
         .def_readwrite("threshold",           &RelaxOptions::threshold)
         .def_readwrite("dt",                  &RelaxOptions::dt)
         .def_readwrite("max_steps",           &RelaxOptions::max_steps)
-        .def_readwrite("throw_on_max_steps",  &RelaxOptions::throw_on_max_steps);
+        .def_readwrite("throw_on_max_steps",  &RelaxOptions::throw_on_max_steps)
+        .def_readwrite("limit_dt",            &RelaxOptions::limit_dt);
 
     m.def("max_torque",
           [](const VectorField3D& mv, const Material& mat,

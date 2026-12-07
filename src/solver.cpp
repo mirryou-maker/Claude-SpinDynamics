@@ -1,6 +1,8 @@
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 #include "micromag/solver.hpp"
+#include "micromag/relax_stability.hpp"
 #include "micromag/material_field.hpp"
 #include "micromag/types.hpp"
 
@@ -65,7 +67,10 @@ int relax(VectorField3D& m,
     VectorField3D H(m.grid());
 
     const Real alpha = opts.alpha_relax;
-    const Real dt    = opts.dt;
+    const Real dt    = opts.limit_dt
+        ? static_cast<Real>(std::min(static_cast<double>(opts.dt),
+                                     relax_stable_dt(m.grid(), mat, alpha)))
+        : opts.dt;
 
     for (int step = 0; step < opts.max_steps; ++step) {
         heff.compute(m, mat, H);

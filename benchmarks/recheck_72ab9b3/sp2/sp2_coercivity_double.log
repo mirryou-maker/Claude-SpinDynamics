@@ -1,0 +1,9 @@
+[Claude-SD Hc] d/lex=0.5  Hc/Ms=0.0562 +- 0.0010  converged=True
+[Claude-SD Hc] d/lex=1  Hc/Ms=0.0562 +- 0.0010  converged=True
+[Claude-SD Hc] d/lex=2  Hc/Ms=0.0561 +- 0.0010  converged=True
+[Claude-SD Hc] d/lex=5  Hc/Ms=0.0560 +- 0.0010  converged=True
+[Claude-SD Hc] d/lex=10  Hc/Ms=0.0540 +- 0.0010  converged=True
+[Claude-SD Hc] d/lex=15  Hc/Ms=0.0521 +- 0.0010  converged=True
+[Claude-SD Hc] d/lex=20  Hc/Ms=0.0482 +- 0.0010  converged=True
+[Claude-SD Hc] d/lex=25  Hc/Ms=0.0462 +- 0.0010  converged=True
+[Claude-SD Hc] d/lex=30  Hc/Ms=0.0442 +- 0.0010  converged=True

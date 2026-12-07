@@ -53,7 +53,7 @@ GeomMask cylinder(const StructuredGrid& grid, Real r, Real h)
 {
     const Real cx = Real{0.5} * static_cast<Real>(grid.nx()) * grid.dx();
     const Real cy = Real{0.5} * static_cast<Real>(grid.ny()) * grid.dy();
-    const Real cz = Real{0.5} * static_cast<Real>(grid.nz()) * grid.dz();
+    const Real cz = Real{0.5} * grid.extent().z;   // layer-aware total thickness
     const Real r2 = r * r;
     const Real hz = Real{0.5} * h;
     GeomMask mask(grid);
@@ -62,7 +62,7 @@ GeomMask cylinder(const StructuredGrid& grid, Real r, Real h)
     for (Index ix = 0; ix < grid.nx(); ++ix) {
         const Real x = (static_cast<Real>(ix) + Real{0.5}) * grid.dx() - cx;
         const Real y = (static_cast<Real>(iy) + Real{0.5}) * grid.dy() - cy;
-        const Real z = (static_cast<Real>(iz) + Real{0.5}) * grid.dz() - cz;
+        const Real z = grid.cell_center(0, 0, iz).z - cz;   // layer-aware centre
         mask(ix, iy, iz) = (x*x + y*y <= r2 && std::abs(z) <= hz) ? Real{1} : Real{0};
     }
     return mask;
@@ -150,7 +150,7 @@ GeomMask cuboid(const StructuredGrid& grid, Real lx, Real ly, Real lz)
 {
     const Real cx  = Real{0.5} * static_cast<Real>(grid.nx()) * grid.dx();
     const Real cy  = Real{0.5} * static_cast<Real>(grid.ny()) * grid.dy();
-    const Real cz  = Real{0.5} * static_cast<Real>(grid.nz()) * grid.dz();
+    const Real cz  = Real{0.5} * grid.extent().z;   // layer-aware total thickness
     const Real hlx = Real{0.5} * lx;
     const Real hly = Real{0.5} * ly;
     const Real hlz = Real{0.5} * lz;
@@ -160,7 +160,7 @@ GeomMask cuboid(const StructuredGrid& grid, Real lx, Real ly, Real lz)
     for (Index ix = 0; ix < grid.nx(); ++ix) {
         const Real x = (static_cast<Real>(ix) + Real{0.5}) * grid.dx() - cx;
         const Real y = (static_cast<Real>(iy) + Real{0.5}) * grid.dy() - cy;
-        const Real z = (static_cast<Real>(iz) + Real{0.5}) * grid.dz() - cz;
+        const Real z = grid.cell_center(0, 0, iz).z - cz;   // layer-aware centre
         mask(ix, iy, iz) = (std::abs(x) <= hlx &&
                             std::abs(y) <= hly &&
                             std::abs(z) <= hlz) ? Real{1} : Real{0};
@@ -172,7 +172,7 @@ GeomMask sphere(const StructuredGrid& grid, Real r)
 {
     const Real cx = Real{0.5} * static_cast<Real>(grid.nx()) * grid.dx();
     const Real cy = Real{0.5} * static_cast<Real>(grid.ny()) * grid.dy();
-    const Real cz = Real{0.5} * static_cast<Real>(grid.nz()) * grid.dz();
+    const Real cz = Real{0.5} * grid.extent().z;   // layer-aware total thickness
     const Real r2 = r * r;
     GeomMask mask(grid);
     for (Index iz = 0; iz < grid.nz(); ++iz)
@@ -180,7 +180,7 @@ GeomMask sphere(const StructuredGrid& grid, Real r)
     for (Index ix = 0; ix < grid.nx(); ++ix) {
         const Real x = (static_cast<Real>(ix) + Real{0.5}) * grid.dx() - cx;
         const Real y = (static_cast<Real>(iy) + Real{0.5}) * grid.dy() - cy;
-        const Real z = (static_cast<Real>(iz) + Real{0.5}) * grid.dz() - cz;
+        const Real z = grid.cell_center(0, 0, iz).z - cz;   // layer-aware centre
         mask(ix, iy, iz) = (x*x + y*y + z*z <= r2) ? Real{1} : Real{0};
     }
     return mask;
@@ -190,14 +190,14 @@ GeomMask ellipsoid(const StructuredGrid& grid, Real a, Real b, Real c)
 {
     const Real cx = Real{0.5} * static_cast<Real>(grid.nx()) * grid.dx();
     const Real cy = Real{0.5} * static_cast<Real>(grid.ny()) * grid.dy();
-    const Real cz = Real{0.5} * static_cast<Real>(grid.nz()) * grid.dz();
+    const Real cz = Real{0.5} * grid.extent().z;   // layer-aware total thickness
     GeomMask mask(grid);
     for (Index iz = 0; iz < grid.nz(); ++iz)
     for (Index iy = 0; iy < grid.ny(); ++iy)
     for (Index ix = 0; ix < grid.nx(); ++ix) {
         const Real x = (static_cast<Real>(ix) + Real{0.5}) * grid.dx() - cx;
         const Real y = (static_cast<Real>(iy) + Real{0.5}) * grid.dy() - cy;
-        const Real z = (static_cast<Real>(iz) + Real{0.5}) * grid.dz() - cz;
+        const Real z = grid.cell_center(0, 0, iz).z - cz;   // layer-aware centre
         mask(ix, iy, iz) = ((x*x)/(a*a) + (y*y)/(b*b) + (z*z)/(c*c) <= Real{1})
                            ? Real{1} : Real{0};
     }
@@ -249,12 +249,12 @@ GeomMask y_range(const StructuredGrid& grid, Real y1, Real y2)
 
 GeomMask z_range(const StructuredGrid& grid, Real z1, Real z2)
 {
-    const Real cz = Real{0.5} * static_cast<Real>(grid.nz()) * grid.dz();
+    const Real cz = Real{0.5} * grid.extent().z;   // layer-aware total thickness
     GeomMask mask(grid);
     for (Index iz = 0; iz < grid.nz(); ++iz)
     for (Index iy = 0; iy < grid.ny(); ++iy)
     for (Index ix = 0; ix < grid.nx(); ++ix) {
-        const Real z = (static_cast<Real>(iz) + Real{0.5}) * grid.dz() - cz;
+        const Real z = grid.cell_center(0, 0, iz).z - cz;   // layer-aware centre
         mask(ix, iy, iz) = (z >= z1 && z <= z2) ? Real{1} : Real{0};
     }
     return mask;

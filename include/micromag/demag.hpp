@@ -1,6 +1,7 @@
 #pragma once
 
 #include <complex>
+#include <memory>
 #include <vector>
 
 #include "effective_field.hpp"
@@ -14,6 +15,7 @@ namespace micromag {
 
 // Forward declaration — include material_field.hpp for the full definition.
 class MaterialField3D;
+class LayeredDemagField;
 
 // FFT-based demagnetization field using the Newell (1993) analytical tensor.
 //
@@ -25,6 +27,18 @@ class MaterialField3D;
 // When a MaterialField3D is attached (set_material_field), the per-cell Ms
 // is used to build M = Ms_i * m_i before the FFT (mumax3 "Regions" style
 // spatially-varying saturation magnetisation).
+//
+// Kernel accuracy: exact Newell cell-pair tensor in the near field; pairs with
+// centre distance >= demag_far_field_rho() (default 8) x the largest cell
+// dimension use Gauss–Legendre quadrature of the dipole kernel instead, because
+// the 64-term Newell sum loses its significant digits to cancellation far away
+// (demag_tensor.hpp). set_demag_far_field_rho(0) restores the legacy kernel.
+//
+// Non-uniform layer thickness: when the grid is layered
+// (!grid.is_uniform_z()), the constructor builds a LayeredDemagField
+// (demag_layered.hpp: in-plane 2-D FFT + layer-pair sum with the unequal-box
+// Newell tensor) and every call is forwarded to it. Uniform grids take the
+// original 3-D FFT path unchanged.
 class DemagField : public IEffectiveField {
 public:
     explicit DemagField(const StructuredGrid& grid);
@@ -54,12 +68,21 @@ public:
     void clear_material_field() { matf_ = nullptr; }
     const MaterialField3D* material_field() const { return matf_; }
 
+    // True when this instance runs the layered (non-uniform z) engine.
+    bool is_layered() const { return layered_ != nullptr; }
+
+    // Far-field switch radius used to build this kernel (0 = legacy pure Newell).
+    // Taken from demag_far_field_rho() at construction (demag_tensor.hpp).
+    double far_field_rho() const { return far_field_rho_; }
+
 private:
     const MaterialField3D* matf_{nullptr};
+    std::unique_ptr<LayeredDemagField> layered_;   // non-null only for layered grids
 
     // Grid geometry (stored for convenience).
     Index nx_, ny_, nz_;   // real-space dimensions
     Real  dx_, dy_, dz_;
+    double far_field_rho_;  // far-field quadrature switch (demag_tensor.hpp), fixed at construction
     Index pad_nx_, pad_ny_, pad_nz_;   // zero-padded FFT dimensions
     Index fft_nx_;                      // pad_nx_/2+1 (r2c output)
 

@@ -44,6 +44,7 @@ embedded PTX. `micromag.gpu_diagnostic()` reports compatibility; include its out
 |----------|---------|
 | **Physics** | LLG, SLLG (stochastic), Slonczewski STT, Spin-Orbit Torque, Zhang–Li |
 | **Effective fields** | Zeeman, Exchange (Neumann/Periodic), Demag (open & periodic BC), Uniaxial/Cubic/Surface anisotropy, DMI (bulk & interfacial), RKKY, magnetoelastic |
+| **Layered grids** | Non-uniform layer thickness along z (exact unequal-box Newell demag, flux-form exchange; CPU + GPU) — `StructuredGrid.layered(...)` |
 | **Precision / FFT** | float32 **and** float64; cuFFT **and** VkFFT demag backends |
 | **CPU integrators** | RK4 (fixed-step), RK45/DOPRI5 (adaptive, FSAL), Heun (Stratonovich SLLG) |
 | **GPU integrators** | RK4GPU, RK45GPU (adaptive DOPRI5/FSAL), HeunGPU (cuRAND), Relax/Minimize |
@@ -140,6 +141,22 @@ build, and GPU performance matches within ~1% on a native-Linux GPU host — see
 assertion is an FFTW-implementation-sensitive MFM peak location, not a
 portability defect.*
 
+### macOS (Apple Silicon, CPU)
+```bash
+# Deps (Homebrew): brew install cmake ninja pkgconf fftw libomp pybind11
+#                  python3 -m venv .venv && .venv/bin/pip install numpy pybind11 pytest
+cmake --preset macos-clang
+cmake --build build/macos-clang -j"$(sysctl -n hw.ncpu)"
+./build/macos-clang/bin/unit_tests                      # all 242 pass (verified on M-series, AppleClang 21)
+export PYTHONPATH=$PWD:$PWD/build/macos-clang/python    # then: python -c "import micromag"
+```
+AppleClang ships no OpenMP, so the preset points `OpenMP_ROOT` at Homebrew's
+`libomp` and `CMAKE_PREFIX_PATH` / `PKG_CONFIG_PATH` at `/opt/homebrew` (edit
+these for an Intel-Mac `/usr/local` prefix). **CPU only:** there is no GPU
+backend on macOS -- the GPU path is CUDA, and Apple's Metal has no native fp64.
+Harmless `ld: warning ... libomp ... built for newer version` messages may
+appear when the Homebrew libomp is newer than the deployment target.
+
 > **Toolchain matching:** to build the C++ **test** executables, keep the host
 > GCC within the CUDA toolkit's supported range (CUDA 12.x → GCC ≤ 13; CUDA 13.x
 > → newer). On an unsupported combo (e.g. GCC 15 + CUDA 12.4) the *tests* may not
@@ -156,6 +173,7 @@ not run-time. Full guidance: [User Guide §2.5](docs/USER_GUIDE.md).
 |--------|--------|-----------|-----|-------------|
 | `windows-msvc` | CPU | f64 | FFTW | development, portability, reference (no GPU) |
 | `linux-gcc` | CPU | f64 | FFTW | Linux / WSL CPU build (`linux-gcc-cuda` for GPU) |
+| `macos-clang` | CPU | f64 | FFTW | macOS Apple Silicon CPU build (no GPU backend) |
 | `windows-msvc-cuda` | GPU | f64 | cuFFT | reference accuracy, topology-sensitive (skyrmion *Q*) |
 | `windows-msvc-cuda-f32` | GPU | f32 | cuFFT | fastest small / 2-D runs |
 | `windows-msvc-cuda-vkfft` | GPU | f64 | VkFFT | large 3-D, f64 accuracy |

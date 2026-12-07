@@ -1,0 +1,4 @@
+# mumax3 output folders (*.out/) are ignored repo-wide in benchmarks/.gitignore;
+# here they are figure inputs for the manuscript and must be tracked.
+!*.out/
+!*.ovf

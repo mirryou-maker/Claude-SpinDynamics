@@ -1,0 +1,15 @@
+SetGridSize(8, 2, 1)
+SetCellSize(3.553626e-09, 2.842901e-09, 5.685802e-10)
+Msat = 8e5
+Aex  = 13e-12
+alpha = 0.5
+m = uniform(1, 1, 1)
+Bsat := 0.5 * mu0 * 8e5
+u    := 1.0 / sqrt(3.0)
+NPTS := 21
+for i := 0; i < NPTS; i++ {
+    amp := Bsat - 2.0*Bsat*i/(NPTS-1)
+    B_ext = vector(amp*u, amp*u, amp*u)
+    relax()
+    tablesave()
+}

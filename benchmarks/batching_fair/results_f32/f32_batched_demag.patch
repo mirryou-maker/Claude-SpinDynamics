@@ -1,0 +1,439 @@
+diff --git a/include/micromag/batched_demag_gpu.hpp b/include/micromag/batched_demag_gpu.hpp
+index 082d0f4..21aabf6 100644
+--- a/include/micromag/batched_demag_gpu.hpp
++++ b/include/micromag/batched_demag_gpu.hpp
+@@ -37,6 +37,12 @@ class LayeredDemagGPUEngine;
+ 
+ class BatchedDemagGPU {
+ public:
++    // Precision of the per-step convolution follows GReal (as in DemagFieldGPU):
++    // double build -> D2Z/Z2D on double buffers (unchanged), MICROMAG_FLOAT32
++    // build -> R2C/C2R on float buffers. The Newell kernel is always built and
++    // transformed in double (fft1_), then rounded to GReal once.
++    using BatchFft = gpu::GpuFftManyRCT<GReal>;
++
+     BatchedDemagGPU(const StructuredGrid& grid, int R, bool force_layered = false);
+     ~BatchedDemagGPU();
+ 
+@@ -67,15 +73,15 @@ private:
+ 
+     void precompute_kernel_(double dx, double dy, double dz);
+ 
+-    // device kernel (shared): 6 real components [cplx_sz_]
++    // device kernel (shared): 6 real components [cplx_sz_], GReal
+     void* d_Kxx_ = nullptr; void* d_Kyy_ = nullptr; void* d_Kzz_ = nullptr;
+     void* d_Kxy_ = nullptr; void* d_Kxz_ = nullptr; void* d_Kyz_ = nullptr;
+     // batched scratch
+-    void* d_M_  = nullptr;   // double [R·3·real_sz]  (padded M; reused for inverse output)
+-    void* d_MF_ = nullptr;   // fft_complex_t [R·3·cplx_sz]
++    void* d_M_  = nullptr;   // GReal [R·3·real_sz]  (padded M; reused for inverse output)
++    void* d_MF_ = nullptr;   // BatchFft::complex_t [R·3·cplx_sz]
+ 
+-    gpu::GpuFftManyRC* fft_  = nullptr;   // batched fwd(D2Z)+inv(Z2D), batch = 3R
+-    gpu::GpuFftManyRC* fft1_ = nullptr;   // single-transform fwd, kernel precompute
++    BatchFft*          fft_  = nullptr;   // batched fwd+inv in GReal precision, batch = 3R
++    gpu::GpuFftManyRC* fft1_ = nullptr;   // double single-transform fwd, kernel precompute
+ 
+     LayeredDemagGPUEngine* layered_ = nullptr;   // owned; non-null → layered engine
+ };
+diff --git a/include/micromag/gpu_fft.hpp b/include/micromag/gpu_fft.hpp
+index 7f2a5ca..ae0138a 100644
+--- a/include/micromag/gpu_fft.hpp
++++ b/include/micromag/gpu_fft.hpp
+@@ -32,34 +32,66 @@ namespace gpu {
+ using fft_complex_t = GPU_FFT_FN(DoubleComplex);
+ using fft_real_t    = double;
+ 
+-// Paired batched forward (real->complex, D2Z) and inverse (complex->real, Z2D)
+-// plans over `batch` contiguous transforms. idist/odist are per-transform
+-// strides (real_sz on the real side, cplx_sz on the complex side).
+-class GpuFftManyRC {
++// Precision traits: double -> D2Z/Z2D, float -> R2C/C2R (cuFFT / hipFFT names
++// are 1:1). Lets a consumer pick the transform precision from its storage
++// type (e.g. GReal) without conditional compilation.
++template <typename Real> struct FftPrec;
++template <> struct FftPrec<double> {
++    using complex_t = GPU_FFT_FN(DoubleComplex);
++    static constexpr auto fwd_type = GPU_FFT_PFX(D2Z);
++    static constexpr auto inv_type = GPU_FFT_PFX(Z2D);
++    static auto exec_fwd(GPU_FFT_FN(Handle) p, double* in, complex_t* out) {
++        return GPU_FFT_FN(ExecD2Z)(p, in, out);
++    }
++    static auto exec_inv(GPU_FFT_FN(Handle) p, complex_t* in, double* out) {
++        return GPU_FFT_FN(ExecZ2D)(p, in, out);
++    }
++};
++template <> struct FftPrec<float> {
++    using complex_t = GPU_FFT_FN(Complex);
++    static constexpr auto fwd_type = GPU_FFT_PFX(R2C);
++    static constexpr auto inv_type = GPU_FFT_PFX(C2R);
++    static auto exec_fwd(GPU_FFT_FN(Handle) p, float* in, complex_t* out) {
++        return GPU_FFT_FN(ExecR2C)(p, in, out);
++    }
++    static auto exec_inv(GPU_FFT_FN(Handle) p, complex_t* in, float* out) {
++        return GPU_FFT_FN(ExecC2R)(p, in, out);
++    }
++};
++
++// Paired batched forward (real->complex) and inverse (complex->real) plans over
++// `batch` contiguous transforms, in precision Real (double: D2Z/Z2D, float:
++// R2C/C2R). idist/odist are per-transform strides (real_sz on the real side,
++// cplx_sz on the complex side).
++template <typename Real>
++class GpuFftManyRCT {
+ public:
++    using real_t    = Real;
++    using complex_t = typename FftPrec<Real>::complex_t;
++
+     // n: dims in FFT order {nz,ny,nx} (len rank). real_sz/cplx_sz per transform.
+-    GpuFftManyRC(int rank, const int* n, int real_sz, int cplx_sz, int batch) {
++    GpuFftManyRCT(int rank, const int* n, int real_sz, int cplx_sz, int batch) {
+         check(GPU_FFT_FN(PlanMany)(&fwd_, rank, const_cast<int*>(n), nullptr, 1, real_sz,
+-                                   nullptr, 1, cplx_sz, GPU_FFT_PFX(D2Z), batch), "plan fwd");
++                                   nullptr, 1, cplx_sz, FftPrec<Real>::fwd_type, batch), "plan fwd");
+         check(GPU_FFT_FN(PlanMany)(&inv_, rank, const_cast<int*>(n), nullptr, 1, cplx_sz,
+-                                   nullptr, 1, real_sz, GPU_FFT_PFX(Z2D), batch), "plan inv");
++                                   nullptr, 1, real_sz, FftPrec<Real>::inv_type, batch), "plan inv");
+     }
+-    ~GpuFftManyRC() {
++    ~GpuFftManyRCT() {
+         if (fwd_) GPU_FFT_FN(Destroy)(fwd_);
+         if (inv_) GPU_FFT_FN(Destroy)(inv_);
+     }
+-    GpuFftManyRC(const GpuFftManyRC&) = delete;
+-    GpuFftManyRC& operator=(const GpuFftManyRC&) = delete;
++    GpuFftManyRCT(const GpuFftManyRCT&) = delete;
++    GpuFftManyRCT& operator=(const GpuFftManyRCT&) = delete;
+ 
+     void set_stream(stream_t s) {
+         check(GPU_FFT_FN(SetStream)(fwd_, s), "setstream fwd");
+         check(GPU_FFT_FN(SetStream)(inv_, s), "setstream inv");
+     }
+-    void exec_fwd(fft_real_t* in, fft_complex_t* out) {
+-        check(GPU_FFT_FN(ExecD2Z)(fwd_, in, out), "exec fwd");
++    void exec_fwd(real_t* in, complex_t* out) {
++        check(FftPrec<Real>::exec_fwd(fwd_, in, out), "exec fwd");
+     }
+-    void exec_inv(fft_complex_t* in, fft_real_t* out) {
+-        check(GPU_FFT_FN(ExecZ2D)(inv_, in, out), "exec inv");
++    void exec_inv(complex_t* in, real_t* out) {
++        check(FftPrec<Real>::exec_inv(inv_, in, out), "exec inv");
+     }
+ 
+ private:
+@@ -71,6 +103,9 @@ private:
+     }
+ };
+ 
++// Double-precision pair (D2Z/Z2D) — the original seam type.
++using GpuFftManyRC = GpuFftManyRCT<double>;
++
+ }  // namespace gpu
+ }  // namespace micromag
+ 
+diff --git a/python/bind_dynamics.cpp b/python/bind_dynamics.cpp
+index 013164f..2335eb6 100644
+--- a/python/bind_dynamics.cpp
++++ b/python/bind_dynamics.cpp
+@@ -189,7 +189,7 @@ void bind_dynamics(py::module_& m) {
+           "Copy a (nz, ny, nx, 3) float64 numpy array into VectorField3D.");
+ 
+     m.def("mean_magnetization",
+-          [](const VectorField3D& f) {
++          [](const VectorField3D& f) -> py::tuple {
+               if (!f.grid().is_uniform_z()) {   // layered: thickness-weighted
+                   const Vec3 v = mean_magnetization(f);
+                   return py::make_tuple(v.x, v.y, v.z);
+diff --git a/src/batched_demag_gpu.cu b/src/batched_demag_gpu.cu
+index f5a1a7a..974057a 100644
+--- a/src/batched_demag_gpu.cu
++++ b/src/batched_demag_gpu.cu
+@@ -25,7 +25,7 @@ constexpr int TPB = 256;
+ inline int nblocks(long n){ return int((n+TPB-1)/TPB); }
+ 
+ // scatter Ms·m (component-major, [R·3N]) into zero-padded [R·3·real_sz].
+-__global__ void scatter_kernel(double* __restrict__ M, const GReal* __restrict__ m,
++__global__ void scatter_kernel(GReal* __restrict__ M, const GReal* __restrict__ m,
+                                int R, int nx, int ny, int nz,
+                                int pnx, int pny, long real_sz, double Ms)
+ {
+@@ -40,16 +40,19 @@ __global__ void scatter_kernel(double* __restrict__ M, const GReal* __restrict__
+     const long pidx = ix + long(pnx)*(iy + long(pny)*iz);
+     const long mb = long(r)*3*N;
+     const long Mb = long(r)*3*real_sz;
+-    M[Mb + 0*real_sz + pidx] = Ms * double(m[mb + 0*N + idx]);
+-    M[Mb + 1*real_sz + pidx] = Ms * double(m[mb + 1*N + idx]);
+-    M[Mb + 2*real_sz + pidx] = Ms * double(m[mb + 2*N + idx]);
++    M[Mb + 0*real_sz + pidx] = static_cast<GReal>(Ms * double(m[mb + 0*N + idx]));
++    M[Mb + 1*real_sz + pidx] = static_cast<GReal>(Ms * double(m[mb + 1*N + idx]));
++    M[Mb + 2*real_sz + pidx] = static_cast<GReal>(Ms * double(m[mb + 2*N + idx]));
+ }
+ 
+-// HF = −(K·MF), shared real kernel K broadcast over replicas.
+-__global__ void mac_kernel(cufftDoubleComplex* __restrict__ MF,
+-                           const double* __restrict__ Kxx, const double* __restrict__ Kyy,
+-                           const double* __restrict__ Kzz, const double* __restrict__ Kxy,
+-                           const double* __restrict__ Kxz, const double* __restrict__ Kyz,
++// HF = −(K·MF), shared real kernel K broadcast over replicas. Storage and
++// arithmetic in GReal: unchanged FP64 in the double build, FP32 in the
++// MICROMAG_FLOAT32 build (as DemagFieldGPU's pointwise MAC).
++using BCplx = BatchedDemagGPU::BatchFft::complex_t;
++__global__ void mac_kernel(BCplx* __restrict__ MF,
++                           const GReal* __restrict__ Kxx, const GReal* __restrict__ Kyy,
++                           const GReal* __restrict__ Kzz, const GReal* __restrict__ Kxy,
++                           const GReal* __restrict__ Kxz, const GReal* __restrict__ Kyz,
+                            int R, long cplx)
+ {
+     long t = blockIdx.x*blockDim.x + threadIdx.x;
+@@ -57,8 +60,8 @@ __global__ void mac_kernel(cufftDoubleComplex* __restrict__ MF,
+     const int r = int(t / cplx);
+     const long i = t - long(r)*cplx;
+     const long b = long(r)*3*cplx;
+-    const cufftDoubleComplex Mx=MF[b+0*cplx+i], My=MF[b+1*cplx+i], Mz=MF[b+2*cplx+i];
+-    const double kxx=Kxx[i],kyy=Kyy[i],kzz=Kzz[i],kxy=Kxy[i],kxz=Kxz[i],kyz=Kyz[i];
++    const BCplx Mx=MF[b+0*cplx+i], My=MF[b+1*cplx+i], Mz=MF[b+2*cplx+i];
++    const GReal kxx=Kxx[i],kyy=Kyy[i],kzz=Kzz[i],kxy=Kxy[i],kxz=Kxz[i],kyz=Kyz[i];
+     MF[b+0*cplx+i].x = -(kxx*Mx.x + kxy*My.x + kxz*Mz.x);
+     MF[b+0*cplx+i].y = -(kxx*Mx.y + kxy*My.y + kxz*Mz.y);
+     MF[b+1*cplx+i].x = -(kxy*Mx.x + kyy*My.x + kyz*Mz.x);
+@@ -68,7 +71,7 @@ __global__ void mac_kernel(cufftDoubleComplex* __restrict__ MF,
+ }
+ 
+ // H[R·3N] += norm · M_inv[R·3·real_sz]  (extract unpadded region)
+-__global__ void extract_add_kernel(GReal* __restrict__ H, const double* __restrict__ M,
++__global__ void extract_add_kernel(GReal* __restrict__ H, const GReal* __restrict__ M,
+                                    int R, int nx, int ny, int nz,
+                                    int pnx, int pny, long real_sz, double norm)
+ {
+@@ -83,9 +86,10 @@ __global__ void extract_add_kernel(GReal* __restrict__ H, const double* __restri
+     const long pidx = ix + long(pnx)*(iy + long(pny)*iz);
+     const long mb = long(r)*3*N;
+     const long Mb = long(r)*3*real_sz;
+-    H[mb+0*N+idx] = static_cast<GReal>(double(H[mb+0*N+idx]) + norm*M[Mb+0*real_sz+pidx]);
+-    H[mb+1*N+idx] = static_cast<GReal>(double(H[mb+1*N+idx]) + norm*M[Mb+1*real_sz+pidx]);
+-    H[mb+2*N+idx] = static_cast<GReal>(double(H[mb+2*N+idx]) + norm*M[Mb+2*real_sz+pidx]);
++    // accumulate in double, round once (DemagFieldGPU extract_add_all3 pattern)
++    H[mb+0*N+idx] = static_cast<GReal>(double(H[mb+0*N+idx]) + norm*double(M[Mb+0*real_sz+pidx]));
++    H[mb+1*N+idx] = static_cast<GReal>(double(H[mb+1*N+idx]) + norm*double(M[Mb+1*real_sz+pidx]));
++    H[mb+2*N+idx] = static_cast<GReal>(double(H[mb+2*N+idx]) + norm*double(M[Mb+2*real_sz+pidx]));
+ }
+ 
+ }  // namespace
+@@ -109,21 +113,22 @@ BatchedDemagGPU::BatchedDemagGPU(const StructuredGrid& grid, int R, bool force_l
+     cplx_sz_ = size_t(fft_nx_)*pad_ny_*pad_nz_;
+     norm_    = 1.0 / double(real_sz_);
+ 
+-    d_Kxx_ = mg::malloc(cplx_sz_*sizeof(double));
+-    d_Kyy_ = mg::malloc(cplx_sz_*sizeof(double));
+-    d_Kzz_ = mg::malloc(cplx_sz_*sizeof(double));
+-    d_Kxy_ = mg::malloc(cplx_sz_*sizeof(double));
+-    d_Kxz_ = mg::malloc(cplx_sz_*sizeof(double));
+-    d_Kyz_ = mg::malloc(cplx_sz_*sizeof(double));
+-    d_M_   = mg::malloc(size_t(R_)*3*real_sz_*sizeof(double));
+-    d_MF_  = mg::malloc(size_t(R_)*3*cplx_sz_*sizeof(mg::fft_complex_t));
+-
+-    // batched fwd(D2Z)+inv(Z2D) plans, batch = 3R (G0-3 FFT seam). n in FFT
++    d_Kxx_ = mg::malloc(cplx_sz_*sizeof(GReal));
++    d_Kyy_ = mg::malloc(cplx_sz_*sizeof(GReal));
++    d_Kzz_ = mg::malloc(cplx_sz_*sizeof(GReal));
++    d_Kxy_ = mg::malloc(cplx_sz_*sizeof(GReal));
++    d_Kxz_ = mg::malloc(cplx_sz_*sizeof(GReal));
++    d_Kyz_ = mg::malloc(cplx_sz_*sizeof(GReal));
++    d_M_   = mg::malloc(size_t(R_)*3*real_sz_*sizeof(GReal));
++    d_MF_  = mg::malloc(size_t(R_)*3*cplx_sz_*sizeof(BatchFft::complex_t));
++
++    // batched fwd+inv plans in GReal precision (D2Z/Z2D in the double build,
++    // R2C/C2R in the float32 build), batch = 3R (G0-3 FFT seam). n in FFT
+     // order = {pad_nz, pad_ny, pad_nx}.
+     int rank = (pad_nz_==1) ? 2 : 3;
+     int n3[3] = {pad_nz_, pad_ny_, pad_nx_};
+     int* n = (rank==2) ? (n3+1) : n3;
+-    fft_ = new mg::GpuFftManyRC(rank, n, int(real_sz_), int(cplx_sz_), 3*R_);
++    fft_ = new BatchFft(rank, n, int(real_sz_), int(cplx_sz_), 3*R_);
+ 
+     precompute_kernel_(grid.dx(), grid.dy(), grid.dz());
+ }
+@@ -171,9 +176,10 @@ void BatchedDemagGPU::precompute_kernel_(double dx, double dy, double dz) {
+         // keep real part (kernel FFT is real by symmetry)
+         std::vector<mg::fft_complex_t> hc(cplx_sz_);
+         mg::memcpy(hc.data(), d_c, cplx_sz_*sizeof(mg::fft_complex_t), mg::MemcpyKind::D2H);
+-        std::vector<double> kr(cplx_sz_);
+-        for(size_t i=0;i<cplx_sz_;++i) kr[i]=hc[i].x;
+-        mg::memcpy(d_K, kr.data(), cplx_sz_*sizeof(double), mg::MemcpyKind::H2D);
++        // rounded once to GReal (no-op in the double build), as DemagFieldGPU
++        std::vector<GReal> kr(cplx_sz_);
++        for(size_t i=0;i<cplx_sz_;++i) kr[i]=static_cast<GReal>(hc[i].x);
++        mg::memcpy(d_K, kr.data(), cplx_sz_*sizeof(GReal), mg::MemcpyKind::H2D);
+     };
+ 
+     fill(d_Kxx_, &DemagTensor6::xx, +1,+1,+1);
+@@ -209,18 +215,18 @@ void BatchedDemagGPU::set_stream(void* stream) {
+ void BatchedDemagGPU::accumulate_add(const GReal* d_m, GReal* d_H, double Ms, void* stream) {
+     if (layered_) { layered_->accumulate_add(d_m, Ms, d_H, stream); return; }
+     auto s = reinterpret_cast<mg::stream_t>(stream);
+-    double* M = static_cast<double*>(d_M_);
+-    mg::fft_complex_t* MF = static_cast<mg::fft_complex_t*>(d_MF_);
++    GReal* M = static_cast<GReal*>(d_M_);
++    BCplx* MF = static_cast<BCplx*>(d_MF_);
+     const long RN = long(R_)*N_;
+ 
+-    mg::memset_async(M, 0, size_t(R_)*3*real_sz_*sizeof(double), s);
++    mg::memset_async(M, 0, size_t(R_)*3*real_sz_*sizeof(GReal), s);
+     GPU_LAUNCH(scatter_kernel, nblocks(RN), TPB, 0, s, M, d_m, R_, nx_, ny_, nz_,
+         pad_nx_, pad_ny_, long(real_sz_), Ms);
+     fft_->exec_fwd(M, MF);
+     const long RC = long(R_)*long(cplx_sz_);
+     GPU_LAUNCH(mac_kernel, nblocks(RC), TPB, 0, s, MF,
+-        static_cast<double*>(d_Kxx_), static_cast<double*>(d_Kyy_), static_cast<double*>(d_Kzz_),
+-        static_cast<double*>(d_Kxy_), static_cast<double*>(d_Kxz_), static_cast<double*>(d_Kyz_),
++        static_cast<GReal*>(d_Kxx_), static_cast<GReal*>(d_Kyy_), static_cast<GReal*>(d_Kzz_),
++        static_cast<GReal*>(d_Kxy_), static_cast<GReal*>(d_Kxz_), static_cast<GReal*>(d_Kyz_),
+         R_, long(cplx_sz_));
+     fft_->exec_inv(MF, M);
+     GPU_LAUNCH(extract_add_kernel, nblocks(RN), TPB, 0, s, d_H, M, R_, nx_, ny_, nz_,
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index c1779a3..156d8a6 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -86,6 +86,7 @@ if(MICROMAG_USE_CUDA)
+         test_surface_anisotropy_gpu.cpp # SurfaceAnisotropyFieldGPU vs CPU (interface PMA)
+         test_layered_gpu.cpp            # non-uniform layer thickness (Method A)
+         test_layered_batched_gpu.cpp    # replica batching on layered grids
++        test_batched_demag_gpu.cpp      # BatchedDemagGPU precision (f64/f32) vs DemagFieldGPU/CPU
+     )
+     target_link_libraries(unit_tests_gpu
+         PRIVATE
+diff --git a/tests/test_batched_demag_gpu.cpp b/tests/test_batched_demag_gpu.cpp
+new file mode 100644
+index 0000000..b8fcc29
+--- /dev/null
++++ b/tests/test_batched_demag_gpu.cpp
+@@ -0,0 +1,128 @@
++// test_batched_demag_gpu.cpp — BatchedDemagGPU (uniform-grid engine) precision.
++//
++// The per-step convolution runs in GReal precision (D2Z/Z2D in the double
++// build, R2C/C2R in the MICROMAG_FLOAT32 build); the Newell kernel is built and
++// transformed in double and rounded to GReal once. Checks, in both builds:
++//   (i)   R = 1 and R = 3 batched field == DemagFieldGPU per replica (same
++//         build precision, same kernel construction)
++//   (ii)  batched field == CPU DemagField (FFTW, double) — i.e. the f32 batched
++//         path is within single-precision tolerance of the double result
++//   (iii) replicas are independent: replica r of a batch == the R = 1 batch
++//         of the same state (no cross-replica leakage through the batched FFT)
++// on a thin film (rank-2 FFT, nz = 1) and a 3-D grid (rank-3 FFT, nz = 3).
++#include <catch2/catch_test_macros.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <vector>
++
++#include "gpu_test_tol.hpp"
++#include "micromag/batched_demag_gpu.hpp"
++#include "micromag/demag.hpp"
++#include "micromag/demag_gpu.hpp"
++#include "micromag/field.hpp"
++#include "micromag/grid.hpp"
++#include "micromag/material.hpp"
++
++using namespace micromag;
++
++namespace {
++
++constexpr double kMs = 1.0e6;
++
++Vec3 m_cell(const StructuredGrid& g, Index idx, int r) {
++    const Index nxy = g.nx() * g.ny();
++    const Index i = idx % g.nx(), j = (idx / g.nx()) % g.ny(), k = idx / nxy;
++    const double th = 0.3 + 0.21 * i - 0.13 * j + 0.4 * k + 0.37 * r;
++    const double ph = 0.9 * i + 0.25 * j - 0.6 * k + 1.3 * r;
++    return Vec3{std::sin(th) * std::cos(ph), std::sin(th) * std::sin(ph), std::cos(th)};
++}
++
++std::vector<double> batch_state(const StructuredGrid& g, int R) {
++    const Index N = g.size();
++    std::vector<double> st(static_cast<size_t>(R) * 3 * N);
++    for (int r = 0; r < R; ++r)
++        for (Index i = 0; i < N; ++i) {
++            const Vec3 v = m_cell(g, i, r);
++            double* b = st.data() + static_cast<size_t>(r) * 3 * N;
++            b[i] = v.x; b[N + i] = v.y; b[2 * N + i] = v.z;
++        }
++    return st;
++}
++
++// max |a - H_ref| over replica r, and max |H_ref|, accumulated into (d, h)
++void cmp(const std::vector<double>& Hb, int r, const VectorField3D& H, Index N,
++         double& d, double& h) {
++    const double* p = Hb.data() + static_cast<size_t>(r) * 3 * N;
++    for (Index i = 0; i < N; ++i) {
++        d = std::max({d, std::abs(p[i] - H[i].x), std::abs(p[N + i] - H[i].y),
++                      std::abs(p[2 * N + i] - H[i].z)});
++        h = std::max({h, std::abs(H[i].x), std::abs(H[i].y), std::abs(H[i].z)});
++    }
++}
++
++}  // namespace
++
++TEST_CASE("BatchedDemagGPU uniform engine matches DemagFieldGPU and CPU DemagField",
++          "[gpu][batched][demag]") {
++    Material mat;
++    mat.Ms = kMs;
++    const StructuredGrid grids[] = {StructuredGrid(16, 16, 1, 5e-9, 5e-9, 1.5e-9),
++                                    StructuredGrid(9, 7, 3, 3e-9, 4e-9, 2e-9)};
++    for (const StructuredGrid& g : grids) {
++        const Index N = g.size();
++        for (int R : {1, 3}) {
++            BatchedDemagGPU bd(g, R);
++            REQUIRE_FALSE(bd.is_layered());
++            const auto st = batch_state(g, R);
++            const auto Hb = bd.field_host(st, kMs);
++
++            DemagFieldGPU gpu1(g);
++            DemagField cpu(g);
++            double d_gpu = 0, h_gpu = 0, d_cpu = 0, h_cpu = 0;
++            for (int r = 0; r < R; ++r) {
++                VectorField3D m(g), Hg(g), Hc(g);
++                Hg.set_uniform({0, 0, 0});
++                Hc.set_uniform({0, 0, 0});
++                const double* b = st.data() + static_cast<size_t>(r) * 3 * N;
++                for (Index i = 0; i < N; ++i) m[i] = Vec3{b[i], b[N + i], b[2 * N + i]};
++                gpu1.accumulate(m, mat, Hg);
++                cpu.accumulate(m, mat, Hc);
++                cmp(Hb, r, Hg, N, d_gpu, h_gpu);
++                cmp(Hb, r, Hc, N, d_cpu, h_cpu);
++            }
++            const double rel_gpu = d_gpu / h_gpu, rel_cpu = d_cpu / h_cpu;
++            std::printf("[batched][demag] %lldx%lldx%lld R=%d (GReal %zu B): "
++                        "vs DemagFieldGPU %.2e, vs CPU double %.2e (max|dH|/max|H|)\n",
++                        (long long)g.nx(), (long long)g.ny(), (long long)g.nz(), R,
++                        sizeof(GReal), rel_gpu, rel_cpu);
++            // double build: round-off of two FP64 FFT paths; float32 build:
++            // single-precision FFT (eps_f32 ~ 6e-8 times a log(N) growth).
++            CHECK(rel_gpu <= gtol(1e-12, 2e-5));
++            CHECK(rel_cpu <= gtol(1e-12, 2e-5));
++        }
++    }
++}
++
++TEST_CASE("BatchedDemagGPU replicas are independent (batch == R=1 per replica)",
++          "[gpu][batched][demag]") {
++    const StructuredGrid g(12, 10, 2, 4e-9, 4e-9, 1.5e-9);
++    const Index N = g.size();
++    const int R = 5;
++    const auto st = batch_state(g, R);
++    BatchedDemagGPU bd(g, R);
++    const auto Hb = bd.field_host(st, kMs);
++    BatchedDemagGPU b1(g, 1);
++    double dmax = 0;
++    for (int r = 0; r < R; ++r) {
++        const std::vector<double> one(st.begin() + static_cast<long>(r) * 3 * N,
++                                      st.begin() + static_cast<long>(r + 1) * 3 * N);
++        const auto H1 = b1.field_host(one, kMs);
++        for (Index i = 0; i < 3 * N; ++i)
++            dmax = std::max(dmax, std::abs(H1[i] - Hb[static_cast<size_t>(r) * 3 * N + i]));
++    }
++    std::printf("[batched][demag] replica independence: max|H_batch - H_R1| = %.2e A/m\n", dmax);
++    // cuFFT may choose a different algorithm for batch 3R vs 3, so allow round-off.
++    CHECK(dmax <= gtol(1e-6, 2.0));   // |H| ~ 1e6 A/m
++}

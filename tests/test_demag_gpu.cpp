@@ -192,3 +192,49 @@ TEST_CASE("DemagFieldGPU: accumulate is additive", "[demag][gpu]") {
 }
 
 #endif // MICROMAG_CUDA
+
+// ---------------------------------------------------------------------------
+// Far-field kernel switch (demag_tensor.hpp): the device precompute uses the
+// same quadrature as the CPU, so GPU and CPU kernels agree to round-off even
+// where the legacy 64-term Newell sum is cancellation-noise (and the two
+// legacy kernels disagree, since device and host asinh/atan round differently).
+// ---------------------------------------------------------------------------
+#include <algorithm>
+#include <cstdio>
+#include <random>
+#include "micromag/demag_tensor.hpp"
+
+TEST_CASE("DemagFieldGPU: far-field switch matches CPU; legacy kernels differ", "[demag][gpu][farfield]") {
+    StructuredGrid g(192, 128, 1, 4e-9, 4e-9, 1e-9);
+    Material mat = Material::permalloy();
+    VectorField3D m(g);
+    std::mt19937 rng(5);
+    std::normal_distribution<double> nd;
+    for (Index i = 0; i < g.size(); ++i) {
+        Vec3 v{nd(rng), nd(rng), nd(rng)};
+        m[i] = v / std::sqrt(v.dot(v));
+    }
+    auto run = [&](double rho, bool gpu) {
+        const double saved = demag_far_field_rho();
+        set_demag_far_field_rho(rho);
+        VectorField3D H(g);
+        H.set_uniform({0, 0, 0});
+        if (gpu) { DemagFieldGPU d(g); REQUIRE(d.far_field_rho() == rho); d.accumulate(m, mat, H); }
+        else     { DemagField d(g);    d.accumulate(m, mat, H); }
+        set_demag_far_field_rho(saved);
+        return H;
+    };
+    auto rel = [&](const VectorField3D& a, const VectorField3D& b) {
+        double d = 0, s = 0;
+        for (Index i = 0; i < g.size(); ++i) {
+            d = std::max({d, std::abs(a[i].x - b[i].x), std::abs(a[i].y - b[i].y), std::abs(a[i].z - b[i].z)});
+            s = std::max({s, std::abs(b[i].x), std::abs(b[i].y), std::abs(b[i].z)});
+        }
+        return d / s;
+    };
+    const double e_new = rel(run(8.0, true), run(8.0, false));
+    const double e_old = rel(run(0.0, true), run(0.0, false));
+    std::printf("[farfield][gpu] 192x128x1 (4,4,1 nm) random m: GPU vs CPU  new %.2e  legacy %.2e\n",
+                e_new, e_old);
+    CHECK(e_new < gtol(1e-11, 1e-5));
+}

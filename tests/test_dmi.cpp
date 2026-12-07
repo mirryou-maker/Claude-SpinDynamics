@@ -278,6 +278,9 @@ TEST_CASE("ZhangLiSTT: gradient produces non-zero torque", "[dmi]") {
 // ============================================================
 
 #include "micromag/solver.hpp"
+#include "micromag/relax_stability.hpp"
+#include "micromag/exchange.hpp"
+#include "micromag/anisotropy.hpp"
 #include "micromag/zeeman.hpp"
 
 TEST_CASE("Solver: max_torque is zero for aligned m", "[solver]") {
@@ -321,6 +324,34 @@ TEST_CASE("Solver: relax converges single-domain macrospin", "[solver]") {
     REQUIRE(n < opts.max_steps);
     REQUIRE(mv[0].z > 0.9);
     REQUIRE(max_torque(mv, mat, heff) < opts.threshold * 2);
+}
+
+TEST_CASE("Solver: relax_stable_dt matches the exchange Euler limit; relax caps dt", "[solver]") {
+    // 2 nm single-layer film: kappa = (2A/mu0Ms)(8/dx^2) + 2K/mu0Ms + Ms.
+    StructuredGrid g(16, 16, 1, 2e-9, 2e-9, 1e-9);
+    Material mat;
+    mat.Ms = 800e3; mat.A_exchange = 15e-12; mat.K_uniaxial = 0.8e6;
+    mat.easy_axis = {0, 0, 1};
+    const double mu0Ms = constants::mu_0 * mat.Ms;
+    const double kappa = 2 * 15e-12 / mu0Ms * 8.0 / (4e-18) + 2 * 0.8e6 / mu0Ms + 800e3;
+    const double gp = constants::gamma_0 * constants::mu_0 * 0.5;   // alpha_relax = 1
+    REQUIRE_THAT(relax_stable_dt(g, mat, 1.0), WithinRel(1.0 / (gp * kappa), 1e-12));
+    REQUIRE(relax_stable_dt(g, mat, 1.0) < 1e-12);
+
+    // Default RelaxOptions (dt = 1 ps) on this grid: capped run converges.
+    EffectiveFieldSum heff;
+    heff.add(std::make_shared<ExchangeField>());
+    heff.add(std::make_shared<UniaxialAnisotropyField>());
+    VectorField3D mv(g);
+    for (Index i = 0; i < mv.size(); ++i) {
+        const Real th = 0.3 * std::sin(0.7 * Real(i));          // rough texture
+        mv[i] = Vec3{std::sin(th), 0.0, std::cos(th)};
+    }
+    VectorField3D mu = mv;
+    RelaxOptions o; o.threshold = 10.0; o.max_steps = 20000;
+    REQUIRE(relax(mv, mat, heff, o) < o.max_steps);
+    o.limit_dt = false;
+    REQUIRE(relax(mu, mat, heff, o) == o.max_steps);           // unstable without the cap
 }
 
 TEST_CASE("Solver: minimize converges single-domain macrospin", "[solver]") {

@@ -1,0 +1,17 @@
+// DMI edge-canting reference for make_skyrmion_edge.py (b).
+// Same problem as the Claude-SD run: 64x64x1 cells of 2x2x1 nm, disk R = 60 nm,
+// Ms = 8e5 A/m, A = 15 pJ/m, Ku = 0.8 MJ/m^3 (z), Dind = 2 mJ/m^2, alpha = 1,
+// no demagnetization, uniform +z start, 6 ns of damped dynamics.
+SetGridSize(64, 64, 1)
+SetCellSize(2e-9, 2e-9, 1e-9)
+SetGeom(Circle(120e-9))
+Msat = 8e5
+Aex = 15e-12
+Ku1 = 0.8e6
+AnisU = vector(0, 0, 1)
+Dind = 2.0e-3
+alpha = 1.0
+EnableDemag = false
+m = Uniform(0, 0, 1)
+Run(6e-9)
+save(m)

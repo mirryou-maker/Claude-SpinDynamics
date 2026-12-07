@@ -1,0 +1,10 @@
+unit_tests_gpu
+build/cuda-f64/bin/unit_tests_gpu
+  max|corr|=0.0205887 var_x/var_z=0.995786
+  max|corr|=0.0205887 var_x/var_z=0.995786
+  max|corr|=0.0206384 var_x/var_z=1.00034
+  max|corr|=0.0206384 var_x/var_z=1.00034
+All tests passed (4 assertions in 2 test cases)
+===============================================================================
+All tests passed (3340 assertions in 24 test cases)
+

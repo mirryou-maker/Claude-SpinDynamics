@@ -14,13 +14,18 @@ g = mm.StructuredGrid(200, 50, 1, 2.5e-9, 2.5e-9, 3e-9)
 mat = mm.Material.permalloy()
 demag = mm.DemagFieldGPU(g); exch = mm.ExchangeFieldGPU(g)
 
-# 1) relax S-state (start from near-uniform +x with a slight tilt)
-m0 = mm.VectorField3D(g); m0.set_uniform(mm.Vec3(1, 0.05, 0)); m0.normalize()
+# 1) relax S-state with the same protocol as benchmarks/sp4/run_claude_sd.py and sp4.mx3
+#    (start uniform(1,0.1,0); stability-limited dt; torque threshold 0.5 A/m).
+#    2026-11-28: the earlier default-dt / 1e-3*Ms relax stopped in a different
+#    state (<mx>=0.843 instead of the S-state's 0.967) -- review item M9.
+m0 = mm.VectorField3D(g); m0.set_uniform(mm.Vec3(1, 0.1, 0)); m0.normalize()
 zee0 = mm.ZeemanFieldGPU(g, mm.Vec3(0, 0, 0))
 fs0 = mm.FieldSumGPU(); fs0.add(exch); fs0.add(zee0)
-rel = mm.RelaxGPU(g); o = mm.RelaxGPUOptions(); o.threshold = 1e-3*mat.Ms; o.max_steps = 60000
-try: o.throw_on_max = False
-except: pass
+dmin = min(g.dx, g.dy, g.dz)
+SAFE_DT = 0.2 / (1.7595e11 * (2.0 * mat.A_exchange / mat.Ms) * 4.0 / dmin**2)
+rel = mm.RelaxGPU(g); o = mm.RelaxGPUOptions()
+o.threshold = 0.5; o.dt = SAFE_DT; o.max_steps = 600000; o.alpha_relax = 0.5
+o.throw_on_max = True
 rel.upload(m0); rel.run(mat, demag, fs0, o); rel.download(m0)
 print("S-state <m> =", tuple(round(x, 4) for x in mm.mean_magnetization(m0)))
 
@@ -45,5 +50,5 @@ out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sp4_trajectory_c
 np.savetxt(out, arr, delimiter=",", header="t_ns,mx,my,mz", comments="")
 # t_switch = first time mx crosses 0
 tsw = next((arr[i,0] for i in range(len(arr)-1) if arr[i,1] >= 0 and arr[i+1,1] < 0), float("nan"))
-print(f"<mx>(1ns)={arr[-1,1]:.4f}  t_switch={tsw*1000:.0f} ps  (ref: -0.9862, ~175 ps)")
+print(f"<mx>(1ns)={arr[-1,1]:.4f}  t_switch={tsw*1000:.0f} ps  (ref: -0.9862)")
 print(f"wrote {out}  ({len(arr)} points)")

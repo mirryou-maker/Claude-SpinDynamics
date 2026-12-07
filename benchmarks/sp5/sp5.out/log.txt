@@ -1,0 +1,34 @@
+//mumax 3.11.1 [windows_amd64 go1.22.4(gc) CUDA-12.9]
+//commit hash: ee077035
+//CPU info: Intel(R) Core(TM) Ultra 7 265KF, Cores: 20, 3900 MHz
+//GPU info: NVIDIA GeForce RTX 5060 Ti(8150MB), CUDA Driver 13.2, cc=12.0, using cc=75 PTX
+//OS  info: Windows OS, Hostname: CYYOU-E2-2025
+//Timestamp: 2026-06-20 21:31:25
+//(c) Arne Vansteenkiste, Dynamat LAB, Ghent University, Belgium
+//This is free software without any warranty. See license.txt
+//********************************************************************//
+//  If you use mumax in any work or publication,                      //
+//  we kindly ask you to cite the references in references.bib        //
+//********************************************************************//
+//output directory: sp5.out/
+SetGridSize(40, 40, 2)
+SetCellSize(2.5e-9, 2.5e-9, 5e-9)
+Msat = 800e3
+Aex = 13e-12
+alpha = 1.0
+m = Vortex(1, 1)
+minimize()
+saveas(m, "relaxed")
+alpha = 0.1
+xi = 0.05
+pol = 1.0
+J = vector(1e12, 0, 0)
+tableadd(ext_corepos)
+tableautosave(20e-12)
+run(8e-9)
+//********************************************************************//
+//Please cite the following references, relevant for your simulation. //
+//See bibtex file in output folder for justification.                 //
+//********************************************************************//
+//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).
+//   * Exl et al., J. Appl. Phys. 115, 17D118 (2014).

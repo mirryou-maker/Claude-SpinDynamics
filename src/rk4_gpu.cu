@@ -107,6 +107,37 @@ __global__ static void rk4_finalize_kernel(
     m_new[i] = static_cast<GReal>(static_cast<double>(m0[i]) + dt * static_cast<double>(k_acc[i]));
 }
 
+// Compensated finalize + normalise (opt-in, see RK4IntegratorGPU::set_compensated).
+// The new state is formed in double from the stored m0 PLUS the rounding
+// residual left by the previous step, normalised in double, stored as GReal,
+// and the new residual (double value − stored value) is kept in `res`.
+// In float32 this stops increments smaller than the unit round-off of m from
+// being rounded away step after step (Kahan-style compensated summation).
+__global__ static void rk4_finalize_normalize_comp_kernel(
+    GReal* __restrict__       m_new,
+    const GReal* __restrict__ m0,
+    const GReal* __restrict__ k_acc,
+    GReal* __restrict__       res,
+    double dt, int N)
+{
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= N) return;
+    double v[3];
+    for (int c = 0; c < 3; ++c) {
+        const int j = c * N + i;
+        v[c] = static_cast<double>(m0[j]) + static_cast<double>(res[j])
+             + dt * static_cast<double>(k_acc[j]);
+    }
+    const double inv = 1.0 / sqrt(v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
+    for (int c = 0; c < 3; ++c) {
+        const int j = c * N + i;
+        const double x = v[c] * inv;
+        const GReal xs = static_cast<GReal>(x);
+        m_new[j] = xs;
+        res[j]   = static_cast<GReal>(x - static_cast<double>(xs));
+    }
+}
+
 // Normalise per cell: m /= |m|
 __global__ static void normalize_kernel(GReal* m, int N)
 {
@@ -164,6 +195,17 @@ void launch_rk4_finalize(GReal* m_new, const GReal* m0, const GReal* k_acc,
     const int grd = (N3 + blk - 1) / blk;
     rk4_finalize_kernel<<<grd, blk, 0, static_cast<cudaStream_t>(stream)>>>(
         m_new, m0, k_acc, dt, N3);
+    MICROMAG_KERNEL_CHECK();
+}
+
+void launch_rk4_finalize_normalize_comp(GReal* m_new, const GReal* m0,
+                                        const GReal* k_acc, GReal* res,
+                                        double dt, int N, void* stream)
+{
+    const int blk = 256;
+    const int grd = (N + blk - 1) / blk;
+    rk4_finalize_normalize_comp_kernel<<<grd, blk, 0, static_cast<cudaStream_t>(stream)>>>(
+        m_new, m0, k_acc, res, dt, N);
     MICROMAG_KERNEL_CHECK();
 }
 

@@ -116,7 +116,6 @@ static int run_main() {
     double t_switch = -1.0;
 
     auto wall_start = Clock::now();
-    auto step_start = wall_start;
 
     std::cout << std::fixed;
     std::cout << "  t (ps)   <mx>        <my>       wall (s)\n"

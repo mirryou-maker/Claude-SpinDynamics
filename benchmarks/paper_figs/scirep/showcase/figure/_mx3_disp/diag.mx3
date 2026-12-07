@@ -1,0 +1,11 @@
+SetGridSize(200, 1, 1)
+SetCellSize(2.000e-08, 2.000e-08, 2.000e-08)
+Msat = 800000.0
+Aex = 1.3e-11
+alpha = 0.008
+EnableDemag = false
+B_ext = vector(0.1, mu0*500.0*sinc(2*pi*20000000000.0*(t-100e-12)), 0)
+m = uniform(1, 0.001, 0.001)
+tableautosave(1e-11)
+autosave(m, 1e-11)
+run(2e-09)

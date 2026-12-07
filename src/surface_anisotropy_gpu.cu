@@ -1,6 +1,6 @@
-﻿// surface_anisotropy_gpu.cu ??GPU surface / interface anisotropy field
+﻿// surface_anisotropy_gpu.cu — GPU surface / interface anisotropy field
 //
-// CUDA kernel applies H_s = (2Ks/쨉?Ms*t)(m쨌n)n only to surface cells
+// CUDA kernel applies H_s = (2Ks/µ₀Ms*t)(m·n)n only to surface cells
 // identified by the precomputed d_is_surface mask.
 
 #ifdef MICROMAG_CUDA
@@ -144,7 +144,7 @@ SurfaceAnisotropyFieldGPU::SurfaceAnisotropyFieldGPU(Real Ks,
     : Ks_(Ks),
       n_(normalise_vec(n_hat)),
       nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.require_uniform_z("SurfaceAnisotropyFieldGPU")),
       t_cell_(Real{0}),
       N_(static_cast<size_t>(grid.nx()) *
          static_cast<size_t>(grid.ny()) *
@@ -176,7 +176,7 @@ void SurfaceAnisotropyFieldGPU::set_n_hat(Vec3 n)
 }
 
 // ===========================================================================
-// accumulate ??CPU interface path (upload m, kernel, download H)
+// accumulate — CPU interface path (upload m, kernel, download H)
 // ===========================================================================
 void SurfaceAnisotropyFieldGPU::accumulate(const VectorField3D& m,
                                              const Material& mat,
@@ -214,7 +214,7 @@ void SurfaceAnisotropyFieldGPU::accumulate(const VectorField3D& m,
 }
 
 // ===========================================================================
-// accumulate_gpu_ptr ??direct GPU pointer path
+// accumulate_gpu_ptr — direct GPU pointer path
 // ===========================================================================
 void SurfaceAnisotropyFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
                                                      const Material& mat,
@@ -275,7 +275,7 @@ void SurfaceAnisotropyFieldGPU::clear_Ks_field() {
 }
 
 // ===========================================================================
-// energy ??CPU delegate (boundary overhead is small)
+// energy — CPU delegate (boundary overhead is small)
 // ===========================================================================
 Real SurfaceAnisotropyFieldGPU::energy(const VectorField3D& m,
                                         const Material& mat) const

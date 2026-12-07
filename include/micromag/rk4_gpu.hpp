@@ -65,6 +65,11 @@ void launch_rk4_finalize(GReal*       m_new,
                           void*        stream);
 
 // |m[idx]| = 1  (per cell; N = number of cells, not 3N)
+// Compensated finalize + normalise (residual buffer `res`, 3N, zero-initialised).
+void launch_rk4_finalize_normalize_comp(GReal* m_new, const GReal* m0,
+                                        const GReal* k_acc, GReal* res,
+                                        double dt, int N, void* stream);
+
 void launch_normalize(GReal* m,
                        int    N,
                        void*  stream);

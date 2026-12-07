@@ -1,15 +1,16 @@
-﻿// relax_gpu.cu ??GPU energy minimisation (RelaxGPU + MinimizeGPU).
+﻿// relax_gpu.cu — GPU energy minimisation (RelaxGPU + MinimizeGPU).
 //
 // All stepping and convergence checking stay on GPU.
 // Only ONE scalar D2H per convergence check (max torque or energy).
 //
-// Memory layout: [3횞N] component-major, x-fastest.
+// Memory layout: [3×N] component-major, x-fastest.
 
 #ifdef MICROMAG_CUDA
 
 #include <cuda_runtime.h>
 #include "micromag/cuda_sync_debug.hpp"
 #include <cub/device/device_reduce.cuh>
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -17,6 +18,7 @@
 
 #include "micromag/gpu_real.hpp"
 #include "micromag/relax_gpu.hpp"
+#include "micromag/relax_stability.hpp"
 #include "micromag/types.hpp"
 
 #define CUDA_CHECK(call)                                                \
@@ -63,7 +65,7 @@ static void cub_sum(void*& d_tmp, size_t& cap,
 
 // ===========================================================================
 // Damping-only Euler step:
-//   dm/dt = -款'慣關? m횞(m횞H)   (no precession)
+//   dm/dt = -γ'αμ₀ m×(m×H)   (no precession)
 //   m_new = m + dt * dm/dt,   then normalise
 // ===========================================================================
 __global__ static void damping_euler_kernel(
@@ -81,17 +83,17 @@ __global__ static void damping_euler_kernel(
                  Hy = static_cast<double>(H[1*N+idx]),
                  Hz = static_cast<double>(H[2*N+idx]);
 
-    // mxH = m 횞 H
+    // mxH = m × H
     const double mxHx = my*Hz - mz*Hy;
     const double mxHy = mz*Hx - mx*Hz;
     const double mxHz = mx*Hy - my*Hx;
 
-    // m횞(m횞H)
+    // m×(m×H)
     const double mxmxHx = my*mxHz - mz*mxHy;
     const double mxmxHy = mz*mxHx - mx*mxHz;
     const double mxmxHz = mx*mxHy - my*mxHx;
 
-    // dm = -款'慣關? m횞(m횞H) 횞 dt
+    // dm = -γ'αμ₀ m×(m×H) × dt
     double nx = mx - gp_alpha * mxmxHx * dt;
     double ny = my - gp_alpha * mxmxHy * dt;
     double nz = mz - gp_alpha * mxmxHz * dt;
@@ -127,11 +129,26 @@ __global__ static void torque_sq_kernel(
 }
 
 // ===========================================================================
-// Per-cell energy: e[i] = -mu0/2 * Ms * m[i]쨌H[i] * dV  (exchange + demag)
-// We store just m쨌H (energy density / (mu0*Ms*dV/2))
+// Per-cell energy: e[i] = -mu0/2 * Ms * m[i]·H[i] * dV  (exchange + demag)
+// We store just m·H (energy density / (mu0*Ms*dV/2))
 // For total energy, the caller sums and scales.
-// Actually, let's store m쨌H (dimensionless dot product), and scale later.
+// Actually, let's store m·H (dimensionless dot product), and scale later.
 // ===========================================================================
+__global__ static void mdot_vec_kernel(
+    double* __restrict__       e_out,  // [N] (w_i) m.v per cell
+    const GReal* __restrict__  m,
+    double vx, double vy, double vz,
+    const double* __restrict__ Ms_w,
+    int N)
+{
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx >= N) return;
+    double v = static_cast<double>(m[0*N+idx])*vx + static_cast<double>(m[1*N+idx])*vy
+             + static_cast<double>(m[2*N+idx])*vz;
+    if (Ms_w) v *= Ms_w[idx];
+    e_out[idx] = v;
+}
+
 __global__ static void mdot_H_kernel(
     double* __restrict__       e_out,  // [N] (w_i) m.H per cell - double for reduction
     const GReal* __restrict__  m,
@@ -149,7 +166,7 @@ __global__ static void mdot_H_kernel(
 }
 
 // ===========================================================================
-// copy [3N] GPU buffer ??another (for trial step in minimize)
+// copy [3N] GPU buffer → another (for trial step in minimize)
 // ===========================================================================
 __global__ static void copy3N_kernel(GReal* dst, const GReal* src, int N3) {
     const int i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -278,7 +295,10 @@ int RelaxGPU::run(const Material& mat,
 
     const double gp_alpha = constants::gamma_0 * constants::mu_0 * opts.alpha_relax
                             / (1.0 + opts.alpha_relax * opts.alpha_relax);
-    const double dt = opts.dt;
+    const double dt = opts.limit_dt
+        ? std::min(static_cast<double>(opts.dt), relax_stable_dt(*grid_, mat, opts.alpha_relax))
+        : static_cast<double>(opts.dt);
+    last_dt_ = dt;
 
     for (int step = 0; step < opts.max_steps; ++step) {
         // Always recompute H_eff (required for correct physics every step).
@@ -312,6 +332,17 @@ int RelaxGPU::run(const Material& mat,
 MinimizeGPU::MinimizeGPU(const StructuredGrid& grid)
     : grid_(&grid), N_(static_cast<size_t>(grid.size())) {
     relax_alloc(N_, d_m_, d_H_, d_max_, stream_, &d_m_trial_, &d_energy_);
+    if (!grid.is_uniform_z()) {
+        // Layered grid: the line-search energy sum must weight each cell by its
+        // volume; store V_i/V_ref (V_ref = layer-0 cell volume) as the weight.
+        vol_w_.resize(N_);
+        const Index nxy = grid.nx() * grid.ny();
+        for (size_t i = 0; i < N_; ++i)
+            vol_w_[i] = grid.dz(static_cast<Index>(i) / nxy) / grid.dz(0);
+        CUDA_CHECK(cudaMalloc(&d_Ms_w_, N_ * sizeof(double)));
+        CUDA_CHECK(cudaMemcpy(d_Ms_w_, vol_w_.data(), N_ * sizeof(double),
+                              cudaMemcpyHostToDevice));
+    }
 }
 
 MinimizeGPU::~MinimizeGPU() {
@@ -325,14 +356,22 @@ void MinimizeGPU::set_Ms_field(const ScalarField3D& Ms) {
         CUDA_CHECK(cudaMalloc(&d_Ms_w_, N_ * sizeof(double)));
     std::vector<double> h(N_);
     for (size_t i = 0; i < N_; ++i)
-        h[i] = static_cast<double>(Ms[static_cast<Index>(i)]);
+        h[i] = vol_w_.empty() ? static_cast<double>(Ms[static_cast<Index>(i)])
+                              : static_cast<double>(Ms[static_cast<Index>(i)]) * vol_w_[i];
     const cudaStream_t s = static_cast<cudaStream_t>(stream_);
     CUDA_CHECK(cudaMemcpyAsync(d_Ms_w_, h.data(), N_ * sizeof(double),
                                cudaMemcpyHostToDevice, s));
     CUDA_CHECK(cudaStreamSynchronize(s));
+    ms_weighted_ = true;
 }
 
 void MinimizeGPU::clear_Ms_field() {
+    ms_weighted_ = false;
+    if (!vol_w_.empty()) {   // layered: revert to pure volume weights
+        CUDA_CHECK(cudaMemcpy(d_Ms_w_, vol_w_.data(), N_ * sizeof(double),
+                              cudaMemcpyHostToDevice));
+        return;
+    }
     if (d_Ms_w_) { cudaFree(d_Ms_w_); d_Ms_w_ = nullptr; }
 }
 
@@ -362,6 +401,35 @@ double MinimizeGPU::reduce_mdotH_sum(const GReal* d_m_src) {
     CUDA_CHECK(cudaMemcpyAsync(&h_sum, d_max_, sizeof(double), cudaMemcpyDeviceToHost, s));
     CUDA_CHECK(cudaStreamSynchronize(s));
     return h_sum;
+}
+
+double MinimizeGPU::reduce_mdotV_sum(const GReal* d_m_src, const Vec3& v) {
+    const cudaStream_t s = static_cast<cudaStream_t>(stream_);
+    const int N = static_cast<int>(N_);
+    const int blk = 256, grd = (N + blk - 1) / blk;
+    mdot_vec_kernel<<<grd, blk, 0, s>>>(d_energy_, d_m_src, (double)v.x, (double)v.y,
+                                        (double)v.z, d_Ms_w_, N);
+    MICROMAG_KERNEL_CHECK();
+    cub_sum(d_cub_tmp_, cub_bytes_, d_energy_, d_max_, N, s);
+    double h_sum;
+    CUDA_CHECK(cudaMemcpyAsync(&h_sum, d_max_, sizeof(double), cudaMemcpyDeviceToHost, s));
+    CUDA_CHECK(cudaStreamSynchronize(s));
+    return h_sum;
+}
+
+double MinimizeGPU::line_score(const GReal* d_m_src, const Vec3& H_zee) {
+    double sc = reduce_mdotH_sum(d_m_src);
+    if (H_zee.x != 0 || H_zee.y != 0 || H_zee.z != 0)
+        sc += reduce_mdotV_sum(d_m_src, H_zee);
+    return sc;
+}
+
+// Sum of uniform H_ext over the ZeemanFieldGPU members of a FieldSumGPU.
+static Vec3 zeeman_sum(const FieldSumGPU& fs) {
+    Vec3 h{0, 0, 0};
+    for (auto* f : fs.fields())
+        if (auto* z = dynamic_cast<const ZeemanFieldGPU*>(f)) h = h + z->H_ext();
+    return h;
 }
 
 void MinimizeGPU::upload(const VectorField3D& m) {
@@ -400,20 +468,17 @@ double MinimizeGPU::compute_energy(const Material& mat,
                                     ExchangeFieldGPU& exch,
                                     ZeemanFieldGPU& zeeman,
                                     UniaxialAnisotropyFieldGPU* aniso) {
-    const cudaStream_t s = static_cast<cudaStream_t>(stream_);
-    const int N = static_cast<int>(N_);
-    const int blk = 256, grd = (N + blk - 1) / blk;
-
     // H_eff for current d_m_
     compute_H_eff_for(d_m_, mat, demag, exch, zeeman, aniso);
 
-    // Per-cell m쨌H
-    const double h_sum = reduce_mdotH_sum(d_m_);
+    // Per-cell m·H (+ Zeeman counted twice: its energy has no factor 1/2)
+    const double h_sum = line_score(d_m_, zeeman.H_ext());
 
     // E = -mu0/2 * sum(Ms_i m.H) * dV. With no per-cell Ms field the
     // reduction is unweighted and the uniform mat.Ms multiplies here.
-    const double dV = grid_->cell_volume();
-    const double Ms_fac = d_Ms_w_ ? 1.0 : mat.Ms;
+    // Layered grid: weights carry V_i/V_ref, so dV is the layer-0 volume.
+    const double dV = vol_w_.empty() ? grid_->cell_volume() : grid_->cell_volume_layer(0);
+    const double Ms_fac = ms_weighted_ ? 1.0 : mat.Ms;
     return -constants::mu_0 * 0.5 * Ms_fac * h_sum * dV;
 }
 
@@ -423,6 +488,7 @@ int MinimizeGPU::run(const Material& mat,
                       ZeemanFieldGPU& zeeman,
                       UniaxialAnisotropyFieldGPU* aniso,
                       Options opts) {
+    const Vec3 H_zee = zeeman.H_ext();
     const cudaStream_t s = static_cast<cudaStream_t>(stream_);
     const int N = static_cast<int>(N_);
     const int blk = 256, grd = (N + blk - 1) / blk;
@@ -442,9 +508,10 @@ int MinimizeGPU::run(const Material& mat,
         }
 
         // Energy before trial step
-        const double E0 = reduce_mdotH_sum(d_m_);
+        // Line-search score (higher = lower energy; see line_score()).
+        const double S0 = line_score(d_m_, H_zee);
 
-        // Trial step: copy m ??m_trial, advance m_trial
+        // Trial step: copy m → m_trial, advance m_trial
         copy3N_kernel<<<(3*N+blk-1)/blk, blk, 0, s>>>(
             d_m_trial_,
             d_m_,
@@ -458,10 +525,10 @@ int MinimizeGPU::run(const Material& mat,
 
         // Energy after trial (need H_eff for m_trial)
         compute_H_eff_for(d_m_trial_, mat, demag, exch, zeeman, aniso);
-        const double E1 = reduce_mdotH_sum(d_m_trial_);
+        const double S1 = line_score(d_m_trial_, H_zee);
 
-        if (E1 < E0) {
-            // Accept: swap m ??m_trial
+        if (S1 > S0) {   // energy decreased
+            // Accept: swap m ↔ m_trial
             std::swap(d_m_, d_m_trial_);
             dt = std::min(opts.dt_max, dt * 1.2);
         } else {
@@ -482,7 +549,7 @@ int MinimizeGPU::run(const Material& mat,
 }
 
 // ===========================================================================
-// RelaxGPU ??FieldSumGPU overloads
+// RelaxGPU — FieldSumGPU overloads
 // ===========================================================================
 void RelaxGPU::compute_H_eff(const Material& mat, IDemagGPU& demag,
                                FieldSumGPU& extra_fields) {
@@ -508,7 +575,10 @@ int RelaxGPU::run(const Material& mat, IDemagGPU& demag,
 
     const double gp_alpha = constants::gamma_0 * constants::mu_0 * opts.alpha_relax
                             / (1.0 + opts.alpha_relax * opts.alpha_relax);
-    const double dt = opts.dt;
+    const double dt = opts.limit_dt
+        ? std::min(static_cast<double>(opts.dt), relax_stable_dt(*grid_, mat, opts.alpha_relax))
+        : static_cast<double>(opts.dt);
+    last_dt_ = dt;
 
     for (int step = 0; step < opts.max_steps; ++step) {
         compute_H_eff(mat, demag, extra_fields);
@@ -534,7 +604,7 @@ int RelaxGPU::run(const Material& mat, IDemagGPU& demag,
 }
 
 // ===========================================================================
-// MinimizeGPU ??FieldSumGPU overloads
+// MinimizeGPU — FieldSumGPU overloads
 // ===========================================================================
 void MinimizeGPU::compute_H_eff_for(GReal* d_m_src, const Material& mat,
                                      IDemagGPU& demag, FieldSumGPU& extra_fields) {
@@ -548,22 +618,20 @@ void MinimizeGPU::compute_H_eff_for(GReal* d_m_src, const Material& mat,
 
 double MinimizeGPU::compute_energy(const Material& mat, IDemagGPU& demag,
                                     FieldSumGPU& extra_fields) {
-    const cudaStream_t s = static_cast<cudaStream_t>(stream_);
-    const int N = static_cast<int>(N_);
-    const int blk = 256, grd = (N + blk - 1) / blk;
-
     compute_H_eff_for(d_m_, mat, demag, extra_fields);
-    const double h_sum = reduce_mdotH_sum(d_m_);
+    const double h_sum = line_score(d_m_, zeeman_sum(extra_fields));
 
     // E = -mu0/2 * sum(Ms_i m.H) * dV. With no per-cell Ms field the
     // reduction is unweighted and the uniform mat.Ms multiplies here.
-    const double dV = grid_->cell_volume();
-    const double Ms_fac = d_Ms_w_ ? 1.0 : mat.Ms;
+    // Layered grid: weights carry V_i/V_ref, so dV is the layer-0 volume.
+    const double dV = vol_w_.empty() ? grid_->cell_volume() : grid_->cell_volume_layer(0);
+    const double Ms_fac = ms_weighted_ ? 1.0 : mat.Ms;
     return -constants::mu_0 * 0.5 * Ms_fac * h_sum * dV;
 }
 
 int MinimizeGPU::run(const Material& mat, IDemagGPU& demag,
                       FieldSumGPU& extra_fields, Options opts) {
+    const Vec3 H_zee = zeeman_sum(extra_fields);
     const cudaStream_t s = static_cast<cudaStream_t>(stream_);
     const int N = static_cast<int>(N_);
     const int blk = 256, grd = (N + blk - 1) / blk;
@@ -580,7 +648,8 @@ int MinimizeGPU::run(const Material& mat, IDemagGPU& demag,
                 return step;
         }
 
-        const double E0 = reduce_mdotH_sum(d_m_);
+        // Line-search score (higher = lower energy; see line_score()).
+        const double S0 = line_score(d_m_, H_zee);
 
         copy3N_kernel<<<(3*N+blk-1)/blk, blk, 0, s>>>(
             d_m_trial_,
@@ -594,9 +663,9 @@ int MinimizeGPU::run(const Material& mat, IDemagGPU& demag,
         MICROMAG_KERNEL_CHECK();
 
         compute_H_eff_for(d_m_trial_, mat, demag, extra_fields);
-        const double E1 = reduce_mdotH_sum(d_m_trial_);
+        const double S1 = line_score(d_m_trial_, H_zee);
 
-        if (E1 < E0) {
+        if (S1 > S0) {   // energy decreased
             std::swap(d_m_, d_m_trial_);
             dt = std::min(opts.dt_max, dt * 1.2);
         } else {

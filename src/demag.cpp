@@ -1,8 +1,12 @@
 #include "micromag/demag.hpp"
+#include "micromag/demag_layered.hpp"
+#include "micromag/demag_tensor.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cassert>
 #include <cmath>
+#include <cstdlib>
 #include <stdexcept>
 #include <thread>
 
@@ -111,13 +115,107 @@ double DemagField::nxy(double x, double y, double z,
 }
 
 // ---------------------------------------------------------------------------
+// Shared pair-tensor API (demag_tensor.hpp)
+// ---------------------------------------------------------------------------
+namespace {
+double initial_far_field_rho() {
+    // MSVC flags getenv as deprecated (C4996, /WX); _dupenv_s is the safe form.
+#ifdef _MSC_VER
+    char* buf = nullptr; std::size_t len = 0;
+    double v = 8.0;
+    if (_dupenv_s(&buf, &len, "MICROMAG_DEMAG_FAR_FIELD_RHO") == 0 && buf) {
+        v = std::strtod(buf, nullptr);
+        std::free(buf);
+    }
+    return v;
+#else
+    const char* e = std::getenv("MICROMAG_DEMAG_FAR_FIELD_RHO");
+    return e ? std::strtod(e, nullptr) : 8.0;
+#endif
+}
+std::atomic<double>& far_field_rho_store() {
+    static std::atomic<double> v{initial_far_field_rho()};
+    return v;
+}
+}  // namespace
+
+double demag_far_field_rho() { return far_field_rho_store().load(); }
+void   set_demag_far_field_rho(double rho) { far_field_rho_store().store(rho); }
+
+DemagTensor6 uniform_pair_tensor_newell(int ix, int iy, int iz,
+                                        double dx, double dy, double dz) {
+    const double x = static_cast<double>(ix) * dx;
+    const double y = static_cast<double>(iy) * dy;
+    const double z = static_cast<double>(iz) * dz;
+    DemagTensor6 T;
+    T.xx = DemagField::nxx(x, y, z, dx, dy, dz);
+    T.yy = DemagField::nxx(y, x, z, dy, dx, dz);
+    T.zz = DemagField::nxx(z, y, x, dz, dy, dx);
+    T.xy = DemagField::nxy(x, y, z, dx, dy, dz);
+    T.xz = DemagField::nxy(x, z, y, dx, dz, dy);
+    T.yz = DemagField::nxy(y, z, x, dy, dz, dx);
+    return T;
+}
+
+DemagTensor6 uniform_pair_tensor(int ix, int iy, int iz,
+                                 double dx, double dy, double dz, double rho_ff) {
+    if (demag_ff::uniform_is_far(ix, iy, iz, dx, dy, dz, rho_ff))
+        return demag_ff::uniform_quadrature(ix, iy, iz, dx, dy, dz);
+    return uniform_pair_tensor_newell(ix, iy, iz, dx, dy, dz);
+}
+
+void uniform_kernel_octant(int nx, int ny, int nz, double dx, double dy, double dz,
+                           double rho_ff, DemagTensor6* out) {
+    const long n = static_cast<long>(nx) * ny * nz;
+    #pragma omp parallel for schedule(dynamic, 256) if(n > 1024)
+    for (long e = 0; e < n; ++e) {
+        const int kx = static_cast<int>(e % nx);
+        const int ky = static_cast<int>((e / nx) % ny);
+        const int kz = static_cast<int>(e / (static_cast<long>(nx) * ny));
+        out[e] = uniform_pair_tensor(kx, ky, kz, dx, dy, dz, rho_ff);
+    }
+}
+
+void periodic_kernel_real(int nx, int ny, int nz, double dx, double dy, double dz,
+                          int n_rep, double rho_ff, DemagTensor6* out) {
+    const long n = static_cast<long>(nx) * ny * nz;
+    #pragma omp parallel for schedule(dynamic, 16) if(n > 64)
+    for (long e = 0; e < n; ++e) {
+        const int kx = static_cast<int>(e % nx);
+        const int ky = static_cast<int>((e / nx) % ny);
+        const int kz = static_cast<int>(e / (static_cast<long>(nx) * ny));
+        // Minimum-image displacement (wraps at half-period).
+        const int x0 = (kx <= nx / 2) ? kx : kx - nx;
+        const int y0 = (ky <= ny / 2) ? ky : ky - ny;
+        const int z0 = (kz <= nz / 2) ? kz : kz - nz;
+        DemagTensor6 acc;
+        for (int n1 = -n_rep; n1 <= n_rep; ++n1)
+        for (int n2 = -n_rep; n2 <= n_rep; ++n2)
+        for (int n3 = -n_rep; n3 <= n_rep; ++n3) {
+            const DemagTensor6 T = uniform_pair_tensor(x0 + n1 * nx, y0 + n2 * ny,
+                                                       z0 + n3 * nz, dx, dy, dz, rho_ff);
+            acc.xx += T.xx; acc.yy += T.yy; acc.zz += T.zz;
+            acc.xy += T.xy; acc.xz += T.xz; acc.yz += T.yz;
+        }
+        out[e] = acc;
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Constructor — allocate FFTW plans and precompute kernel.
 // ---------------------------------------------------------------------------
 
 DemagField::DemagField(const StructuredGrid& grid)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz())
+      dx_(grid.dx()), dy_(grid.dy()),
+      dz_(grid.is_uniform_z() ? grid.dz() : Real{0}),
+      far_field_rho_(demag_far_field_rho())
 {
+    if (!grid.is_uniform_z()) {
+        // Non-uniform layer thickness → layered engine; nothing else to set up.
+        layered_ = std::make_unique<LayeredDemagField>(grid);
+        return;
+    }
     // Zero-pad to 2N in each dimension (linear convolution via circular).
     pad_nx_ = 2 * nx_;
     pad_ny_ = 2 * ny_;
@@ -141,9 +239,7 @@ DemagField::DemagField(const StructuredGrid& grid)
 
     // Multi-threaded FFTW: init once; set thread count before every plan call.
     // Thread count matches logical CPUs — fftw_execute() uses a thread pool.
-    { static bool s_inited = false;
-      if (!s_inited) { fftw_init_threads(); s_inited = true; }
-      fftw_plan_with_nthreads(static_cast<int>(std::thread::hardware_concurrency())); }
+    fftw_threads_setup();
 
     // Import FFTW wisdom from a previous run (eliminates re-measurement overhead
     // on repeat runs; FFTW silently ignores invalid/missing files).
@@ -217,6 +313,13 @@ void DemagField::precompute_kernel() {
     // requirement that fftw_execute_dft_r2c imposes on caller-supplied arrays;
     // FFTW compiled with AVX needs 32-byte alignment which std::vector does not
     // guarantee, causing silent corruption when new-array execute is used.
+    //
+    // Real-space tensor on the non-negative octant: exact Newell near, GL
+    // quadrature of the dipole kernel far (demag_tensor.hpp; rho_ff <= 0 →
+    // legacy pure Newell, bitwise identical to the pre-switch kernel).
+    std::vector<DemagTensor6> oct(static_cast<std::size_t>(nx_ * ny_ * nz_));
+    uniform_kernel_octant(static_cast<int>(nx_), static_cast<int>(ny_), static_cast<int>(nz_),
+                          dx_, dy_, dz_, far_field_rho_, oct.data());
 
     auto put = [&](Index px, Index py, Index pz, double v) {
         if (px < 0) px += pad_nx_;
@@ -225,63 +328,24 @@ void DemagField::precompute_kernel() {
         r_buf_[static_cast<std::size_t>(px + pad_nx_ * (py + pad_ny_ * pz))] = v;
     };
 
-    // Lambda: fill r_buf_ with one kernel component, FFT → c_buf_, store in K_dest.
+    // Fill r_buf_ with one component (parities sx, sy, sz under index negation),
+    // FFT → c_buf_, store in K_dest. Diagonal components: sx = sy = sz = +1.
     auto fill_and_fft = [&](std::vector<std::complex<double>>& K_dest,
-                             auto kernel_fn) {
-        std::fill(r_buf_.begin(), r_buf_.end(), 0.0);
-
-        for (Index kz = 0; kz < nz_; ++kz)
-        for (Index ky = 0; ky < ny_; ++ky)
-        for (Index kx = 0; kx < nx_; ++kx) {
-            double val = kernel_fn(static_cast<double>(kx) * dx_,
-                                   static_cast<double>(ky) * dy_,
-                                   static_cast<double>(kz) * dz_);
-            put( kx,  ky,  kz,  val);
-            if (kx > 0) put(-kx,  ky,  kz, val);
-            if (ky > 0) put( kx, -ky,  kz, val);
-            if (kz > 0) put( kx,  ky, -kz, val);
-            if (kx > 0 && ky > 0) put(-kx, -ky,  kz, val);
-            if (kx > 0 && kz > 0) put(-kx,  ky, -kz, val);
-            if (ky > 0 && kz > 0) put( kx, -ky, -kz, val);
-            if (kx > 0 && ky > 0 && kz > 0) put(-kx, -ky, -kz, val);
-        }
-
-        fftw_execute(plan_fwd_.get());
-        K_dest = c_buf_;
-    };
-
-    // Diagonal components (even symmetry in all directions).
-    fill_and_fft(K_xx_, [&](double x, double y, double z) {
-        return nxx(x, y, z, dx_, dy_, dz_);
-    });
-    fill_and_fft(K_yy_, [&](double x, double y, double z) {
-        return nxx(y, x, z, dy_, dx_, dz_);   // N_yy by symmetry
-    });
-    fill_and_fft(K_zz_, [&](double x, double y, double z) {
-        return nxx(z, y, x, dz_, dy_, dx_);   // N_zz by symmetry
-    });
-
-    // Off-diagonal components (mixed parity): sx/sy/sz = sign flip when that
-    // index negates.  N_xy is odd in x and y, even in z → sx=-1, sy=-1, sz=+1.
-    auto fill_and_fft_offdiag = [&](std::vector<std::complex<double>>& K_dest,
-                                     int sx, int sy, int sz,
-                                     auto kernel_fn) {
+                            double DemagTensor6::*comp, int sx, int sy, int sz) {
         std::fill(r_buf_.begin(), r_buf_.end(), 0.0);
         for (Index kz = 0; kz < nz_; ++kz)
         for (Index ky = 0; ky < ny_; ++ky)
         for (Index kx = 0; kx < nx_; ++kx) {
-            double val = kernel_fn(static_cast<double>(kx) * dx_,
-                                   static_cast<double>(ky) * dy_,
-                                   static_cast<double>(kz) * dz_);
+            const double val = oct[static_cast<std::size_t>(kx + nx_ * (ky + ny_ * kz))].*comp;
             for (int ix : {0, 1})
             for (int iy : {0, 1})
             for (int iz : {0, 1}) {
                 if (ix && kx == 0) continue;
                 if (iy && ky == 0) continue;
                 if (iz && kz == 0) continue;
-                double sign = (ix ? (double)sx : 1.0)
-                            * (iy ? (double)sy : 1.0)
-                            * (iz ? (double)sz : 1.0);
+                const double sign = (ix ? (double)sx : 1.0)
+                                  * (iy ? (double)sy : 1.0)
+                                  * (iz ? (double)sz : 1.0);
                 put(ix ? -kx : kx, iy ? -ky : ky, iz ? -kz : kz, sign * val);
             }
         }
@@ -289,15 +353,13 @@ void DemagField::precompute_kernel() {
         K_dest = c_buf_;
     };
 
-    // N_xy: odd in x and y, even in z  → sx=-1, sy=-1, sz=+1
-    fill_and_fft_offdiag(K_xy_, -1, -1, +1,
-        [&](double x, double y, double z) { return nxy(x, y, z, dx_, dy_, dz_); });
-    // N_xz: odd in x and z, even in y  → sx=-1, sy=+1, sz=-1
-    fill_and_fft_offdiag(K_xz_, -1, +1, -1,
-        [&](double x, double y, double z) { return nxy(x, z, y, dx_, dz_, dy_); });
-    // N_yz: odd in y and z, even in x  → sx=+1, sy=-1, sz=-1
-    fill_and_fft_offdiag(K_yz_, +1, -1, -1,
-        [&](double x, double y, double z) { return nxy(y, z, x, dy_, dz_, dx_); });
+    fill_and_fft(K_xx_, &DemagTensor6::xx, +1, +1, +1);
+    fill_and_fft(K_yy_, &DemagTensor6::yy, +1, +1, +1);
+    fill_and_fft(K_zz_, &DemagTensor6::zz, +1, +1, +1);
+    // N_xy: odd in x and y, even in z; N_xz: odd in x, z; N_yz: odd in y, z.
+    fill_and_fft(K_xy_, &DemagTensor6::xy, -1, -1, +1);
+    fill_and_fft(K_xz_, &DemagTensor6::xz, -1, +1, -1);
+    fill_and_fft(K_yz_, &DemagTensor6::yz, +1, -1, -1);
 }
 
 // ---------------------------------------------------------------------------
@@ -307,6 +369,7 @@ void DemagField::precompute_kernel() {
 void DemagField::accumulate(const VectorField3D& m,
                              const Material& mat,
                              VectorField3D& H_out) const {
+    if (layered_) { layered_->accumulate_ms(m, mat.Ms, matf_, H_out); return; }
     const double Ms = mat.Ms;
     const std::size_t real_size  = static_cast<std::size_t>(pad_nx_ * pad_ny_ * pad_nz_);
     const std::size_t c_total    = static_cast<std::size_t>(fft_nx_ * pad_ny_ * pad_nz_);
@@ -375,6 +438,17 @@ void DemagField::accumulate(const VectorField3D& m,
 
 Real DemagField::energy(const VectorField3D& m, const Material& mat) const {
     const StructuredGrid& g = m.grid();
+    if (layered_) {
+        VectorField3D Hl(g);
+        Hl.set_uniform({0, 0, 0});
+        accumulate(m, mat, Hl);
+        Real El = 0.0;
+        for (Index i = 0; i < m.size(); ++i) {
+            const Real Ms_cell = matf_ ? matf_->Ms(i) : mat.Ms;
+            El -= constants::mu_0 * Ms_cell * m[i].dot(Hl[i]) * g.cell_volume_at(i);
+        }
+        return 0.5 * El;
+    }
     // Compute H_demag into a temporary field.
     VectorField3D H(g);
     // Zero H first (accumulate adds to existing).

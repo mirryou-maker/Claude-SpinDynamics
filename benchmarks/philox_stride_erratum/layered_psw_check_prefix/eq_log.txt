@@ -1,0 +1,7 @@
+uniform 3nm x1         <m_perp^2>/2=0.0477+-0.0007  <|m_avg|>=0.9777  reversed frac=0.0000 (211s)
+uniform 1.5nm x2       <m_perp^2>/2=0.0553+-0.0009  <|m_avg|>=0.9725  reversed frac=0.0007 (261s)
+layered (1,2)          <m_perp^2>/2=0.0559+-0.0010  <|m_avg|>=0.9728  reversed frac=0.0013 (258s)
+layered (2,1)          <m_perp^2>/2=0.0551+-0.0009  <|m_avg|>=0.9728  reversed frac=0.0002 (513s)
+uniform 1nm x3         <m_perp^2>/2=0.0632+-0.0012  <|m_avg|>=0.9703  reversed frac=0.0087 (335s)
+uniform 1nm x3 dt/2    <m_perp^2>/2=0.0613+-0.0011  <|m_avg|>=0.9701  reversed frac=0.0076 (723s)
+uniform 0.5nm x6       <m_perp^2>/2=0.0774+-0.0015  <|m_avg|>=0.9676  reversed frac=0.1117 (488s)

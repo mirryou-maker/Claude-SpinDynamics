@@ -1,0 +1,25 @@
+mode=idle 2026-11-30T10:43:04+09:00
+[local] 2026-11-30T10:43:04  CPU 10.1% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 902.0 MiB
+  lock: Claude-SpinDynamics (M4/M5/M11 local 5060 Ti rerun)
+
+InstanceName      Pct
+------------      ---
+asdsvc           27.5
+gsagent          19.4
+system           11.5
+code              7.2
+iniclientsvc_x64  6.9
+gsnarsvc          6.7
+gcc               6.1
+gnagent           5.8
+wpmsvc            5.5
+nepws64             5
+everything        4.8
+svchost           4.5
+gnstart           4.4
+gnplugin          4.2
+code              3.1
+
+
+

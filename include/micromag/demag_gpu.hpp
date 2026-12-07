@@ -6,6 +6,8 @@
 
 #ifdef MICROMAG_CUDA
 
+#include <memory>
+
 #include "demag_gpu_iface.hpp"
 #include "effective_field.hpp"
 #include "field.hpp"
@@ -20,8 +22,14 @@ using cufftHandle = int;  // forward alias — actual type defined in cufft.h
 
 namespace micromag {
 
+class LayeredDemagFieldGPU;
+
 // ---------------------------------------------------------------------------
 // GPU demag using cuFFT zero-padded convolution.
+// Non-uniform layer thickness: on a layered grid (!grid.is_uniform_z()) the
+// constructor builds a LayeredDemagFieldGPU (demag_layered_gpu.hpp) and every
+// call — including accumulate_gpu_ptr / set_stream used by the integrators —
+// is forwarded to it. Uniform grids take the original path unchanged.
 // Precomputes the 6 Newell tensor components on the CPU and uploads them
 // to the GPU once at construction; runtime cost is 6 forward FFTs +
 // 6 pointwise products + 3 inverse FFTs per step, all on the GPU.
@@ -43,10 +51,18 @@ public:
                                   const Material& mat) const override;
     const char* name() const override { return "DemagFieldGPU"; }
 
+    // True when this instance runs the layered (non-uniform z) engine.
+    bool is_layered() const { return layered_ != nullptr; }
+    // Far-field switch radius used for this kernel (0 = legacy pure Newell).
+    double far_field_rho() const { return far_field_rho_; }
+
 private:
+    std::unique_ptr<LayeredDemagFieldGPU> layered_;   // layered grids only
+
     // Grid geometry
     Index nx_, ny_, nz_;
     Real  dx_, dy_, dz_;
+    double far_field_rho_;   // far-field quadrature switch (demag_tensor.hpp), at construction
     Index pad_nx_, pad_ny_, pad_nz_, fft_nx_;
 
     // Derived sizes (set in constructor)

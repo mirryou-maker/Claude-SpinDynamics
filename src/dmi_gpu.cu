@@ -1,6 +1,6 @@
-﻿// dmi_gpu.cu ??GPU-accelerated BulkDMI and InterfacialDMI fields.
+﻿// dmi_gpu.cu — GPU-accelerated BulkDMI and InterfacialDMI fields.
 //
-// Memory layout: [3횞N] component-major, x-fastest.
+// Memory layout: [3×N] component-major, x-fastest.
 //   m[c*N + ix + nx*(iy + ny*iz)]
 //
 // Gradient: central diff (2d) at interior, one-sided (d) at boundary.
@@ -86,7 +86,7 @@ __device__ __forceinline__ static void axis_grad_bc(
 
 // ---------------------------------------------------------------------------
 // Bulk DMI kernel: H = prefac * curl(m)
-// curl_m = (?굆z/?굖 - ?굆y/?굗, ?굆x/?굗 - ?굆z/?굕, ?굆y/?굕 - ?굆x/?굖)
+// curl_m = (dmz/dy - dmy/dz, dmx/dz - dmz/dx, dmy/dx - dmx/dy)
 // ---------------------------------------------------------------------------
 __global__ static void bulk_dmi_kernel(
     GReal* __restrict__       H_out,
@@ -114,9 +114,9 @@ __global__ static void bulk_dmi_kernel(
     const bool ymin=(iy==0), ymax=(iy==ny-1);
     const bool zmin=(iz==0), zmax=(iz==nz-1);
 
-    // gx[c] = ?굆c/?굕,  gy[c] = ?굆c/?굖,  gz[c] = ?굆c/?굗
-    // Needed: gx[1](?굆y/?굕), gx[2](?굆z/?굕), gy[0](?굆x/?굖), gy[2](?굆z/?굖),
-    //         gz[0](?굆x/?굗), gz[1](?굆y/?굗)
+    // gx[c] = dmc/dx,  gy[c] = dmc/dy,  gz[c] = dmc/dz
+    // Needed: gx[1](dmy/dx), gx[2](dmz/dx), gy[0](dmx/dy), gy[2](dmz/dy),
+    //         gz[0](dmx/dz), gz[1](dmy/dz)
     double dmydx, dmzdx, dmxdy, dmzdy, dmxdz, dmydz;
     double dHx = 0.0, dHy = 0.0, dHz = 0.0;
     if (!use_bc) {
@@ -143,7 +143,7 @@ __global__ static void bulk_dmi_kernel(
 }
 
 // ---------------------------------------------------------------------------
-// Interfacial DMI kernel: H = prefac * (?굆z/?굕, ?굆z/?굖, -(?굆x/?굕 + ?굆y/?굖))
+// Interfacial DMI kernel: H = prefac * (dmz/dx, dmz/dy, -(dmx/dx + dmy/dy))
 // ---------------------------------------------------------------------------
 __global__ static void interfacial_dmi_kernel(
     GReal* __restrict__       H_out,
@@ -346,7 +346,7 @@ static void dmi_unpack_add(const std::vector<GReal>& h_H, size_t N, VectorField3
 // ===========================================================================
 BulkDMIFieldGPU::BulkDMIFieldGPU(const StructuredGrid& grid, Real D)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.require_uniform_z("BulkDMIFieldGPU")),
       N_(static_cast<size_t>(grid.size())),
       D_(D)
 {
@@ -483,7 +483,8 @@ ScalarField3D BulkDMIFieldGPU::energy_density(const VectorField3D& m,
 // ===========================================================================
 InterfacialDMIFieldGPU::InterfacialDMIFieldGPU(const StructuredGrid& grid, Real D)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz()),
+      // in-plane derivatives only → layered grids supported (dz_ unused)
+      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.is_uniform_z() ? grid.dz() : Real{0}),
       N_(static_cast<size_t>(grid.size())),
       D_(D)
 {

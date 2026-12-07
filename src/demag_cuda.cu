@@ -1,14 +1,14 @@
-﻿// demag_cuda.cu ??Phase 3 Step 6c: CUDA stream (async pipeline)
+﻿// demag_cuda.cu — Phase 3 Step 6c: CUDA stream (async pipeline)
 //
 // Key changes over Step 5:
 //   - cufftPlanMany (batch=3) replaces 3 separate forward / 3 separate inverse plans.
 //   - pointwise_mac_all3 kernel: one launch computes all 3 H components simultaneously.
 //   - extract_all3 kernel: one launch extracts all 3 unpadded H components.
-//   - Single cudaMemcpy H2D (3횞real_sz) + single D2H (3횞unpad_sz) per step.
+//   - Single cudaMemcpy H2D (3×real_sz) + single D2H (3×unpad_sz) per step.
 //
-// cuFFT exec count:  Step5 = 6  ?? Step6a = 2   (1 forward + 1 inverse)
-// CUDA kernel count: Step5 = 6  ?? Step6a = 2   (mac_all3 + extract_all3)
-// PCIe downloads:    Step5 = 3  ?? Step6a = 1
+// cuFFT exec count:  Step5 = 6  →  Step6a = 2   (1 forward + 1 inverse)
+// CUDA kernel count: Step5 = 6  →  Step6a = 2   (mac_all3 + extract_all3)
+// PCIe downloads:    Step5 = 3  →  Step6a = 1
 
 #ifdef MICROMAG_CUDA
 
@@ -20,6 +20,8 @@
 #include <string>
 
 #include "micromag/demag_gpu.hpp"
+#include "micromag/demag_layered_gpu.hpp"
+#include "micromag/demag_tensor.hpp"
 
 // P3: VkFFT optional batch FFT backend
 #ifdef MICROMAG_VKFFT
@@ -60,12 +62,12 @@ static inline const GREAL_CUFFT_REAL* as_realc(const void* p) {
 }
 
 // ===========================================================================
-// GPU Newell tensor ??device functions
+// GPU Newell tensor — device functions
 //
 // Implement the same 64-term alternating double-cell sums as demag.cpp,
 // but entirely on the GPU so precompute_kernel() needs no CPU loops.
 // Each thread handles one (kx,ky,kz) lattice position; all 2.5M threads
-// run in parallel, reducing 500횞500횞10 precompute from ~35s ??<1s.
+// run in parallel, reducing 500×500×10 precompute from ~35s → <1s.
 // ===========================================================================
 
 __device__ static double gpu_newell_f(double x, double y, double z) {
@@ -84,7 +86,7 @@ __device__ static double gpu_newell_f(double x, double y, double z) {
 }
 
 __device__ static double gpu_newell_g(double x, double y, double z) {
-    z = fabs(z);   // abs(z) only ??x,y keep their sign
+    z = fabs(z);   // abs(z) only — x,y keep their sign
     const double x2 = x*x, y2 = y*y, z2 = z*z;
     const double r = sqrt(x2+y2+z2);
     if (r == 0.0) return 0.0;
@@ -138,20 +140,20 @@ __device__ static double gpu_nxy(int kx, int ky, int kz,
 }
 
 // Inline write to padded buffer with negative-index wrap.
-// Each (kx,ky,kz) thread writes to disjoint positions ??no atomics needed.
+// Each (kx,ky,kz) thread writes to disjoint positions — no atomics needed.
 #define GPU_PUT(r, px, py, pz, padX, padY, padZ, v) \
     (r)[((px)<0?(px)+(padX):(px)) + (padX)*(((py)<0?(py)+(padY):(py)) + (padY)*((pz)<0?(pz)+(padZ):(pz)))] = (v)
 
 // ---------------------------------------------------------------------------
 // GPU kernel: fill padded buffer with DIAGONAL Newell component (even symmetry).
-// perm 0 ??N_xx, 1 ??N_yy (swap x?봸), 2 ??N_zz (swap x?봹).
+// perm 0 -> N_xx, 1 -> N_yy (swap x<->y), 2 -> N_zz (swap x<->z).
 // ---------------------------------------------------------------------------
 __global__ static void fill_diag_gpu(
     double* __restrict__ r_buf,
     int nx, int ny, int nz,
     int pad_nx, int pad_ny, int pad_nz,
     double dx, double dy, double dz,
-    int perm)
+    int perm, double rho_ff)
 {
     const int kx = blockIdx.x * blockDim.x + threadIdx.x;
     const int ky = blockIdx.y * blockDim.y + threadIdx.y;
@@ -159,7 +161,13 @@ __global__ static void fill_diag_gpu(
     if (kx >= nx || ky >= ny || kz >= nz) return;
 
     double val;
-    if      (perm == 0) val = gpu_nxx(kx, ky, kz, dx, dy, dz);
+    if (micromag::demag_ff::uniform_is_far(kx, ky, kz, dx, dy, dz, rho_ff)) {
+        // Far field: shared dipole quadrature (demag_tensor.hpp), as on the CPU.
+        const micromag::DemagTensor6 T =
+            micromag::demag_ff::uniform_quadrature(kx, ky, kz, dx, dy, dz);
+        val = (perm == 0) ? T.xx : (perm == 1) ? T.yy : T.zz;
+    }
+    else if (perm == 0) val = gpu_nxx(kx, ky, kz, dx, dy, dz);
     else if (perm == 1) val = gpu_nxx(ky, kx, kz, dy, dx, dz);
     else                val = gpu_nxx(kz, ky, kx, dz, dy, dx);
 
@@ -175,7 +183,7 @@ __global__ static void fill_diag_gpu(
 
 // ---------------------------------------------------------------------------
 // GPU kernel: fill padded buffer with OFF-DIAGONAL Newell component (mixed parity).
-// perm 0 ??N_xy, 1 ??N_xz (swap y?봹), 2 ??N_yz (rotate).
+// perm 0 -> N_xy, 1 -> N_xz (swap y<->z), 2 -> N_yz (rotate).
 // sx/sy/sz are the parity signs applied to negative-index copies.
 // ---------------------------------------------------------------------------
 __global__ static void fill_offdiag_gpu(
@@ -184,7 +192,7 @@ __global__ static void fill_offdiag_gpu(
     int pad_nx, int pad_ny, int pad_nz,
     double dx, double dy, double dz,
     int sx, int sy, int sz,
-    int perm)
+    int perm, double rho_ff)
 {
     const int kx = blockIdx.x * blockDim.x + threadIdx.x;
     const int ky = blockIdx.y * blockDim.y + threadIdx.y;
@@ -192,7 +200,12 @@ __global__ static void fill_offdiag_gpu(
     if (kx >= nx || ky >= ny || kz >= nz) return;
 
     double val;
-    if      (perm == 0) val = gpu_nxy(kx, ky, kz, dx, dy, dz);
+    if (micromag::demag_ff::uniform_is_far(kx, ky, kz, dx, dy, dz, rho_ff)) {
+        const micromag::DemagTensor6 T =
+            micromag::demag_ff::uniform_quadrature(kx, ky, kz, dx, dy, dz);
+        val = (perm == 0) ? T.xy : (perm == 1) ? T.xz : T.yz;
+    }
+    else if (perm == 0) val = gpu_nxy(kx, ky, kz, dx, dy, dz);
     else if (perm == 1) val = gpu_nxy(kx, kz, ky, dx, dz, dy);
     else                val = gpu_nxy(ky, kz, kx, dy, dz, dx);
 
@@ -497,8 +510,15 @@ namespace micromag {
 
 DemagFieldGPU::DemagFieldGPU(const StructuredGrid& grid)
     : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
-      dx_(grid.dx()), dy_(grid.dy()), dz_(grid.dz())
+      dx_(grid.dx()), dy_(grid.dy()),
+      dz_(grid.is_uniform_z() ? grid.dz() : Real{0}),
+      far_field_rho_(demag_far_field_rho())
 {
+    if (!grid.is_uniform_z()) {
+        // Non-uniform layer thickness → layered engine; nothing else allocated.
+        layered_ = std::make_unique<LayeredDemagFieldGPU>(grid);
+        return;
+    }
     pad_nx_ = 2 * nx_;
     pad_ny_ = 2 * ny_;
     // No wrap-around in a dimension of extent 1, so a single-layer film (nz=1)
@@ -533,7 +553,7 @@ DemagFieldGPU::DemagFieldGPU(const StructuredGrid& grid)
     CUDA_CHECK(cudaMalloc(&d_K_xz_, symm_sz_ * sizeof(GREAL_CUFFT_REAL)));
     CUDA_CHECK(cudaMalloc(&d_K_yz_, symm_sz_ * sizeof(GREAL_CUFFT_REAL)));
 
-    // Step 6a: batch buffers ??all 3 components contiguous
+    // Step 6a: batch buffers — all 3 components contiguous
     CUDA_CHECK(cudaMalloc(&d_M_all_,      3 * real_sz_ * sizeof(GReal)));
     CUDA_CHECK(cudaMalloc(&d_MF_all_,     3 * cplx_sz_  * sizeof(GREAL_CUFFT_COMPLEX)));
     // d_HF_all_ removed: the pointwise MAC now writes H_f in-place into d_MF_all_.
@@ -541,10 +561,10 @@ DemagFieldGPU::DemagFieldGPU(const StructuredGrid& grid)
     // d_M_all_ (unused after the forward FFT) — same size, saves VRAM.
     CUDA_CHECK(cudaMalloc(&d_Hunpad_all_, 3 * unpad_sz_ * sizeof(GReal)));
 
-    // Step 6b: compact GPU buffer + pinned host (8횞 smaller than full padded)
+    // Step 6b: compact GPU buffer + pinned host (8× smaller than full padded)
     CUDA_CHECK(cudaMalloc(&d_M_compact_, 3 * unpad_sz_ * sizeof(GReal)));
 
-    // Pinned host: compact upload (3횞80KB) + H download (3횞80KB)
+    // Pinned host: compact upload (3×80KB) + H download (3×80KB)
     CUDA_CHECK(cudaMallocHost(&h_M_compact_pinned_,  3 * unpad_sz_ * sizeof(GReal)));
     CUDA_CHECK(cudaMallocHost(&h_Hunpad_all_pinned_, 3 * unpad_sz_ * sizeof(GReal)));
 
@@ -652,6 +672,7 @@ DemagFieldGPU::DemagFieldGPU(const StructuredGrid& grid)
 // set_stream (P2: single-stream refactor)
 // ===========================================================================
 void DemagFieldGPU::set_stream(void* s) {
+    if (layered_) { layered_->set_stream(s); return; }
     if (stream_ == s) return;  // already on this stream
     if (stream_owned_ && stream_) {
         // Sync first: precompute may still be in-flight on the private stream.
@@ -679,6 +700,7 @@ void DemagFieldGPU::set_stream(void* s) {
 // Destructor
 // ===========================================================================
 DemagFieldGPU::~DemagFieldGPU() {
+    if (layered_) return;   // nothing else was allocated (layered_ frees itself)
     cufftDestroy(plan_fwd_);
 #ifndef MICROMAG_VKFFT
     cufftDestroy(plan_fwd_batch_);
@@ -709,22 +731,22 @@ DemagFieldGPU::~DemagFieldGPU() {
 }
 
 // ===========================================================================
-// precompute_kernel ??GPU version (replaces CPU loops)
+// precompute_kernel — GPU version (replaces CPU loops)
 //
-// Before: CPU computed 6D Newell sums in 3 nested loops ??~35s for 2.5M cells
+// Before: CPU computed 6D Newell sums in 3 nested loops → ~35s for 2.5M cells
 // After:  fill_diag_gpu / fill_offdiag_gpu kernels launch 2.5M GPU threads
-//         that compute their cell in parallel ??<1s for 2.5M cells
+//         that compute their cell in parallel → <1s for 2.5M cells
 //
 // Per-component pipeline (6 iterations):
 //   1. cudaMemsetAsync d_r_buf_ = 0          (GPU, async)
-//   2. fill_diag_gpu or fill_offdiag_gpu      (GPU, parallel ??all on stream_)
+//   2. fill_diag_gpu or fill_offdiag_gpu      (GPU, parallel — all on stream_)
 //   3. cufftExecD2Z                           (GPU, uses stream_ via SetStream)
-//   4. cudaMemcpyAsync D2D ??d_K_xxx         (GPU, async D2D)
+//   4. cudaMemcpyAsync D2D → d_K_xxx         (GPU, async D2D)
 // ===========================================================================
 void DemagFieldGPU::precompute_kernel() {
     const cudaStream_t s = static_cast<cudaStream_t>(stream_);
 
-    // Thread block: 16횞16횞1 = 256 threads.  Grid covers (nx, ny, nz) cells.
+    // Thread block: 16×16×1 = 256 threads.  Grid covers (nx, ny, nz) cells.
     const dim3 blk(16, 16, 1);
     const dim3 grd(
         static_cast<unsigned>((nx_ + 15) / 16),
@@ -752,7 +774,7 @@ void DemagFieldGPU::precompute_kernel() {
             reinterpret_cast<double*>(d_r_buf_),
             (int)nx_, (int)ny_, (int)nz_,
             (int)pad_nx_, (int)pad_ny_, (int)pad_nz_,
-            dx_, dy_, dz_, perm);
+            dx_, dy_, dz_, perm, far_field_rho_);
         MICROMAG_KERNEL_CHECK();
         CUFFT_CHECK(cufftExecD2Z(plan_fwd_,
             reinterpret_cast<cufftDoubleReal*>(d_r_buf_),
@@ -766,7 +788,7 @@ void DemagFieldGPU::precompute_kernel() {
             reinterpret_cast<double*>(d_r_buf_),
             (int)nx_, (int)ny_, (int)nz_,
             (int)pad_nx_, (int)pad_ny_, (int)pad_nz_,
-            dx_, dy_, dz_, sx, sy, sz, perm);
+            dx_, dy_, dz_, sx, sy, sz, perm, far_field_rho_);
         MICROMAG_KERNEL_CHECK();
         CUFFT_CHECK(cufftExecD2Z(plan_fwd_,
             reinterpret_cast<cufftDoubleReal*>(d_r_buf_),
@@ -774,34 +796,35 @@ void DemagFieldGPU::precompute_kernel() {
         copy_or_convert(d_K_dest);
     };
 
-    // Diagonal: K_xx (perm=0), K_yy (perm=1: swap x?봸), K_zz (perm=2: swap x?봹)
+    // Diagonal: K_xx (perm=0), K_yy (perm=1: swap x<->y), K_zz (perm=2: swap x<->z)
     fill_fft_diag(d_K_xx_, 0);
     fill_fft_diag(d_K_yy_, 1);
     fill_fft_diag(d_K_zz_, 2);
 
     // Off-diagonal: parity (sx,sy,sz) as in CPU code, perm selects axis mapping
     fill_fft_offdiag(d_K_xy_, -1, -1, +1, 0);  // N_xy(x,y,z)
-    fill_fft_offdiag(d_K_xz_, -1, +1, -1, 1);  // N_xz ??N_xy(x,z,y)
-    fill_fft_offdiag(d_K_yz_, +1, -1, -1, 2);  // N_yz ??N_xy(y,z,x)
+    fill_fft_offdiag(d_K_xz_, -1, +1, -1, 1);  // N_xz ≡ N_xy(x,z,y)
+    fill_fft_offdiag(d_K_yz_, +1, -1, -1, 2);  // N_yz ≡ N_xy(y,z,x)
     // (cudaStreamSynchronize called by constructor after precompute_kernel)
 }
 
 // ===========================================================================
-// accumulate ??batch FFT pipeline (Step 6a)
+// accumulate — batch FFT pipeline (Step 6a)
 //
 // Pipeline (2 cuFFT calls, 2 CUDA kernels, 1 upload, 1 download):
-//   1. Fill h_M_all_pinned_ [3 횞 real_sz] with padded Mx,My,Mz (CPU)
-//   2. cudaMemcpy H2D: h_M_all ??d_M_all (1 call, 3횞640KB)
-//   3. cufftExecD2Z BATCH=3: d_M_all ??d_MF_all (1 call)
-//   4. pointwise_mac_all3: d_MF_all ??d_HF_all (1 kernel)
-//   5. cufftExecZ2D BATCH=3: d_HF_all ??d_H_all (1 call)
-//   6. extract_all3: d_H_all ??d_Hunpad_all (1 kernel)
-//   7. cudaMemcpy D2H: d_Hunpad_all ??h_Hunpad_all (1 call, 3횞80KB)
-//   8. Accumulate h_Hunpad_all ??H_out (1 CPU loop)
+//   1. Fill h_M_all_pinned_ [3 × real_sz] with padded Mx,My,Mz (CPU)
+//   2. cudaMemcpy H2D: h_M_all → d_M_all (1 call, 3×640KB)
+//   3. cufftExecD2Z BATCH=3: d_M_all → d_MF_all (1 call)
+//   4. pointwise_mac_all3: d_MF_all → d_HF_all (1 kernel)
+//   5. cufftExecZ2D BATCH=3: d_HF_all → d_H_all (1 call)
+//   6. extract_all3: d_H_all → d_Hunpad_all (1 kernel)
+//   7. cudaMemcpy D2H: d_Hunpad_all → h_Hunpad_all (1 call, 3×80KB)
+//   8. Accumulate h_Hunpad_all → H_out (1 CPU loop)
 // ===========================================================================
 void DemagFieldGPU::accumulate(const VectorField3D& m,
                                 const Material& mat,
                                 VectorField3D& H_out) const {
+    if (layered_) { layered_->accumulate(m, mat, H_out); return; }
     const double Ms   = mat.Ms;
     const double norm = -1.0 / static_cast<double>(pad_nx_ * pad_ny_ * pad_nz_);
 
@@ -814,13 +837,13 @@ void DemagFieldGPU::accumulate(const VectorField3D& m,
     //   1a. Fill compact host buffer                     [CPU, ~0.01ms]
     //   1b. cudaMemcpyAsync H2D compact 0.24MB           [async, PCIe]
     //   1c. cudaMemsetAsync d_M_all_ zero (1.92MB)       [async, GPU]
-    //       ??Overlaps with 1b: PCIe and GPU memset run in parallel
+    //       → Overlaps with 1b: PCIe and GPU memset run in parallel
     //       (possible because they access different buffers in same stream;
     //        the stream serializes them, but the HW can overlap DMA + GPU)
     //   1d. scatter_m_all3 kernel                        [GPU]
     // ------------------------------------------------------------------
 
-    // 1a. Compact fill (CPU ??free to run while GPU processes previous step)
+    // 1a. Compact fill (CPU — free to run while GPU processes previous step)
     GReal* hMx = h_M_compact_pinned_;
     GReal* hMy = hMx + unpad_sz_;
     GReal* hMz = hMy + unpad_sz_;
@@ -830,7 +853,7 @@ void DemagFieldGPU::accumulate(const VectorField3D& m,
         hMz[i] = Ms * m[i].z;
     }
 
-    // 1b. Async upload (pinned ??GPU, returns immediately)
+    // 1b. Async upload (pinned → GPU, returns immediately)
     CUDA_CHECK(cudaMemcpyAsync(d_M_compact_, h_M_compact_pinned_,
                                3 * unpad_sz_ * sizeof(GReal),
                                cudaMemcpyHostToDevice, s));
@@ -838,7 +861,7 @@ void DemagFieldGPU::accumulate(const VectorField3D& m,
     // 1c. Async zero padded buffer (runs on GPU after memcpy in stream order)
     CUDA_CHECK(cudaMemsetAsync(d_M_all_, 0, 3 * real_sz_ * sizeof(GReal), s));
 
-    // 1d. Scatter (depends on both 1b and 1c ??stream ensures ordering)
+    // 1d. Scatter (depends on both 1b and 1c — stream ensures ordering)
     dim3 blk_sc(16, 16, 1);
     dim3 grd_sc(
         static_cast<unsigned>((nx_ + blk_sc.x - 1) / blk_sc.x),
@@ -941,14 +964,14 @@ void DemagFieldGPU::accumulate(const VectorField3D& m,
     MICROMAG_KERNEL_CHECK();
 
     // ------------------------------------------------------------------
-    // 7. Async download (pinned buffer ??returns immediately)
+    // 7. Async download (pinned buffer — returns immediately)
     // ------------------------------------------------------------------
     CUDA_CHECK(cudaMemcpyAsync(h_Hunpad_all_pinned_, d_Hunpad_all_,
                                3 * unpad_sz_ * sizeof(GReal),
                                cudaMemcpyDeviceToHost, s));
 
     // ------------------------------------------------------------------
-    // Step 6c: ONE sync point ??CPU waits here for the full pipeline
+    // Step 6c: ONE sync point — CPU waits here for the full pipeline
     // ------------------------------------------------------------------
     CUDA_CHECK(cudaStreamSynchronize(s));
 
@@ -969,7 +992,7 @@ void DemagFieldGPU::accumulate(const VectorField3D& m,
 // G6 helper kernels
 // ===========================================================================
 
-// Scale src by 'scale' and write to dst  (flat 3N op, for Ms-scaling d_m ??d_M_compact)
+// Scale src by 'scale' and write to dst  (flat 3N op, for Ms-scaling d_m → d_M_compact)
 __global__ static void scale_copy_kernel(
     GReal* __restrict__        dst,
     const GReal* __restrict__  src,
@@ -981,24 +1004,25 @@ __global__ static void scale_copy_kernel(
 }
 
 // ===========================================================================
-// accumulate_gpu_ptr ??GPU-pointer path for G6 full-LLG pipeline
+// accumulate_gpu_ptr — GPU-pointer path for G6 full-LLG pipeline
 //
-// d_m:    [3횞N] component-major (unit magnetization from GPUMagState::d_m_)
-// d_H_out:[3횞N] component-major (adds H_demag in-place, same layout)
+// d_m:    [3×N] component-major (unit magnetization from GPUMagState::d_m_)
+// d_H_out:[3×N] component-major (adds H_demag in-place, same layout)
 //
 // Pipeline (entirely on stream_; no PCIe):
 //   scale_copy:    d_M_compact_ = Ms * d_m   (D2D, no PCIe)
 //   memset:        d_M_all_ = 0
-//   scatter:       d_M_compact_ ??d_M_all_ (padded)
-//   FFT batch:     d_M_all_ ??d_MF_all_
-//   pointwise MAC: d_MF_all_ ??d_HF_all_
-//   IFFT batch:    d_HF_all_ ??d_H_all_
-//   extract:       d_H_all_ ??d_Hunpad_all_ (with IFFT normalisation)
+//   scatter:       d_M_compact_ → d_M_all_ (padded)
+//   FFT batch:     d_M_all_ → d_MF_all_
+//   pointwise MAC: d_MF_all_ → d_HF_all_
+//   IFFT batch:    d_HF_all_ → d_H_all_
+//   extract:       d_H_all_ → d_Hunpad_all_ (with IFFT normalisation)
 //   add:           d_H_out += d_Hunpad_all_
 // ===========================================================================
 void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
                                          const Material& mat,
                                          GReal* d_H_out) const {
+    if (layered_) { layered_->accumulate_gpu_ptr(d_m, mat, d_H_out); return; }
     const cudaStream_t s    = static_cast<cudaStream_t>(stream_);
     const double Ms         = mat.Ms;
     const double norm       = -1.0 / static_cast<double>(pad_nx_ * pad_ny_ * pad_nz_);
@@ -1012,7 +1036,7 @@ void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
     auto mark = [&](int i){ if (prof) cudaEventRecord(ev[i], s); };
     // -----------------------------------------------------------------------
 
-    // 1. Ms-scale d_m ??d_M_compact_  (D2D, no PCIe)
+    // 1. Ms-scale d_m → d_M_compact_  (D2D, no PCIe)
     {
         const int N3  = static_cast<int>(3 * unpad_sz_);
         const int grd = (N3 + BLK - 1) / BLK;
@@ -1024,7 +1048,7 @@ void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
     // 2. Zero padded M buffer
     CUDA_CHECK(cudaMemsetAsync(d_M_all_, 0, 3 * real_sz_ * sizeof(GReal), s));
 
-    // 3. Scatter compact ??padded
+    // 3. Scatter compact → padded
     {
         dim3 blk_sc(16, 16, 1);
         dim3 grd_sc((unsigned)((nx_+15)/16), (unsigned)((ny_+15)/16), (unsigned)nz_);
@@ -1137,6 +1161,7 @@ void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 // energy
 // ===========================================================================
 Real DemagFieldGPU::energy(const VectorField3D& m, const Material& mat) const {
+    if (layered_) return layered_->energy(m, mat);
     const StructuredGrid& g = m.grid();
     VectorField3D H(g);
     for (Index i = 0; i < H.size(); ++i) H[i] = {0,0,0};
@@ -1153,7 +1178,7 @@ ScalarField3D DemagFieldGPU::energy_density(const VectorField3D& m,
     const StructuredGrid& g = m.grid();
     VectorField3D H(g);
     for (Index i = 0; i < H.size(); ++i) H[i] = {0,0,0};
-    accumulate(m, mat, H);  // GPU compute ??downloads to CPU H
+    accumulate(m, mat, H);  // GPU compute → downloads to CPU H
     ScalarField3D edens(g);
     const Real prefac = -0.5 * constants::mu_0 * mat.Ms;
     for (Index i = 0; i < m.size(); ++i)

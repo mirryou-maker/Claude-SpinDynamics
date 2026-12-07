@@ -29,7 +29,8 @@ ALL_NBS = [
 # Optional CLI args: NB number prefixes to run (e.g. "46 47 48 49 50")
 _args = sys.argv[1:]
 NBS = [nb for nb in ALL_NBS if (not _args or any(nb.startswith(a) for a in _args))]
-PER_NB_TIMEOUT = 1800   # s
+import os
+PER_NB_TIMEOUT = int(os.environ.get("NB_TIMEOUT", 1800))   # s
 
 
 def run(nb):

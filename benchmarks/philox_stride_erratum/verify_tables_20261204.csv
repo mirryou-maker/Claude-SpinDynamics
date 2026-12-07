@@ -1,0 +1,208 @@
+section,item,claimed,computed,ok
+1,"chi2 (26 pts) recomputed from P_sim, P_fp, N",21.7,21.7,True
+1,chi2 stored in record,21.7,21.7,True
+9,main l.446/460 chi2 rounded to integer,22,22,True
+1,points,26,26,True
+1,i(P=0.5) sim,1.037,1.037,True
+1,i(P=0.5) FP,1.038,1.038,True
+1,i(P=0.5) 95% bootstrap CI,"[1.034, 1.042]","[1.034, 1.042]",True
+1,T=0 instability (100 ns),1.002,1.002,True
+1,dt=2e-14 subset P_sim,0.0630/0.1940/0.3480/0.5930/0.8115,0.0630/0.1940/0.3480/0.5930/0.8115,True
+1,dt subset max|z| vs FP,1.90,1.90,True
+1,new vs old per point chi2,25.7,25.7,True
+1,new vs old per point max|z|,2.23,2.23,True
+1,old record chi2 (manuscript),21.0,21.0,True
+1,commit of new record,fdd90d9,fdd90d9,True
+2,raw-vs-summary pooled ratio max diff < 1e-4,True,True,True
+2,raw-vs-summary z max diff < 0.05,True,True,True
+2/9,WE/MC ratio,0.990--1.042,0.990--1.042,True
+2/9,WE/MC max|z|,2.51,2.51,True
+2,WE/MC points,13,13,True
+2/9,fixed(-0.5)/MC ratio,0.946--1.053,0.946--1.053,True
+2/9,fixed(-0.5)/MC max|z|,1.79,1.79,True
+2/9,fixed(0)/MC ratio,0.818--0.935,0.818--0.935,True
+2/9,fixed(0)/MC min z,-21.1,-21.1,True
+2/9,fixed(0) lowers estimate by %,6--18,6--18,True
+2/9,direct MC vs FP max|z|,1.73,1.73,True
+2/9,S11b WE i=1.5 dt=5e-14 pooled/FP,0.988--1.014,0.988--1.014,True
+2/9,S11b WE i=1.5 dt=5e-14 max|z|,0.74,0.74,True
+2/9,S11b WE i=1.5 dt=5e-14 dispersion,0.88--1.43,0.88--1.43,True
+2/9,S11b WE i=1.5 dt=1e-13 pooled/FP,0.992--1.018,0.992--1.018,True
+2/9,S11b WE i=1.5 dt=1e-13 max|z|,1.46,1.46,True
+2/9,S11b WE i=1.5 dt=1e-13 dispersion,0.67--1.31,0.67--1.31,True
+2/9,S11b WE i=2 pooled/FP,0.991--1.009,0.991--1.009,True
+2/9,S11b WE i=2 max|z|,1.04,1.04,True
+2/9,S11b WE i=2 dispersion,0.66--1.39,0.66--1.39,True
+2/9,S11b WE i=3 pooled/FP,0.979--1.009,0.979--1.009,True
+2/9,S11b WE i=3 max|z|,0.77,0.77,True
+2/9,S11b WE i=3 dispersion,0.85--1.58,0.85--1.58,True
+2/9,S11b fixed i=2 pooled/FP,0.766--1.000,0.766--1.000,True
+2/9,S11b fixed i=2 max|z|,3.58,3.58,True
+2/9,S11b fixed i=2 dispersion,0.71--1.64,0.71--1.64,True
+2/9,WE dispersion all cases,0.66--1.58,0.66--1.58,True
+2/9,WE chi2 (8 runs vs FP),1.5--17.2,1.5--17.2,True
+2,Fig.6 WE max|pooled/FP-1| %,2.1,2.1,True
+2,Fig.6 WE lowest FP WER,7.3e-11,7.3e-11,True
+2/9,i=2 tail(<1e-6) min ratio,0.995,0.995,True
+2/9,i=2 tail max|z|,0.32,0.32,True
+2/9,i=3 tail(<1e-6) min ratio,0.979,0.979,True
+2/9,i=3 tail max|z|,0.77,0.77,True
+9,"SI ref: 'up to 2.1% below' (i=2,3 tail)",2.1,2.1,True
+9,SI ref: tail |z|<=,0.77,0.77,True
+2/9,i=2 dt 1e-13 vs 5e-14 max|z|,1.48,1.48,True
+9,SI time-step: 'within 1.5 sigma',True,True,True
+2/9,Table wereff WER~0.1-0.5 WE gain,0.41 / 0.28 / 0.56,0.41 / 0.28 / 0.56,True
+2/9,Table wereff WER~0.1-0.5 fixed gain,0.90 / 0.94 / 1.1,0.90 / 0.94 / 1.1,True
+2/9,Table wereff WER~2e-3 WE gain,11 / 12 / 3.7,11 / 12 / 3.7,True
+2/9,Table wereff WER~2e-3 fixed gain,5.7 / 4.8 / 1.9,5.7 / 4.8 / 1.9,True
+2/9,Table wereff WER~3e-6 WE gain,2.9e3 / 2.9e3,2.9e3 / 2.9e3,True
+2/9,Table wereff WER~3e-6 fixed gain,2.4e2 / 3.8e2,2.4e2 / 3.8e2,True
+2/9,Table wereff WER~1.5e-9 WE gain,4.2e6 / 2.8e6 / 2.5e6,4.2e6 / 2.8e6 / 2.5e6,True
+2/9,Table wereff WER~1.5e-9 fixed gain,1.6e5 / 1.3e5 / 3.5e5,1.6e5 / 1.3e5 / 3.5e5,True
+2/9,min occupancy fixed i=1.5/2/3,1.000 / 0.918 / 0.150,1.000 / 0.918 / 0.150,True
+2/9,'up to 85% empty',85,85,True
+2,max group-weight deviation (fp.csv raw),7e-15,7e-15,True
+2/9,S11 example rel SE %,5.5,5.5,True
+2/9,S11 example steps for 10%,4.2e8,4.2e8,True
+2/9,S11 example direct MC steps,1.2e15,1.2e15,True
+2,S11 example replica-steps/group,5.4e6,5.4e6,True
+9,main 'At WER 1.4--1.8e-9' gain range,2.5--4.2,2.5--4.2,True
+9,main WER range of those points,1.4--1.8,1.4--1.8,True
+3,new i=1.5 dt=1e-13 excess t>=3ns %,-0.8--1.8,-0.8--1.8,True
+9,Methods: 1.5 Jc0 dt=1e-13 ratio,0.992--1.018,0.992--1.018,True
+9,Methods: 1.5 Jc0 dt=5e-14 ratio,0.988--1.014,0.988--1.014,True
+3/9,stride1 runs,24,24,True
+3/9,stride1 mean excess %,+2.5,+2.5,True
+3/9,stride1 SE %,1.1,1.1,True
+3,stride1 z vs FP,+2.25,+2.25,True
+3/9,stride3 runs,16,16,True
+3/9,stride3 mean excess %,-0.9,-0.9,True
+3/9,stride3 SE %,1.1,1.1,True
+3,stride3 z vs FP,-0.77,-0.77,True
+3/9,stride8 runs,24,24,True
+3/9,stride8 mean excess %,-0.7,-0.7,True
+3/9,stride8 SE %,1.1,1.1,True
+3,stride8 z vs FP,-0.62,-0.62,True
+3,stride1 per-set means %,+3.9/+2.2/+1.3,+3.9/+2.2/+1.3,True
+3,stride8 per-set means %,+0.6/-2.3/-0.4,+0.6/-2.3/-0.4,True
+3,Welch stride1 vs 8 t,2.04,2.04,True
+3,Welch stride1 vs 8 p,0.047,0.047,True
+3,Welch stride3 vs 8 p,0.91,0.91,True
+3,manuscript (old) excess t>=3ns max %,4.9,4.9,True
+4,all sweep records fdd90d9 and n_sw == count(mz_final<-0.5),True,True,True
+4,64x64 J=0.220 dt/2,8/128,8/128,True
+4,64x64 J=0.220 rule dt,19/256,19/256,True
+4,64x64 J=0.230 dt/2,36/128,36/128,True
+4,64x64 J=0.230 rule dt,71/256,71/256,True
+4,64x64 J=0.240 dt/2,85/128,85/128,True
+4,64x64 J=0.240 rule dt,163/256,163/256,True
+4,64x64 J=0.250 dt/2,116/128,116/128,True
+4,64x64 J=0.250 rule dt,235/256,235/256,True
+4,64x64 dt/2 vs rule max|z| (4 pts),0.53,0.53,True
+4,probit J50 n=8 dt=5e-14 (re-fit vs mesh_summary.csv),0.2986,0.2986,True
+4,probit J50 n=8 dt=1e-13 (re-fit vs mesh_summary.csv),0.2978,0.2978,True
+4,probit J50 n=8 dt=2e-13 (re-fit vs mesh_summary.csv),0.2976,0.2976,True
+4,probit J50 n=16 dt=5e-14 (re-fit vs mesh_summary.csv),0.2605,0.2605,True
+4,probit J50 n=16 dt=1e-13 (re-fit vs mesh_summary.csv),0.2633,0.2633,True
+4,probit J50 n=16 dt=2e-13 (re-fit vs mesh_summary.csv),0.2605,0.2605,True
+4,probit J50 n=32 dt=2.5e-14 (re-fit vs mesh_summary.csv),0.2431,0.2431,True
+4,probit J50 n=32 dt=5e-14 (re-fit vs mesh_summary.csv),0.2435,0.2435,True
+4,probit J50 n=64 dt=6.25e-15 (re-fit vs mesh_summary.csv),0.2359,0.2359,True
+4,probit J50 n=64 dt=1.25e-14 (re-fit vs mesh_summary.csv),0.2359,0.2359,True
+4,J50 rule dt n=8,0.2976,0.2976,True
+4,J50 rule dt n=16,0.2605,0.2605,True
+4,J50 rule dt n=32,0.2435,0.2435,True
+4,J50 rule dt n=64,0.2359,0.2359,True
+4,J50 95% bootstrap CI n=8 (mesh_summary.csv),"[0.2968, 0.2984]","[0.2968, 0.2984]",True
+4,trials/point n=8 rule dt,256,256,True
+4,J50 95% bootstrap CI n=16 (mesh_summary.csv),"[0.2596, 0.2615]","[0.2596, 0.2615]",True
+4,trials/point n=16 rule dt,256,256,True
+4,J50 95% bootstrap CI n=32 (mesh_summary.csv),"[0.2425, 0.2445]","[0.2425, 0.2445]",True
+4,trials/point n=32 rule dt,256,256,True
+4,J50 95% bootstrap CI n=64 (mesh_summary.csv),"[0.2350, 0.2369]","[0.2350, 0.2369]",True
+4,trials/point n=64 rule dt,256,256,True
+4,5->2.5 nm change %,-6.5,-6.5,True
+4,2.5->1.25 nm change %,-3.1,-3.1,True
+4,10->5 nm change %,-12.5,-12.5,True
+4,64x64 dt/2 J50,0.2359,0.2359,True
+4,32x32 dt/2 J50,0.2431,0.2431,True
+4,16x16 J50 at dt 2e-13/1e-13/5e-14,0.2605/0.2633/0.2605,0.2605/0.2633/0.2605,True
+4,8x8 J50 at dt 2e-13/1e-13/5e-14,0.2976/0.2978/0.2986,0.2976/0.2978/0.2986,True
+4,64x64 rule-dt J points,7,7,True
+4,32x32 rule-dt J points,10,10,True
+4,T=0 3-ns switching current 8/16/32/64,0.340/0.246/0.240/0.242,0.340/0.246/0.240/0.242,True
+4,8x8 3-ns value above 64x64 (%),40,40,True
+4,"30 ns window, 16x16 / 32x32",0.1575/0.1575,0.1575/0.1575,True
+4,30 ns window analytic,0.159,0.159,True
+4,3 ns window analytic macrospin,0.224,0.224,True
+4,analytic J_c0 (infinite window),0.155,0.155,True
+4,linear-interp vs probit (rule dt) max |diff| < 0.001,True,True,True
+4,8x8 spread over 3 dt < 0.001,True,True,True
+4,dt/2 change at 2.5 / 1.25 nm <= 0.2%,True,True,True
+4,16x16 dt/2 vs rule / vs dt/4: chi2 (currents),29 (7) / 31 (9),29 (7) / 31 (9),True
+4,16x16 dt/2 offset %,1.1,1.1,True
+4,pre-fix 64x64 J=0.23 P rule / dt/2,0.27 / 0.51,0.27 / 0.51,True
+4,pre-fix commit,36b9c95,36b9c95,True
+4,fixed 64x64 J=0.23 P rule / dt/2,0.28 / 0.28,0.28 / 0.28,True
+4,T=0 resolution (A/m^2),2.5e+08,2.5e+08,True
+4,rule dt per mesh (1e-13 s),2/2/0.5/0.125,2/2/0.5/0.125,True
+4,"J50/J3ns 8x8 below 1, 16x16 above 1",0.875 / 1.059,0.875 / 1.059,True
+4b,"_s2 records: mesh 16 only, 15 currents x 2 dt, 256 trials, seeds = 1000*16+10j+code+500000",True,True,True
+4b,_s2 dt=2e-13 currents,15,15,True
+4b,_s2 dt=2e-13 probit re-fit vs mesh_summary.csv,0.2605,0.2605,True
+4b,_s2 dt=1e-13 currents,15,15,True
+4b,_s2 dt=1e-13 probit re-fit vs mesh_summary.csv,0.2620,0.2620,True
+4b,SI: _s2 rule / half step J50,0.2605/0.2620,0.2605/0.2620,True
+4b,SI: _s2 dt=2e-13 95% bootstrap CI,"[0.2595, 0.2615]","[0.2595, 0.2615]",True
+4b,SI: _s2 dt=1e-13 95% bootstrap CI,"[0.2610, 0.2630]","[0.2610, 0.2630]",True
+4b,SI: _s2 rule step identical to first run (4 digits),True,True,True
+4b,SI: _s2 half-step offset %,0.6,0.6,True
+4b,"SI: first-run half-step offset % (larger, kept as uncertainty)",1.1,1.1,True
+4b,"SI: _s2 half vs rule offset in sigma (Fisher SE), 'about 2'",2,2,True
+10,public copy == paper/showcase cache,True,True,True
+10,Jc0 resolved layer / macrospin (1e12),0.20/0.40,0.20/0.40,True
+10,"J/Jc0 grid, trials","0.60--1.35 step 0.05, 96","0.60--1.35 step 0.05, 96",True
+10,resolved layer: last J/Jc0 with P=0,1.15,1.15,True
+10,resolved layer P at 1.20/1.25/1.30/1.35,0.031/0.177/0.427/0.760,0.031/0.177/0.427/0.760,True
+10,macrospin first switching J/Jc0 and P,1.05 (0.125),1.05 (0.125),True
+10,macrospin P at 1.25,0.969,0.969,True
+10,probit J50/Jc0 resolved [CI],"1.31 [1.30, 1.32]","1.31 [1.30, 1.32]",True
+10,probit J50/Jc0 macrospin [CI],"1.11 [1.11, 1.12]","1.11 [1.11, 1.12]",True
+10,probit sigma (J/Jc0) resolved / macrospin,0.058/0.059,0.058/0.059,True
+10,resolved absolute J50 (1e12),0.262,0.262,True
+5,f64 batched P_sw,0.141/0.430/0.758,0.141/0.430/0.758,True
+5,f64 batched trials per J,256,256,True
+5,f64 batched commit / host,fdd90d9 / CYY-ubuntu94,fdd90d9 / CYY-ubuntu94,True
+5,f64 singles P_sw,0.141/0.438/0.746,0.141/0.438/0.746,True
+5,f64 singles trials per J,256,256,True
+5,f64 singles commit / host,fdd90d9 / CYY-ubuntu94,fdd90d9 / CYY-ubuntu94,True
+5,f32 batched P_sw,0.152/0.410/0.746,0.152/0.410/0.746,True
+5,f32 batched trials per J,256,256,True
+5,f32 batched commit / host,fdd90d9 / CYY-ubuntu94,fdd90d9 / CYY-ubuntu94,True
+5,f32 build flag,ON,ON,True
+5,f64 batched max|z| vs singles (max of pooled/unpooled),0.31,0.31,True
+5,f64 batched max|z| vs mumax3 isolated (max of pooled/unpooled),0.85,0.85,True
+5,f32 batched max|z| vs singles (max of pooled/unpooled),0.63,0.63,True
+5,f32 batched max|z| vs mumax3 isolated (max of pooled/unpooled),0.81,0.81,True
+5,singles max|z| vs mumax3,0.85,0.85,True
+5,mumax3 isolated P_sw (unchanged),0.177/0.458/0.740,0.177/0.458/0.740,True
+6,"layered(1,2) vs uniform 1.5x2 chi2 / p",3.4 / 0.85,3.4 / 0.85,True
+6,"layered(1,2) vs uniform 1x3 chi2 / p",5.4 / 0.61,5.4 / 0.61,True
+6,uniform 1x3 vs 0.5x6 chi2 / p,9.9 / 0.19,9.9 / 0.19,True
+6,uniform 3x1 vs 1.5x2 chi2 / p,7.2 / 0.41,7.2 / 0.41,True
+6,probit width uniform grids 1..6 layers (min--max),0.242--0.255,0.242--0.255,True
+6,probit width 1 layer / 6 layers,0.254/0.254,0.254/0.254,True
+6,"layered widths (1,2)/(2,1)",0.249/0.253,0.249/0.253,True
+6,"dt/2 checks p (uniform 1x3, layered)",0.96 / 0.98,0.96 / 0.98,True
+6,pre-fix (old record) layered vs uniform 1x3 chi2,67,67,True
+6,pre-fix width 1 layer -> 6 layers,0.29 -> 0.72,0.29 -> 0.72,True
+6,commit,fdd90d9,fdd90d9,True
+6,replicas per current (main runs),1024,1024,True
+6,"same-seed layered=uniform max|dm| per cell after 0.3 ns, 300 K",2.4e-13,2.4e-13,True
+7,"psw_macrospin.csv: P_sw == n_sw/n, rows","True, 51","True, 51",True
+7,"psw_mtj16.csv: P_sw == n_sw/n, rows","True, 22","True, 22",True
+8,"DM1 |<mz>-L(3)| (DepondtMertensGPU, fdd90d9)",0.007,0.007,True
+8,DM1 within 0.06,True,True,True
+8,"DM2 layer amplitude ratios (Heun, DM, batched) min--max",1.70--1.71,1.70--1.71,True
+8,DM2 ratio count,3,3,True
+8,test run summary,All tests passed,All tests passed,True

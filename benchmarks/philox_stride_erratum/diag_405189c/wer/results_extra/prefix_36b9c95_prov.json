@@ -1,0 +1,23 @@
+{
+ "source_commit": "36b9c95804ef958c1e0a0f20efabcde1fdd3e7e9",
+ "micromag_version": "1.1.1",
+ "micromag_file": "/home/cyyou/work/stt_regen/csd/build/cuda-f64/python/micromag/__init__.py",
+ "host": "ubuntu-CYY98",
+ "gpu": "NVIDIA GeForce RTX 3070 Ti, 580.178.04",
+ "seeds": [
+  5000,
+  5001,
+  5002,
+  5003,
+  5004,
+  5005,
+  5006,
+  5007
+ ],
+ "G": 256,
+ "Rg": 256,
+ "dt": 1e-13,
+ "tau": 2.5e-11,
+ "i": 1.5,
+ "date": "2026-12-02 01:31"
+}

@@ -258,7 +258,7 @@ __all__ = [
     "recommend_integrator",
 ]
 
-__version__ = "0.1.0"
+__version__ = "1.1.1"
 
 
 
@@ -294,3 +294,7 @@ def save_paraview_series(*args, **kwargs):
     See micromag.paraview.save_paraview_series."""
     from .paraview import save_paraview_series as _f
     return _f(*args, **kwargs)
+
+# F1 rare-event drivers (splitting / weighted ensemble). Pure numpy; works with
+# the GPU BatchedMacrospinGPU branching primitives (resample/get_weights).
+from . import rare_event  # noqa: E402,F401

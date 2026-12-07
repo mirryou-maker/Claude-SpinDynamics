@@ -1,0 +1,5 @@
+SetGridSize(64, 64, 1)
+SetCellSize(3.0e-09, 3.0e-09, 3.0e-09)
+Msat = 580000.0
+m = NeelSkyrmion(1, -1).scale(1, 1, 1)
+save(m)

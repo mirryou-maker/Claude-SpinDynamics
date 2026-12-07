@@ -1,0 +1,28 @@
+// mumax3: broadband FMR of an 80x80x4 nm Py island (same geometry/material
+// as paper/showcase/figure/make_fmr.py). In-plane bias B_bias=20mT along x,
+// brief broadband z-pulse kick, then free ring-down recorded at 0.5 ps
+// resolution for 20 ns (df=0.05 GHz), matching the Claude-SD run exactly so
+// the two power spectra are directly comparable.
+
+setgridsize(20, 20, 1)
+setcellsize(4e-9, 4e-9, 4e-9)
+
+Msat  = 800e3
+Aex   = 13e-12
+alpha = 0.02
+
+m = uniform(1, 0, 0)
+
+Bbias := 20e-3
+B_ext = vector(Bbias, 0, 0)
+
+// broadband excitation: a brief (1 ps) transverse field kick
+B_ext = vector(Bbias, 0, 0.002*Bbias)
+FixDt = 1e-12
+run(1e-12)
+B_ext = vector(Bbias, 0, 0)
+
+// free ring-down, recorded at the same 0.5 ps cadence as the CS run
+tableautosave(5e-13)
+FixDt = 5e-13
+run(20e-9)

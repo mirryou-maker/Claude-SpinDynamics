@@ -21,6 +21,14 @@ using Catch::Matchers::WithinRel;
 // Helpers
 // ============================================================
 
+// Torque-geometry tests use α = 0: the torques are Gilbert-form and are
+// converted to LL with α (see spin_torque.hpp), which mixes DL and FL parts.
+static Material cobalt_a0() {
+    Material m = Material::cobalt();
+    m.alpha = 0;
+    return m;
+}
+
 static StructuredGrid single_cell() {
     return StructuredGrid(1, 1, 1, 2e-9, 2e-9, 2e-9);
 }
@@ -58,7 +66,7 @@ TEST_CASE("STT: zero torque when m parallel p", "[stt]") {
     m.set_uniform({0, 0, 1});
 
     SlonczewskiSTT stt(1e12, 0.5, 2e-9, {0, 0, 1});
-    stt.accumulate(m, Material::cobalt(), dm);
+    stt.accumulate(m, cobalt_a0(), dm);
 
     REQUIRE_THAT(dm.at(0,0,0).norm(), WithinAbs(0.0, 1.0));
 }
@@ -69,7 +77,7 @@ TEST_CASE("STT: zero torque when m antiparallel p", "[stt]") {
     m.set_uniform({0, 0, -1});
 
     SlonczewskiSTT stt(1e12, 0.5, 2e-9, {0, 0, 1});
-    stt.accumulate(m, Material::cobalt(), dm);
+    stt.accumulate(m, cobalt_a0(), dm);
 
     REQUIRE_THAT(dm.at(0,0,0).norm(), WithinAbs(0.0, 1.0));
 }
@@ -83,7 +91,7 @@ TEST_CASE("STT: damping-like torque direction (m=+x, p=+z)", "[stt]") {
     m.set_uniform({1, 0, 0});
 
     SlonczewskiSTT stt(1e12, 0.5, 2e-9, {0, 0, 1}, /*beta=*/0.0);
-    stt.accumulate(m, Material::cobalt(), dm);
+    stt.accumulate(m, cobalt_a0(), dm);
 
     Vec3 t = dm.at(0, 0, 0);
     REQUIRE(t.z < 0);                        // pushed away from +z (antidamping)
@@ -101,7 +109,7 @@ TEST_CASE("STT: field-like torque direction (m=+x, p=+z, beta=1)", "[stt]") {
     // beta = 1, pure field-like (set a_J direction to zero by using negative J
     // to cancel, then use only beta term) – simpler: just check sign with both terms
     SlonczewskiSTT stt(1e12, 0.5, 2e-9, {0, 0, 1}, /*beta=*/1.0);
-    stt.accumulate(m, Material::cobalt(), dm);
+    stt.accumulate(m, cobalt_a0(), dm);
 
     Vec3 t = dm.at(0, 0, 0);
     // DL: -z component; FL: +y component (since b_J = -β a_J and m×p = (0,-1,0))
@@ -137,7 +145,7 @@ TEST_CASE("SOT: zero DL torque when m parallel sigma", "[sot]") {
     m.set_uniform({0, 1, 0});
 
     SpinOrbitTorque sot(1e12, 0.12, 2e-9, {0, 1, 0}, /*eta_DL=*/1.0, /*eta_FL=*/0.0);
-    sot.accumulate(m, Material::cobalt(), dm);
+    sot.accumulate(m, cobalt_a0(), dm);
 
     REQUIRE_THAT(dm.at(0,0,0).norm(), WithinAbs(0.0, 1.0));
 }
@@ -152,7 +160,7 @@ TEST_CASE("SOT: DL torque direction (m=+z, sigma=+y)", "[sot]") {
     m.set_uniform({0, 0, 1});
 
     SpinOrbitTorque sot(1e12, 0.12, 2e-9, {0, 1, 0}, 1.0, 0.0);
-    sot.accumulate(m, Material::cobalt(), dm);
+    sot.accumulate(m, cobalt_a0(), dm);
 
     Vec3 t = dm.at(0, 0, 0);
     REQUIRE(t.y < 0);
@@ -168,7 +176,7 @@ TEST_CASE("SOT: FL torque direction (m=+z, sigma=+y, eta_FL=1)", "[sot]") {
     m.set_uniform({0, 0, 1});
 
     SpinOrbitTorque sot(1e12, 0.12, 2e-9, {0, 1, 0}, /*eta_DL=*/0.0, /*eta_FL=*/1.0);
-    sot.accumulate(m, Material::cobalt(), dm);
+    sot.accumulate(m, cobalt_a0(), dm);
 
     Vec3 t = dm.at(0, 0, 0);
     REQUIRE(t.x < 0);
