@@ -511,31 +511,32 @@ namespace micromag {
 
 #ifndef MICROMAG_VKFFT
 // Batch=3 vs three batch=1 demag FFTs.  One cuFFT launch per stage over all
-// three components has the lowest launch count (best on small grids), but on
-// large grids its working set (3 x the complex buffer of one component) no
-// longer fits in L2, and each kernel pass reads it back from DRAM; three
-// per-component transforms keep one component's working set cache-resident.
-// Nsight profiles (benchmarks/fft_share) showed the batch=3 cuFFT kernels
-// 1.6-1.9x slower per component than mumax3's per-component transforms of
-// the same size.  Rule (A/B-measured on an RTX 5060 Ti, 32 MB L2,
-// benchmarks/fft_share/ab_fft_split_*.json): split when the three-component
-// complex buffer exceeds half the device L2 (float32) or the whole L2
-// (float64) -- batch=3 wins below that (fewer launches).  float32: split wins
-// 1.1-1.4x from ~0.26 M to ~0.5 M cells and is neutral at 2.5 M; float64
-// (compute-bound on consumer GPUs): about 1 %, and a 5 % loss at 0.13 M cells
-// if split earlier.  MICROMAG_DEMAG_FFT_SPLIT=0/1 forces either path.
+// three components has the lowest launch count, but when the three-component
+// working set no longer fits in L2 while one component still does, three
+// per-component transforms keep the active data cache-resident.  Nsight
+// profiles (benchmarks/fft_share) showed the batch=3 cuFFT kernels 1.6-1.9x
+// slower per component than mumax3's per-component transforms of the same size.
+// Rule, fitted to A/B data on two GPUs (benchmarks/fft_share/ab_fft_split_*.json;
+// within 1.6 % of the faster mode at every measured size), with b the complex
+// buffer of one component:
+//   float32: split iff b >= 2 MiB, b <= L2 and 3 b > L2/2
+//            (RTX 5060 Ti, 32 MiB L2: 1.09-1.39x at 0.26-0.54 M cells;
+//             RTX 3070 Ti, 4 MiB L2: 1.05-1.11x at 65-130 K cells);
+//   float64: never (FFTs are compute-bound on consumer GPUs: <= 1.6 % gain on
+//            the 5060 Ti, 1-6 % loss on the 3070 Ti).
+// MICROMAG_DEMAG_FFT_SPLIT=0/1 forces either path.
 static bool choose_fft_split(size_t cplx_bytes_one_component) {
     if (const char* e = std::getenv("MICROMAG_DEMAG_FFT_SPLIT")) {
         if (e[0] == '0') return false;
         if (e[0] == '1') return true;
     }
+    if (sizeof(GREAL_CUFFT_REAL) != 4) return false;
     int dev = 0, l2 = 0;
     if (cudaGetDevice(&dev) != cudaSuccess ||
         cudaDeviceGetAttribute(&l2, cudaDevAttrL2CacheSize, dev) != cudaSuccess || l2 <= 0)
         return false;
-    const size_t limit = (sizeof(GREAL_CUFFT_REAL) == 4) ? static_cast<size_t>(l2) / 2
-                                                          : static_cast<size_t>(l2);
-    return 3 * cplx_bytes_one_component > limit;
+    const size_t b = cplx_bytes_one_component, L2 = static_cast<size_t>(l2);
+    return b >= (size_t{2} << 20) && b <= L2 && 3 * b > L2 / 2;
 }
 
 void DemagFieldGPU::exec_fwd_batch_(void* /*stream: plans already bound*/) const {
