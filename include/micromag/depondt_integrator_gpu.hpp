@@ -17,13 +17,11 @@
 //     ω2 = ω(m*,      H(m*))
 //     mⁿ⁺¹ = R(½(ω1+ω2), Δt) mⁿ                      (corrector rotation)
 //
-// STATUS (increment 1-A): deterministic core (T_K = 0) is implemented; it is a
-//   drop-in, norm-exact alternative to RK4/Heun for T=0 dynamics. The finite-T
-//   noise path (device-side Philox, roadmap 1-B) and adaptive step control
-//   (step-doubling + PI controller, 1-C) plug into the hooks marked below.
-//   Calling step() with T_K > 0 currently THROWS rather than silently running a
-//   deterministic (wrong) finite-T step — finite-T code fails silently by
-//   default, so we make it fail loudly instead.
+// STATUS: deterministic core (1-A), device-side Philox thermal noise (1-B,
+//   same field in both stages = Stratonovich) and optional adaptive step
+//   control (1-C, step-doubling + PI; default off) are implemented. The
+//   spin-torque path is not wired: step() throws if torques are passed
+//   (use HeunIntegratorGPU, or BatchedLLGGPU/BatchedMacrospinGPU for STT).
 //
 // BATCH-READY (roadmap invariant #2): the public API and the internal kernels
 //   are written so a leading replica dimension can be added in Task 2 without a

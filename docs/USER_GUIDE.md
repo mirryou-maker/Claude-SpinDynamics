@@ -51,7 +51,7 @@ C++/CUDA engine and a thin `micromag` Python module. Full theory is in [Part B](
 | **Fast on small / 2D problems** | At SP#4 (10 K cells) `f32` is ~5× faster than mumax3 per field-eval — CUDA-Graph eliminates kernel-launch overhead. Crossover with mumax3/MuMax-CO is ~0.1–0.5 M cells. |
 | **Native spin torques & DMI** | Slonczewski STT, Spin–Orbit Torque, Zhang–Li, bulk & interfacial DMI, RKKY, magnetoelastic, surface anisotropy — all GPU, all composable. (mumax3 has no native SOT.) |
 | **Per-cell materials & geometry** | `MaterialField3D` (per-cell Ms/A/K/α/axis), `GeomMask`, `RegionMap` + inter-region exchange — on CPU **and** GPU. |
-| **Auto integrator selection** | `recommend_integrator()` picks RK4 / RK45-DP / Heun from α, T, goal, and a phase-error estimate. |
+| **Auto integrator selection** | `recommend_integrator()` picks RK4 / RK45-DP / Heun / Depondt–Mertens / RelaxGPU / MinimizeGPU from α, T, goal, spin torque and a phase-error estimate, and returns the matching mumax3 call (`SetSolver(n)`, `Relax()`, `Minimize()`). |
 | **µMAG-validated** | SP#1 (L_c), SP#2 (remanence), SP#3 (H_sw), SP#4 (switching), SP#5 (Zhang–Li). Cross-checked against mumax3 / mumax+ / MuMax-CO / OOMMF. |
 | **Python + C++** | Script in Python (NumPy bridge, mx3 runner) or link the C++ library directly. |
 
@@ -879,15 +879,20 @@ Noise is generated per step on GPU with cuRAND.
 
 ### 7.6 Choosing an integrator (`recommend_integrator`)
 
-| Situation | Recommended | Why |
-|---|---|---|
-| Finite temperature (T > 0) | **Heun** | SLLG requires a fixed-step Stratonovich scheme |
-| Low damping, T = 0, dynamics | **RK45-DP** | adaptive step → fewest evaluations |
-| High damping / relaxation | **Heun** or **RelaxGPU** | cheap per step; no adaptive overhead |
-| Stiff DMI relaxation | **MinimizeGPU** | damped-LLG converges slowly there |
+| Situation | Recommended | mumax3 equivalent | Why |
+|---|---|---|---|
+| Finite temperature (T > 0), no spin torque | **DepondtMertensGPU** | `SetSolver(2)` (Heun; closest) | Stratonovich, norm-exact rotation; fixed step |
+| Finite temperature with STT/SOT | **HeunIntegratorGPU** | `SetSolver(2)` | Stratonovich; Depondt–Mertens has no torque path |
+| `goal="relax"` | **RelaxGPU** | `Relax()` | damping-only, step ≤ ½ Euler limit, torque threshold |
+| `goal="minimize"` | **MinimizeGPU** | `Minimize()` | steepest-descent energy minimiser (mumax3 uses CG) |
+| T = 0 dynamics, α ≥ 0.3 | **Heun** | `SetSolver(2)` | precession quenched; 2 evals/step |
+| T = 0 dynamics, 0.05 ≤ α < 0.3 | **Heun** if phase error < 1°, else **RK4** | `SetSolver(2)` / `SetSolver(4)` | analytic phase-error estimate |
+| T = 0 dynamics, α < 0.05 | **RK45-DP** | `SetSolver(5)` | adaptive step → fewest evaluations |
 
-`recommend_integrator(mat, T_K, goal, dt)` returns the choice and a one-line reason from these rules plus
-an analytic phase-error estimate.
+`recommend_integrator(mat, T_K, goal, dt, spin_torque=False)` returns a dict with the choice, a reason,
+the phase-error estimate, a usage snippet, and `mumax3` / `mumax_solver` (the matching mumax3 call and
+`SetSolver` index) so cross-solver runs use equivalent schemes. For replica ensembles use the batched
+engines (§8.10).
 
 ---
 
@@ -1007,7 +1012,7 @@ integ.upload(m); integ.step(mat, demag, fields, T_K=300.0)
 
 # Quasistatic
 relax = mm.RelaxGPU(grid)        # damped-LLG to torque threshold
-mini  = mm.MinimizeGPU(grid)     # BB/FIRE energy minimization
+mini  = mm.MinimizeGPU(grid)     # steepest-descent energy minimization
 ```
 
 ### 8.7 Per-cell materials, geometry, regions

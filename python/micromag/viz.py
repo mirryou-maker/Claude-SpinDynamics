@@ -439,6 +439,7 @@ def recommend_integrator(
     B_eff_T: float = 0.1,
     t_end: float = None,
     verbose: bool = True,
+    spin_torque: bool = False,
 ):
     """Recommend the best GPU integrator for a given simulation scenario.
 
@@ -447,10 +448,16 @@ def recommend_integrator(
     mat : Material
         Simulation material.  Uses ``mat.alpha`` for damping.
     T_K : float
-        Temperature in Kelvin.  T_K > 0 mandates HeunIntegratorGPU (SLLG).
+        Temperature in Kelvin.  T_K > 0 requires a Stratonovich-consistent
+        stochastic scheme: DepondtMertensGPU (norm-exact rotation), or
+        HeunIntegratorGPU when spin torques are present.
     goal : str
-        ``"relax"`` -- converge to equilibrium; the trajectory does not matter.
         ``"dynamics"`` -- track the LLG trajectory accurately (default).
+        ``"relax"`` (alias ``"converge"``) -- damping-only relaxation to the
+        nearest equilibrium (RelaxGPU; mumax3 ``Relax()``).
+        ``"minimize"`` -- energy minimisation by steepest descent
+        (MinimizeGPU; mumax3 ``Minimize()``).
+        For T_K > 0 the goal is ignored (thermal runs are dynamics).
     dt : float, optional
         Proposed fixed timestep [s].  Used to compute Heun phase error.
     B_eff_T : float
@@ -463,6 +470,9 @@ def recommend_integrator(
         per 1 ns.
     verbose : bool
         If True (default), print a formatted recommendation report.
+    spin_torque : bool
+        True when STT/SOT terms are present.  DepondtMertensGPU has no
+        spin-torque path, so finite-T runs with torques get HeunIntegratorGPU.
 
     Returns
     -------
@@ -473,6 +483,12 @@ def recommend_integrator(
         ``heun_ok``     : bool  -- True when HeunIntegratorGPU is acceptable.
         ``phase_err_deg`` : float or None -- Heun phase-error estimate [deg].
         ``usage``       : str   -- minimal code snippet.
+        ``mumax3``      : str   -- the matching mumax3 call, e.g.
+                                   ``"SetSolver(5)"``, ``"Relax()"``,
+                                   ``"Minimize()"``; use it in the mumax3
+                                   script of a cross-solver comparison.
+        ``mumax_solver`` : int or None -- mumax3 ``SetSolver`` index for
+                                   time integration (None for Relax/Minimize).
 
     Notes
     -----
@@ -507,9 +523,14 @@ def recommend_integrator(
     import math
     import textwrap
 
-    GAMMA0 = 1.7595e11   # rad / (T s)
+    import _micromag as _core
+    GAMMA0 = float(_core.gamma_0)   # rad / (T s), same constant as the solvers
     alpha  = float(mat.alpha)
     t_ref  = t_end if t_end is not None else 1e-9   # fallback: 1 ns
+    goal   = "relax" if goal == "converge" else goal
+    if goal not in ("dynamics", "relax", "minimize"):
+        raise ValueError(
+            f"goal must be 'dynamics', 'relax' or 'minimize', got {goal!r}")
 
     # ------------------------------------------------------------------
     # Compute Heun phase-error estimate (only meaningful for dynamics)
@@ -523,41 +544,97 @@ def recommend_integrator(
     # ------------------------------------------------------------------
     # Decision logic
     # ------------------------------------------------------------------
-    if T_K > 0.0:
-        # Rule 1: finite temperature -- Heun is the only correct SDE method
+    mumax3 = None   # filled per branch: "SetSolver(n)", "Relax()", "Minimize()"
+    if T_K > 0.0 and not spin_torque:
+        # Rule 1a: finite temperature -- Stratonovich, norm-exact rotation
+        rec     = "DepondtMertensGPU"
+        heun_ok = True
+        mumax3  = "SetSolver(2)"
+        reason  = (
+            f"T_K={T_K:.1f} K > 0: the stochastic LLG needs a "
+            "Stratonovich-consistent scheme (RK4/RK45 are not, and give "
+            "wrong thermal averages). Depondt-Mertens evaluates the field "
+            "twice per step like Heun but updates m by an exact rotation, "
+            "so |m|=1 holds without renormalisation. Its thermal-field "
+            "sigma is the same as Heun's. mumax3 has no Depondt-Mertens; "
+            "its closest scheme is Heun, SetSolver(2), with a fixed step."
+        )
+        warning = (
+            "Keep the default fixed step (options.adaptive=False) for thermal "
+            "runs and scale dt with dx^2 when refining the mesh; too large a dt "
+            "silently suppresses switching. For many replicas use "
+            "BatchedLLGGPU / BatchedMacrospinGPU."
+        )
+        usage   = (
+            f"integ = mm.DepondtMertensGPU(grid, dt, seed=42)\n"
+            f"integ.upload(m0)\n"
+            f"integ.step(mat, demag, fields, T_K={T_K:.1f})"
+        )
+
+    elif T_K > 0.0:
+        # Rule 1b: finite temperature with spin torques -- Heun
         rec     = "HeunIntegratorGPU"
         heun_ok = True
+        mumax3  = "SetSolver(2)"
         reason  = (
-            f"T_K={T_K:.1f} K > 0: the Stratonovich Heun method is the "
-            "only formally correct discretisation of the SLLG equation. "
-            "RK4/RK45 do not preserve the Stratonovich convention and give "
-            "wrong thermal averages."
+            f"T_K={T_K:.1f} K > 0 with spin torques: Stratonovich Heun "
+            "(matching mumax3 SetSolver(2)). DepondtMertensGPU has no "
+            "spin-torque path; RK4/RK45 are not Stratonovich-consistent."
         )
-        warning = ""
+        warning = (
+            "For many replicas of a torque-driven switching problem use "
+            "BatchedLLGGPU / BatchedMacrospinGPU (Depondt-Mertens with STT)."
+        )
         usage   = (
             f"integ = mm.HeunIntegratorGPU(grid, dt, seed=42)\n"
             f"integ.upload(m0)\n"
             f"integ.step(mat, demag, fields, T_K={T_K:.1f})"
         )
 
-    elif goal in ("relax", "converge"):
-        # Rule 2: convergence to equilibrium -- path is irrelevant
-        rec     = "HeunIntegratorGPU"
+    elif goal == "relax":
+        # Rule 2a: damping-only relaxation to the nearest equilibrium
+        rec     = "RelaxGPU"
         heun_ok = True
+        mumax3  = "Relax()"
         reason  = (
-            "goal='relax': only the final equilibrium state matters, not "
-            "the trajectory. Heun (2 field evals/step) is exactly 2x "
-            "faster than RK4 (4 evals/step) with no accuracy penalty for "
-            "the converged state. CUDA Graph replay is active for T_K=0."
+            "goal='relax': only the final state matters. RelaxGPU integrates "
+            "the damping term only (no precession), with the step capped at "
+            "half the explicit-Euler stability limit, and stops at a torque "
+            "threshold -- the same operator as mumax3 Relax(). It ignores "
+            "mat.alpha (uses opts.alpha_relax)."
         )
         warning = (
-            "Call integ.invalidate_graph() after changing fields between "
-            "steps (e.g. field sweep in a hysteresis loop)."
+            "Relaxation follows the damping path from the seed and stays in "
+            "that basin; for a lower-energy state try goal='minimize' or "
+            "several seeds."
         )
         usage   = (
-            "integ = mm.HeunIntegratorGPU(grid, dt)\n"
-            "integ.upload(m0)\n"
-            "mm.run_until_converged_gpu(integ, mat, demag, fields, m0)"
+            "relax = mm.RelaxGPU(grid)\n"
+            "relax.upload(m0)\n"
+            "res = relax.run(mat, demag, fields, mm.RelaxGPUOptions())"
+        )
+
+    elif goal == "minimize":
+        # Rule 2b: energy minimisation
+        rec     = "MinimizeGPU"
+        heun_ok = True
+        mumax3  = "Minimize()"
+        reason  = (
+            "goal='minimize': MinimizeGPU takes steepest-descent steps along "
+            "the damping torque, accepting a step when the total energy "
+            "decreases (step x1.2) and halving it otherwise. Compare with "
+            "mumax3 Minimize(), which uses a conjugate-gradient method, so "
+            "the two may stop in different local minima from the same seed."
+        )
+        warning = (
+            "In float32 builds the energy round-off floor prevents very "
+            "tight torque tolerances (about 10 A/m); use the float64 build "
+            "for tight convergence."
+        )
+        usage   = (
+            "mini = mm.MinimizeGPU(grid)\n"
+            "mini.upload(m0)\n"
+            "res = mini.run(mat, demag, fields, mm.MinimizeGPUOptions())"
         )
 
     elif alpha >= 0.3:
@@ -675,6 +752,14 @@ def recommend_integrator(
                 "integ.step(mat, demag, fields)  # adaptive dt"
             )
 
+    # mumax3 equivalent for cross-solver runs (SetSolver: 2 Heun, 4 RK4, 5 RK45-DP)
+    if mumax3 is None:
+        mumax3 = "SetSolver({})".format(
+            {"HeunIntegratorGPU": 2, "RK4IntegratorGPU": 4,
+             "RK45IntegratorGPU": 5}[rec])
+    mumax_solver = (int(mumax3[len("SetSolver("):-1])
+                    if mumax3.startswith("SetSolver(") else None)
+
     # ------------------------------------------------------------------
     # Verbose report
     # ------------------------------------------------------------------
@@ -696,7 +781,7 @@ def recommend_integrator(
         print()
 
         # Recommendation
-        print(f"  => {rec}")
+        print(f"  => {rec}    (mumax3 equivalent: {mumax3})")
         print()
         print(wrap(reason))
 
@@ -737,6 +822,8 @@ def recommend_integrator(
         heun_ok=heun_ok,
         phase_err_deg=phase_err_deg,
         usage=usage,
+        mumax3=mumax3,
+        mumax_solver=mumax_solver,
     )
 
 

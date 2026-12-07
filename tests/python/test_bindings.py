@@ -194,6 +194,54 @@ def test_recommend_integrator_runs():
     assert isinstance(rec, dict) and "integrator" in rec
 
 
+@pytest.mark.parametrize("kw, integ, mx3, idx", [
+    (dict(T_K=0.0, goal="relax"),               "RelaxGPU",          "Relax()",      None),
+    (dict(T_K=0.0, goal="converge"),            "RelaxGPU",          "Relax()",      None),
+    (dict(T_K=0.0, goal="minimize"),            "MinimizeGPU",       "Minimize()",   None),
+    (dict(T_K=300.0),                           "DepondtMertensGPU", "SetSolver(2)", 2),
+    (dict(T_K=300.0, spin_torque=True),         "HeunIntegratorGPU", "SetSolver(2)", 2),
+    (dict(T_K=300.0, goal="minimize"),          "DepondtMertensGPU", "SetSolver(2)", 2),
+])
+def test_recommend_integrator_rules(kw, integ, mx3, idx):
+    mat = mm.Material.permalloy(); mat.alpha = 0.02
+    rec = mm.recommend_integrator(mat, verbose=False, **kw)
+    assert rec["integrator"] == integ
+    assert rec["mumax3"] == mx3
+    assert rec["mumax_solver"] == idx
+
+
+@pytest.mark.parametrize("alpha, dt, integ, idx", [
+    (0.5,  None,  "HeunIntegratorGPU", 2),   # overdamped
+    (0.1,  None,  "RK4IntegratorGPU",  4),   # moderate, no dt
+    (0.1,  1e-13, "HeunIntegratorGPU", 2),   # moderate, small phase error
+    (0.1,  1e-11, "RK4IntegratorGPU",  4),   # moderate, large phase error
+    (0.01, None,  "RK45IntegratorGPU", 5),   # low damping
+])
+def test_recommend_integrator_dynamics(alpha, dt, integ, idx):
+    mat = mm.Material.permalloy(); mat.alpha = alpha
+    rec = mm.recommend_integrator(mat, T_K=0.0, goal="dynamics", dt=dt,
+                                  verbose=False)
+    assert rec["integrator"] == integ
+    assert rec["mumax_solver"] == idx and rec["mumax3"] == f"SetSolver({idx})"
+
+
+def test_recommend_integrator_uses_solver_gamma():
+    """Phase-error estimate uses the solvers' gamma_0, not mumax3's 1.7595e11."""
+    import math
+    mat = mm.Material.permalloy(); mat.alpha = 0.1
+    dt, B = 1e-13, 0.1
+    rec = mm.recommend_integrator(mat, T_K=0.0, goal="dynamics", dt=dt,
+                                  B_eff_T=B, verbose=False)
+    expect = math.degrees((mm.gamma_0 * B) ** 3 * dt ** 2 * 1e-9 / 6.0)
+    assert rec["phase_err_deg"] == pytest.approx(expect, rel=1e-12)
+
+
+def test_recommend_integrator_bad_goal():
+    mat = mm.Material.permalloy()
+    with pytest.raises(ValueError):
+        mm.recommend_integrator(mat, goal="anneal", verbose=False)
+
+
 def test_bloch_dw_width():
     """Analytic tanh wall must be measured at ~ its own width."""
     g = mm.StructuredGrid(200, 1, 1, 1e-9, 1e-9, 1e-9)
