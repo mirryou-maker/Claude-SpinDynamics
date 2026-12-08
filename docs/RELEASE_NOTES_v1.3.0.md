@@ -148,6 +148,17 @@ equilibrium, BB can leave the seeded basin in Claude-SD and in mumax3
 `MinimizeGPU`, `RelaxGPU` and mumax3 `Relax()` keep Q ≈ −0.87). NB26 therefore
 pre-relaxes with `MinimizeGPU` (USER_GUIDE §7.4 "Choosing a minimiser").
 
+## `.mx3`: `m.LoadFile()` and a minimize() energy guard
+
+- `m.LoadFile("file.ovf")` loads m from an OVF file (mesh must match; vectors
+  renormalised; geometry mask re-applied). Previously skipped with a warning.
+- `minimize()` evaluates the total energy before and after and warns when it
+  rose (`Engine.minimize_energy_rose`). BB stops on max|Δm| and can end on a
+  saddle point: from 100 perturbed skyrmion seeds on a PMA film, float32
+  `MinimizeBBGPU` ended 4 times and mumax3 `Minimize()` once on the same
+  in-plane flux-closure saddle (energy 20× above the start), float64 never.
+  mumax3 has no such check.
+
 ## New: `topological_charge_Q_mumax3()`
 
 `topological_charge_Q_mumax3(m)` / `topological_charge_density_mumax3(m)`

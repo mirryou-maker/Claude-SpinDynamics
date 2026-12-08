@@ -351,6 +351,20 @@ def test_mx3_gpu_energy_after_relax_includes_demag():
         assert e_dem == pytest.approx(fresh, rel=1e-5)
 
 
+def test_mx3_minimize_energy_guard(capsys):
+    """minimize() flags a final energy above the starting one (BB can stop on a
+    saddle); a normal descent does not trip it."""
+    e = _mx3_engine(_MX3_BASE + "minimize()\n", gpu=False)
+    assert e.minimize_energy_rose is False
+    vals = iter([0.0, 1.0])
+    e.field_energy = lambda which: next(vals)       # start 0 J, end 1 J
+    capsys.readouterr()
+    e.minimize()
+    assert e.minimize_energy_rose is True
+    out = capsys.readouterr()
+    assert "energy rose" in (out.out + out.err)
+
+
 _MX3_REGIONS = """
 SetGridSize(16, 16, 1)
 SetCellSize(4e-9, 4e-9, 5e-9)

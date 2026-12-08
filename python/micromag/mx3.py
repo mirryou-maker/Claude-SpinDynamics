@@ -414,6 +414,7 @@ class Engine:
         self.minimize_method = "bb"     # MinimizeMethod: "bb" | "descent"
         self.minimize_converged = None  # result of the last minimize()
         self.minimize_steps = None
+        self.minimize_energy_rose = None  # True if the last minimize() ended above its start energy
         self.relax_converged = None     # result of the last GPU relax()
         self.relax_steps = None
 
@@ -548,6 +549,25 @@ class Engine:
         v = _config_to_vec(cfg)
         self.region_map.set_magnetization(int(rid), self.m, mm.Vec3(*v))
         self.m.normalize()
+
+    def load_m(self, path):
+        """m.LoadFile(path): fill m from an OVF file (mumax3 semantics: the
+        mesh must match; relative paths resolve against the working directory).
+        Non-zero vectors are renormalised; the geometry mask is re-applied."""
+        self._require_grid()
+        g = mm.load_ovf_grid(path)
+        got = (g.nx, g.ny, g.nz)
+        want = (self.grid.nx, self.grid.ny, self.grid.nz)
+        if got != want:
+            raise ValueError(f"LoadFile: {path} has mesh {got}, script mesh is {want}")
+        mm.load_ovf_into(path, self.m)
+        import numpy as np
+        a = np.asarray(mm.to_numpy(self.m), dtype=float)
+        n = np.linalg.norm(a, axis=-1, keepdims=True)
+        a = np.where(n > 0, a / np.where(n > 0, n, 1.0), 0.0)
+        mm.from_numpy(self.m, a)
+        if self.geom_mask is not None:
+            self._apply_geom()
 
     def _gpu_geom(self):
         return self.gpu and self.geom_mask is not None
@@ -878,6 +898,12 @@ class Engine:
         if method not in ("bb", "barzilai-borwein", "barzilaiborwein"):
             _warn(f"MinimizeMethod '{self.minimize_method}' unknown; using \"bb\"")
         demag, fs = self._active_fields()
+        # Energy guard (not in mumax3): BB is non-monotone and stops on max|dm|,
+        # so it can end on a stationary point that is not a minimum (measured:
+        # an in-plane flux-closure saddle of a PMA film, 4/100 float32 runs here
+        # and 1/100 in mumax3 Minimize() from perturbed seeds). A final energy
+        # above the starting one exposes that; warn instead of returning silently.
+        e_start = self._energy_or_none()
         if self.gpu and demag is not None and not any(self.pbc):
             mini = mm.MinimizeBBGPU(self.grid)
             if self._matf is not None:
@@ -910,6 +936,20 @@ class Engine:
             return
         if not self.minimize_converged and float(self.minimize_wallclock) != 0.0:
             _warn(f"minimize(): not converged after {self.minimize_steps} steps")
+        e_end = self._energy_or_none()
+        self.minimize_energy_rose = (e_start is not None and e_end is not None
+                                     and e_end - e_start > 1e-5 * max(abs(e_start), abs(e_end)))
+        if self.minimize_energy_rose:
+            _warn(f"minimize(): total energy rose from {e_start:.6e} J to {e_end:.6e} J; "
+                  "the descent stopped at a stationary point that is not a minimum "
+                  "(e.g. a saddle). relax() first, or restart from a perturbed state.")
+
+    def _energy_or_none(self):
+        try:
+            e = float(self.field_energy("total"))
+        except Exception:  # noqa: BLE001  (guard must never break minimize)
+            return None
+        return e if math.isfinite(e) else None
 
     def _minimize_descent(self):
         """Pre-1.3.0 minimize(): MinimizeGPU (energy line search) on GPU."""
@@ -1415,6 +1455,13 @@ class Interpreter:
                     self.eng.table_energy_cols.append(col)
 
     def _do_method(self, obj, method, inner):
+        if obj == "m" and method == "loadfile":
+            path = next((t.value for t in inner if t.kind == "STRING"), None)
+            if path is None:
+                _warn("m.LoadFile needs a file name")
+                return
+            self.eng.load_m(path)
+            return
         if method != "setregion":
             _warn(f"method '{obj}.{method}(...)' not supported, skipped")
             return
