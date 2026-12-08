@@ -907,6 +907,17 @@ Noise is generated per step on GPU with cuRAND.
   BB1 `h = Δm·Δm / Δm·Δk` on even steps and BB2 `h = Δm·Δk / Δk·Δk` on odd steps (`Δk = k₀ − k`),
   stop when `max|Δm|` over the last `samples` steps ≤ `stop_max_dm`. See §4.4 for the comparison table.
 
+**Choosing a minimiser.** BB is non-monotone: its early steps can be large, so from a seed far from
+equilibrium (a sharp step-profile disk, an analytic ansatz in a region where the seeded texture is
+only metastable) it can leave the seed's basin. mumax3 `Minimize()` does the same from the same seed.
+Measured (2026-12-08, identical OVF seeds in both codes): the NB26 skyrmion
+(D = 3.0 mJ/m², above D_c(K_eff)) goes from Q = −0.97 to +2.01 under `MinimizeBBGPU` and to −2.32
+under mumax3 `Minimize()`, while `MinimizeGPU`, `RelaxGPU` and mumax3 `Relax()` keep it (−0.86 to
+−0.90); a 20 nm m_z = −1 disk at D/D_c = 0.68 collapses (Q ≈ 0.08) under both BB implementations.
+To keep a seeded metastable topology, use `RelaxGPU` (or the monotone `MinimizeGPU`) first, as
+mumax3 users do with `Relax()` before `Minimize()`. Use BB for speed near equilibrium and for
+mumax3-matched comparisons.
+
 ### 7.5 Exchange-stability time-step guideline
 
 | dx (nm) | l_ex / dx | Δt_max (ps) | Recommended Δt (fs) |

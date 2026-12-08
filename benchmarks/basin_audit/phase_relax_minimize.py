@@ -5,7 +5,8 @@ paper/showcase/figure/make_phase_cmp_relaxed.py / make_phase_cmp_matched.py
 
 mumax3 side: mumax3_minimize_phase_cache_20260725.json (copy of the July cache;
 mumax3 output does not depend on Claude-SD code).
-Usage: python phase_relax_minimize.py <build_python_dir> <out_json>
+Usage: [KINDS=relax,minimize,bb] python phase_relax_minimize.py <build_python_dir> <out_json>
+(bb = MinimizeBBGPU, the mumax3 Minimize() algorithm, at mumax3 default stop settings)
 """
 import os, sys, json, subprocess, pathlib
 import numpy as np
@@ -21,6 +22,8 @@ D_values = np.linspace(0.5e-3, 5.0e-3, 8)
 K_values = np.linspace(0.2e6, 1.2e6, 8)
 RLX_THR, RLX_STEPS = 0.05, int(os.environ.get("RLX_STEPS", "2000000"))
 MIN_THR, MIN_STEPS = 1.0, 200000
+BB_STEPS = 2000000
+KINDS = os.environ.get("KINDS", "relax,minimize").split(",")
 
 
 def neel_seed_np(R=12e-9):   # verbatim from make_phase_cmp_relaxed.py / _matched.py
@@ -66,6 +69,9 @@ def sweep(kind):
     if kind == "relax":
         solver = mm.RelaxGPU(g); o = mm.RelaxGPUOptions()
         o.threshold = RLX_THR; o.max_steps = RLX_STEPS; o.check_every = 2000; cap = RLX_STEPS
+    elif kind == "bb":   # mumax3 Minimize() algorithm, default MinimizerStop/Samples
+        solver = mm.MinimizeBBGPU(g); o = mm.MinimizeBBGPUOptions()
+        o.max_steps = BB_STEPS; cap = BB_STEPS
     else:
         solver = mm.MinimizeGPU(g); o = mm.MinimizeGPUOptions()
         o.threshold = MIN_THR; o.max_steps = MIN_STEPS; o.check_every = 100; cap = MIN_STEPS
@@ -78,7 +84,12 @@ def sweep(kind):
             solver.upload(m0); n = int(solver.run(mat, demag, fs, o))
             out = mm.VectorField3D(g); solver.download(out)
             r = {"ik": ik, "jd": jd, "K": K, "D": D, "steps": n, "hit_max": n >= cap,
-                 "Q": float(mm.topological_charge_Q(out))}
+                 "Q": float(mm.topological_charge_Q(out)),
+                 # same estimator as mumax3 ext_topologicalcharge (for cross-code Q)
+                 "Q_mumax3": float(mm.topological_charge_Q_mumax3(out))}
+            if kind == "bb":
+                r["converged"] = bool(solver.converged)
+                r["max_torque_Am"] = float(solver.max_torque)
             if kind == "relax":
                 r["dt_used"] = solver.last_dt
                 r["max_torque_Am"] = float(solver.max_torque_now(mat, demag, fs))
@@ -97,13 +108,20 @@ res = {"build_dir": build_dir,
        "repo_dirty": bool(subprocess.run(["git", "status", "--porcelain", "--", "src", "include", "python"],
                                          cwd=HERE, capture_output=True, text=True).stdout.strip()),
        "mumax3_source": "mumax3_minimize_phase_cache_20260725.json (mx_min)",
-       "seed": SEED}
-for kind in ("relax", "minimize"):
+       "seed": SEED, "float32": bool(mm.gpu_float32())}
+for kind in KINDS:
     rows = sweep(kind)
-    Q = np.zeros((8, 8))
-    for r in rows: Q[r["ik"], r["jd"]] = r["Q"]
+    Q = np.zeros((8, 8)); Q4 = np.zeros((8, 8))
+    for r in rows: Q[r["ik"], r["jd"]] = r["Q"]; Q4[r["ik"], r["jd"]] = r["Q_mumax3"]
     agree = float(np.mean(phase_of(Q) == phase_of(mx)))
     res[kind] = {"rows": rows, "Q": Q.tolist(), "phase_agreement_vs_mumax3_minimize": agree,
+                 "n_Q_within_0.05": int(np.sum(np.abs(Q - mx) <= 0.05)),
+                 # NB: the mumax3 cache Q was computed with a numpy 2nd-order central
+                 # difference on mumax3's final OVF (make_phase_cmp_matched.py topo_Q),
+                 # i.e. the same estimator family as topological_charge_Q -> compare "Q".
+                 # Q_mumax3_estimator (ext_topologicalcharge stencil) is informational.
+                 "Q_mumax3_estimator": Q4.tolist(),
+                 "median_abs_dQ": float(np.median(np.abs(Q - mx))),
                  "n_hit_max": int(sum(r["hit_max"] for r in rows))}
     print(f"{kind}: agreement {agree*100:.1f}%  hit_max {res[kind]['n_hit_max']}/64", flush=True)
 json.dump(res, open(out_json, "w"), indent=1)

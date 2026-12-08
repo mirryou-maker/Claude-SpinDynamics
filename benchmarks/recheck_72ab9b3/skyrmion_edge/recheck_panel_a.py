@@ -33,18 +33,27 @@ def fields():
 def radius(a):  # area of mz<0 -> equivalent radius
     return float(np.sqrt((a[..., 2] < 0).sum() * DX * DX / np.pi))
 m0 = seed(); a0 = np.asarray(mm.to_numpy(m0))
-out = {"repo_head": subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip(),
-       "seed": {"Q": float(mm.topological_charge_Q(m0)), "R_nm": radius(a0) * 1e9}}
-for name in ("minimize", "relax"):
+# KINDS=minimize_bb (2026-12-08, v1.3.0): Barzilai-Borwein = mumax3 Minimize(),
+# default stop; merged into the existing JSON so the older entries are kept.
+KINDS = os.environ.get("KINDS", "minimize,relax").split(",")
+_old = HERE / "panel_a_recheck.json"
+out = json.loads(_old.read_text()) if _old.exists() else {}
+out.update({"repo_head": subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip(),
+       "seed": {"Q": float(mm.topological_charge_Q(m0)), "R_nm": radius(a0) * 1e9}})
+for name in KINDS:
     m = seed(); demag, keep, fs = fields()
     if name == "minimize":
         r = mm.MinimizeGPU(g); o = mm.MinimizeGPUOptions()   # defaults, as in the figure script
+    elif name == "minimize_bb":
+        r = mm.MinimizeBBGPU(g); o = mm.MinimizeBBGPUOptions()   # defaults (mumax3 stop)
     else:
         r = mm.RelaxGPU(g); o = mm.RelaxGPUOptions(); o.max_steps = 2_000_000
     r.upload(m); steps = r.run(mat, demag, fs, o); r.download(m)
     a = np.asarray(mm.to_numpy(m))
     out[name] = {"steps": int(steps), "Q": float(mm.topological_charge_Q(m)), "R_nm": radius(a) * 1e9,
                  "max_abs_dm_from_seed": float(np.abs(a - a0).max())}
+    if name == "minimize_bb":
+        out[name].update({"converged": bool(r.converged), "max_torque_Am": float(r.max_torque)})
     print(name, out[name], flush=True)
     np.save(HERE / f"m_{name}.npy", a)
 print(out["seed"])

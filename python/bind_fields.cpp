@@ -164,6 +164,15 @@ void bind_fields(py::module_& m) {
           py::arg("m"),
           "Total topological charge Q = (1/4π) ∫ m·(∂m/∂x × ∂m/∂y) dA.\n"
           "Perfect skyrmion → Q ≈ ±1. Neumann BC, central differences.");
+    m.def("topological_charge_Q_mumax3", &topological_charge_Q_mumax3,
+          py::arg("m"),
+          "Q with the mumax3 ext_topologicalcharge stencil (4th-order 5-point FD in the "
+          "interior, lower order next to edges/|m|=0 cells, averaged over z-layers). "
+          "Use for Q comparisons with mumax3.");
+    m.def("topological_charge_density_mumax3", &topological_charge_density_mumax3,
+          py::arg("m"),
+          "Per-cell density m·(Δm_x × Δm_y) with the mumax3 stencil (dimensionless; "
+          "Q = sum / (4π·nz)).");
     m.def("topological_charge_density", &topological_charge_density,
           py::arg("m"),
           "Per-cell density q = m·(∂m/∂x × ∂m/∂y) (no 1/4π). Returns ScalarField3D.");

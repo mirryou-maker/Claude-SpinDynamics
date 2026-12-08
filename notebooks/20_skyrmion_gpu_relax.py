@@ -82,18 +82,18 @@ dmi_gpu    = mm.InterfacialDMIFieldGPU(g, D_skyrm)
 zeeman_gpu = mm.ZeemanFieldGPU(g, mm.Vec3(0, 0, 0))   # no external field
 
 # ---------------------------------------------------------------------------
-# GPU energy minimisation WITH DMI (FieldSumGPU + MinimizeGPU).
-# Since the Rohart-Thiaville free boundary condition landed, damped-LLG
-# relaxation near D/D_c can wander between metastable basins; the line-search
-# energy minimiser is the recommended path for topological states and holds
-# the seeded Q (validated: Q = -0.97 for this material set).
+# GPU energy minimisation WITH DMI (FieldSumGPU + MinimizeBBGPU).
+# MinimizeBBGPU is the Barzilai-Borwein steepest descent of mumax3 Minimize()
+# (Exl et al., JAP 115, 17D118 (2014)), stopping on max|dm| <= 1e-6 over 10
+# steps. Energy minimisation is the recommended path for topological states
+# near D/D_c, where damped-LLG relaxation can wander between metastable basins.
 # ---------------------------------------------------------------------------
 fields_gpu = mm.FieldSumGPU()
 fields_gpu.add(exch_gpu); fields_gpu.add(aniso_gpu); fields_gpu.add(dmi_gpu)
 
-print("\n--- GPU minimisation (MinimizeGPU, demag + exch + aniso + DMI) ---")
-minz = mm.MinimizeGPU(g)
-mopts = mm.MinimizeGPUOptions()
+print("\n--- GPU minimisation (MinimizeBBGPU, demag + exch + aniso + DMI) ---")
+minz = mm.MinimizeBBGPU(g)
+mopts = mm.MinimizeBBGPUOptions()
 minz.upload(m0)
 t0 = time.perf_counter()
 n_steps_min = minz.run(mat, demag_gpu, fields_gpu, mopts)
@@ -101,7 +101,7 @@ t1 = time.perf_counter()
 
 m_relax_no_dmi = mm.VectorField3D(g)
 minz.download(m_relax_no_dmi)   # (variable name kept for the plots below)
-print(f"  MinimizeGPU: {n_steps_min} steps in {t1-t0:.2f} s")
+print(f"  MinimizeBBGPU: {n_steps_min} steps in {t1-t0:.2f} s (converged={minz.converged})")
 
 # ---------------------------------------------------------------------------
 # Relax WITH DMI using CPU (for validation on small grid)
@@ -125,10 +125,10 @@ heff.add(zeeman_cpu)
 
 m_cpu = mm.neel_skyrmion(g_s, R_sky, charge=1, pol=-1)
 
-min_opts = mm.MinimizeOptions()
+min_opts = mm.MinimizeBBOptions()
 
 t2 = time.perf_counter()
-n_cpu = mm.minimize(m_cpu, mat, heff, min_opts)
+n_cpu = mm.minimize_bb(m_cpu, mat, heff, min_opts).steps
 t3 = time.perf_counter()
 print(f"  CPU minimize: {n_cpu} steps in {t3-t2:.2f} s")
 

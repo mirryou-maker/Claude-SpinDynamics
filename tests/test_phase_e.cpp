@@ -754,3 +754,41 @@ TEST_CASE("InterExchange: negative A_IEC (AFM) is applied, not silently replaced
     exch_fm.accumulate(m, mat, H_fm);
     REQUIRE(H_fm[1].x > 0.0);  // FM: field pushes center toward +x neighbors
 }
+
+// ---------------------------------------------------------------------------
+// mumax3-compatible topological charge estimator (ext_topologicalcharge stencil)
+// ---------------------------------------------------------------------------
+TEST_CASE("TopologicalCharge mumax3 stencil: uniform -> 0, smooth skyrmion -> -1",
+          "[topological_charge]") {
+    using namespace micromag;
+    StructuredGrid g(128, 128, 1, 2e-9, 2e-9, 1e-9);
+    VectorField3D u(g);
+    u.set_uniform(Vec3(0, 0, 1));
+    CHECK(topological_charge_Q_mumax3(u) == 0.0);
+
+    // Skyrmion of radius 15 nm (7.5 cells) in a 256 nm box: both estimators
+    // near -1, the 4th-order one closer (measured -0.989 vs -0.977).
+    VectorField3D m = neel_skyrmion(g, 15e-9, +1, -1);
+    const Real q2 = topological_charge_Q(m);
+    const Real q4 = topological_charge_Q_mumax3(m);
+    CHECK(std::abs(q4 + 1.0) < 0.02);
+    CHECK(std::abs(q4 + 1.0) <= std::abs(q2 + 1.0) + 1e-12);
+}
+
+TEST_CASE("TopologicalCharge mumax3 stencil: |m|=0 cells are vacuum", "[topological_charge]") {
+    using namespace micromag;
+    // A skyrmion surrounded by a frame of |m| = 0 cells gives the same Q as the
+    // same skyrmion on the inner grid alone (vacuum = outside the grid).
+    StructuredGrid gi(40, 40, 1, 2e-9, 2e-9, 1e-9);
+    StructuredGrid go(44, 44, 1, 2e-9, 2e-9, 1e-9);
+    VectorField3D mi = neel_skyrmion(gi, 12e-9, +1, -1);
+    VectorField3D mo(go);
+    for (Index iy = 0; iy < 44; ++iy)
+        for (Index ix = 0; ix < 44; ++ix) {
+            const bool in = ix >= 2 && ix < 42 && iy >= 2 && iy < 42;
+            mo[go.linear_index(ix, iy, 0)] =
+                in ? mi[gi.linear_index(ix - 2, iy - 2, 0)] : Vec3(0, 0, 0);
+        }
+    CHECK_THAT(topological_charge_Q_mumax3(mo),
+               Catch::Matchers::WithinAbs(topological_charge_Q_mumax3(mi), 1e-12));
+}
