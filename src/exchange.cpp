@@ -142,6 +142,9 @@ void ExchangeField::accumulate(const VectorField3D& m,
         // Returns A_ij for the bond (ic → in), respecting inter-region table.
         const uint8_t rid_c = rmap_ ? (*rmap_)[ic] : uint8_t{0};
         auto bond_A = [&](Index in) -> Real {
+            // mumax3 convention (Aex·sign(Msat)): no exchange into a
+            // nonmagnetic (Ms = 0) neighbour.
+            if (matf_ && matf_->Ms(in) <= 0) return Real{0};
             if (rmap_) {
                 uint8_t rid_n = (*rmap_)[in];
                 if (rid_n != rid_c) {
@@ -203,8 +206,9 @@ Real ExchangeField::energy(const VectorField3D& m,
         auto add_bond = [&](Index ni, Index nj, Index nk, Real ih2) {
             if (mask_ && (*mask_)(ni, nj, nk) < Real{0.5}) return;
             const Index in = g.linear_index(ni, nj, nk);
-            // Same bond coupling as accumulate(): inter-region table first,
-            // then per-cell harmonic mean, then uniform A.
+            // Same bond coupling as accumulate(): no bond to an Ms = 0 cell,
+            // then inter-region table, per-cell harmonic mean, uniform A.
+            if (matf_ && (matf_->Ms(in) <= 0 || matf_->Ms(ic) <= 0)) return;
             Real A_b;
             if (rmap_ && (*rmap_)[in] != rid_c &&
                 !std::isnan(lookup_inter(rid_c, (*rmap_)[in]))) {
@@ -235,7 +239,7 @@ ScalarField3D ExchangeField::energy_density(const VectorField3D& m,
 
     const StructuredGrid& g = m.grid();
 
-    if ((rmap_ && !inter_A_.empty()) || !g.is_uniform_z()) {
+    if ((rmap_ && !inter_A_.empty()) || !g.is_uniform_z() || matf_) {
         // Inter-region couplings modify individual BONDS, which a cell-wise
         // gradient formula cannot represent. Use the bond half-sum instead
         // (each bond's energy split between its endpoints); consistent with
@@ -264,6 +268,7 @@ ScalarField3D ExchangeField::energy_density(const VectorField3D& m,
                     nk < 0 || nk >= g.nz()) return;
                 if (mask_ && (*mask_)(ni, nj, nk) < Real{0.5}) return;
                 const Index in = g.linear_index(ni, nj, nk);
+                if (matf_ && (matf_->Ms(in) <= 0 || matf_->Ms(ic) <= 0)) return;
                 Real A_b;
                 if (rmap_ && (*rmap_)[in] != rid_c &&
                     !std::isnan(lookup_inter(rid_c, (*rmap_)[in]))) {

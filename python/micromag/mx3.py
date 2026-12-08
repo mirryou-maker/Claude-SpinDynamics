@@ -467,12 +467,11 @@ class Engine:
     def set_geom(self, cfg):
         self._require_grid()
         mask = self._build_mask(cfg)
-        if self.gpu:
-            # The GPU solver normalises every cell, so empty (m=0) cells blow up
-            # to NaN. Geometry needs the CPU backend (its normalize() skips them).
-            _warn("setgeom: geometry is only supported on the CPU backend; "
-                  "ignoring geometry — re-run with gpu=False for masked shapes")
-            return
+        # GPU backend (v1.3.0): empty cells get m = 0 and Ms = 0 (no moment in
+        # the demag, no exchange bond, vacuum for the DMI boundary condition)
+        # and are frozen by MinimizeBBGPU.set_mask. Only the BB minimiser has a
+        # mask on GPU, so minimize()/relax() work there; run()/steps() need the
+        # CPU backend (the GPU integrators would normalise the m = 0 cells).
         self.geom_mask = mask
         if self.m is not None:
             self._apply_geom()
@@ -550,25 +549,47 @@ class Engine:
         self.region_map.set_magnetization(int(rid), self.m, mm.Vec3(*v))
         self.m.normalize()
 
+    def _gpu_geom(self):
+        return self.gpu and self.geom_mask is not None
+
     def _region_matfield(self):
-        if self.region_map is None or not self.region_mats:
+        has_regions = self.region_map is not None and bool(self.region_mats)
+        if not has_regions and not self._gpu_geom():
             return None
         matf = mm.MaterialField3D(self.grid, self._base_material())
-        for rid, mat in self.region_mats.items():
-            self.region_map.set_material(int(rid), matf, mat)
+        if has_regions:
+            for rid, mat in self.region_mats.items():
+                self.region_map.set_material(int(rid), matf, mat)
+        if self._gpu_geom():
+            import numpy as np
+            ms = matf.Ms_field
+            outside = np.flatnonzero(np.asarray(self.geom_mask.to_numpy()).ravel() < 0.5)
+            for i in outside.tolist():
+                ms[int(i)] = 0.0
         return matf
 
     def _attach_regions(self):
-        if self.region_map is None or not self.region_mats:
+        if (self.region_map is None or not self.region_mats) and not self._gpu_geom():
             return
         self._matf = self._region_matfield()
         for fld in (self._demag, self._exch, self._aniso):
-            _call_method(fld, "set_material_field", self._matf)
+            if fld is None:
+                continue
+            if not _call_method(fld, "set_material_field", self._matf):
+                # Never silently fall back to the uniform material (warn once).
+                warned = self.__dict__.setdefault("_region_warned", set())
+                name = type(fld).__name__
+                if name not in warned:
+                    warned.add(name)
+                    _warn(f"{name}: per-region parameters not supported here; "
+                          f"this term uses the global values")
 
     # -- energy ------------------------------------------------------------
     def field_energy(self, which):
-        self._build_fields()
-        self._sync_params()
+        # Same field set-up as the solvers (_active_fields): synced global
+        # parameters, geometry mask and per-region materials. Without the
+        # region attach, E_* evaluated before any solve ignored SetRegion.
+        self._active_fields()
         m, mat = self.m, self.mat
 
         def term(name, fld):
@@ -591,7 +612,9 @@ class Engine:
                              ("zeeman", self._zeeman)):
                 if ff is not None:
                     e += term(name, ff)
-            if abs(self.ku1) > 0 and self._aniso is not None:
+            region_ku = any(abs(getattr(rm, "K_uniaxial", 0.0)) > 0
+                            for rm in (self.region_mats or {}).values())
+            if (abs(self.ku1) > 0 or region_ku) and self._aniso is not None:
                 e += term("anis", self._aniso)
             if abs(self.dind) > 0 and self._dmi is not None:
                 e += term("dmi", self._dmi)
@@ -737,12 +760,42 @@ class Engine:
         elif k == "twodomain":
             self._set_twodomain(cfg.args)
         elif k in ("neelskyrmion", "blochskyrmion"):
-            self.m.set_uniform(mm.Vec3(0, 0, 1))
-            self.m.normalize()
-            _warn(f"m = {k}(...) approximated as uniform +z (use micromag skyrmion helpers for exact)")
+            self._set_skyrmion(k, cfg.args)
         else:
             _warn(f"unsupported m initialiser '{k}', leaving m unchanged")
         self._apply_geom()
+
+    def _set_skyrmion(self, kind, args):
+        """mumax3 NeelSkyrmion / BlochSkyrmion (engine/config.go): centred on
+        the mesh, w = 8*dx, mz = 2*pol*(exp(-r^2/w^2) - 1/2),
+        in-plane = charge*(x,y)/r (Neel) or charge*(-y,x)/r (Bloch) times
+        (1 - |mz|); the centre cell (r = 0) is (0, 0, pol). Coordinates are
+        cell centres measured from the mesh centre, as in mumax3."""
+        import numpy as np
+        charge = int(args[0]) if len(args) > 0 else 1
+        pol = int(args[1]) if len(args) > 1 else -1
+        nx, ny, nz = self.gridsize
+        dx, dy, _ = self.cellsize
+        w2 = (8.0 * dx) ** 2
+        x = (np.arange(nx) + 0.5) * dx - 0.5 * nx * dx
+        y = (np.arange(ny) + 0.5) * dy - 0.5 * ny * dy
+        X, Y = np.meshgrid(x, y)                      # (ny, nx)
+        r2 = X * X + Y * Y
+        r = np.sqrt(r2)
+        mz = 2.0 * pol * (np.exp(-r2 / w2) - 0.5)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            if kind == "neelskyrmion":
+                mx = X * charge / r * (1 - np.abs(mz))
+                my = Y * charge / r * (1 - np.abs(mz))
+            else:
+                mx = -Y * charge / r * (1 - np.abs(mz))
+                my = X * charge / r * (1 - np.abs(mz))
+        bad = ~np.isfinite(mx) | ~np.isfinite(my)
+        mx[bad] = 0.0; my[bad] = 0.0; mz[bad] = float(pol)
+        v = np.stack([mx, my, mz], axis=-1)           # (ny, nx, 3)
+        v = np.broadcast_to(v, (nz, ny, nx, 3)).copy()
+        mm.from_numpy(self.m, v)
+        self.m.normalize()
 
     def _set_random(self):
         import numpy as np
@@ -777,6 +830,13 @@ class Engine:
 
     # -- solvers -----------------------------------------------------------
     def relax(self):
+        if self._gpu_geom():
+            if not self.__dict__.get("_warned_geom_relax"):
+                self._warned_geom_relax = True
+                _warn("relax() with setgeom on the GPU backend uses the BB "
+                      "minimiser (RelaxGPU has no geometry mask); use gpu=False "
+                      "for the damped-LLG relax")
+            return self.minimize()
         demag, fs = self._active_fields()
         if self.gpu and demag is not None and not any(self.pbc):
             relax = mm.RelaxGPU(self.grid)
@@ -820,6 +880,12 @@ class Engine:
         demag, fs = self._active_fields()
         if self.gpu and demag is not None and not any(self.pbc):
             mini = mm.MinimizeBBGPU(self.grid)
+            if self._matf is not None:
+                # Ms = 0 regions carry no moment: keep them out of the descent
+                # and the stopping criterion, as the CPU minimize_bb does.
+                mini.set_Ms_field(self._matf.Ms_field)
+            if self.geom_mask is not None:
+                mini.set_mask(self.geom_mask)
             opts = mm.MinimizeBBGPUOptions()
             opts.stop_max_dm = float(self.minimizer_stop)
             opts.samples = int(self.minimizer_samples)
@@ -878,10 +944,19 @@ class Engine:
             if prev is not None and max(abs(cur[i] - prev[i]) for i in range(3)) < 1e-5:
                 break
             prev = cur
+        else:
+            _warn("relax/minimize (stepping fallback): <m> still changing after "
+                  "10000 steps; state is not converged")
         self._download(integ)
         self.mat.alpha = save_alpha
 
+    def _require_no_gpu_geom(self, what):
+        if self._gpu_geom():
+            raise RuntimeError(f"{what} with setgeom needs the CPU backend "
+                               f"(gpu=False): the GPU integrators have no geometry mask")
+
     def run(self, t):
+        self._require_no_gpu_geom("run()")
         demag, fs = self._active_fields()
         torques = self._active_torques()
         if self.gpu:
@@ -891,6 +966,7 @@ class Engine:
         self.t += t
 
     def steps(self, n):
+        self._require_no_gpu_geom("steps()")
         demag, fs = self._active_fields()
         torques = self._active_torques()
         dt = self._default_dt()
@@ -1285,6 +1361,11 @@ class Interpreter:
             e.set_cellsize(*args)
         elif name == "setpbc":
             e.pbc = tuple(int(a) for a in args)
+            if any(e.pbc):
+                _warn("SetPBC: approximated — the demag becomes periodic along ALL "
+                      "three axes with the k=0 (uniform) mode removed (no thin-film "
+                      "N_z), the repetition counts are ignored, and exchange/DMI "
+                      "keep Neumann boundaries; results can differ from mumax3")
         elif name == "setsolver":
             e.solver = int(args[0])
         elif name == "relax":

@@ -404,7 +404,11 @@ __global__ static void exchange_kernel_general(
             const int rid_n = (int)d_region[in];
             if (rid_n != rid_c && d_inter) {
                 const double iec = d_inter[rid_c * 256 + rid_n];
-                if (!isnan(iec)) { A_b = iec; used_iec = true; }
+                if (!isnan(iec)) {
+                    // No coupling into a nonmagnetic (Ms = 0) cell.
+                    A_b = (d_Ms && d_Ms[in] <= 0.0) ? 0.0 : iec;
+                    used_iec = true;
+                }
             }
         }
         if (!used_iec) {
@@ -628,8 +632,11 @@ void ExchangeFieldGPU::set_material_field(const MaterialField3D& matf) {
     // Upload A and Ms from CPU MaterialField3D
     std::vector<double> h_A(N_), h_Ms(N_);
     for (size_t i = 0; i < N_; ++i) {
-        h_A[i]  = matf.A_exchange(static_cast<Index>(i));
         h_Ms[i] = matf.Ms(static_cast<Index>(i));
+        // mumax3 convention (engine/exchange.go: Aex·sign(Msat)): a cell with
+        // Ms = 0 carries no exchange, so the harmonic mean zeroes every bond
+        // to it (a nonmagnetic region decouples its neighbours).
+        h_A[i]  = (h_Ms[i] > 0.0) ? matf.A_exchange(static_cast<Index>(i)) : 0.0;
     }
     CUDA_CHECK(cudaMemcpyAsync(d_A_field_,  h_A.data(),  N_*sizeof(double),
                                cudaMemcpyHostToDevice,

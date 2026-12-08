@@ -115,6 +115,25 @@ instantiates `MinimizeBBGPU`.
   `.mx3` `relax()` warns when it stopped without reaching the threshold. On
   the H6 Co_w100 script the float32 states match float64 to RMS |Δm| = 2.7e-6.
 
+- **GPU demag accepts per-cell Ms** (`DemagFieldGPU.set_Ms_field` /
+  `set_material_field`). Before, `Msat.SetRegion` in an `.mx3` script on the
+  GPU backend was silently ignored by the demag (the runner swallowed the
+  missing method): fields off by up to 3.6e5 A/m. The runner now also warns
+  (once) whenever a field rejects per-region parameters.
+- **Ms = 0 cells carry no exchange** (mumax3 `Aex·sign(Msat)` convention), on
+  CPU and GPU: a nonmagnetic region decouples its neighbours instead of
+  pinning them.
+- **`.mx3` `NeelSkyrmion` / `BlochSkyrmion`** are seeded as in mumax3
+  `engine/config.go` (w = 8·dx, centred) instead of uniform +z.
+- **`.mx3` `setgeom` on the GPU backend** works for `minimize()` (BB with a
+  mask; empty cells m = 0, Ms = 0); `relax()` uses the same BB path with a
+  warning; `run()`/`steps()` raise (the GPU integrators have no mask).
+- **`.mx3` energies**: `E_*` evaluated before any solve now include the
+  per-region materials, and `E_total` includes region-only `Ku1`.
+- **`.mx3` `SetPBC`** warns that it is an approximation (all-axis periodic
+  demag, k = 0 removed, Neumann exchange/DMI); the stepping fallback warns
+  when it stops unconverged.
+
 ## Usage guidance
 
 BB descent is not monotone in energy. Near equilibrium (small field steps,

@@ -6,6 +6,8 @@
 
 #ifdef MICROMAG_CUDA
 
+#include <vector>
+#include "micromag/material_field.hpp"
 #include <memory>
 
 #include "demag_gpu_iface.hpp"
@@ -56,8 +58,22 @@ public:
     // Far-field switch radius used for this kernel (0 = legacy pure Newell).
     double far_field_rho() const { return far_field_rho_; }
 
+    // Per-cell saturation magnetisation (v1.3.0). M = Ms_i·m_i is what is
+    // convolved, and energy()/energy_density() weight cell i by Ms_i — the
+    // same convention as the CPU DemagField with a MaterialField3D attached.
+    // Without it the uniform mat.Ms is used (unchanged behaviour). Ms_i = 0
+    // cells carry no moment. Not yet available on layered (non-uniform z)
+    // grids: throws std::invalid_argument there.
+    void set_Ms_field(const ScalarField3D& Ms);
+    void set_material_field(const MaterialField3D& matf);   // uses matf.Ms(i)
+    void clear_Ms_field();
+    bool has_Ms_field() const { return d_Ms_ != nullptr; }
+
 private:
     std::unique_ptr<LayeredDemagFieldGPU> layered_;   // layered grids only
+    void*               d_Ms_ = nullptr;   // GReal[unpad_sz_] per-cell Ms (optional)
+    std::vector<double> h_Ms_;             // host copy for accumulate()/energy()
+    double cell_Ms_(Index i, double Ms) const { return h_Ms_.empty() ? Ms : h_Ms_[i]; }
 
     // Grid geometry
     Index nx_, ny_, nz_;

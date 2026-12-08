@@ -83,6 +83,13 @@ void bind_gpu(py::module_& m) {
         .def_property_readonly("fft_split", &DemagFieldGPU::fft_split,
              "True if the demag FFTs run as three per-component transforms "
              "(large grids; MICROMAG_DEMAG_FFT_SPLIT=0/1 overrides).")
+        .def("set_Ms_field", &DemagFieldGPU::set_Ms_field, py::arg("Ms"),
+             "Per-cell Ms [A/m] (ScalarField3D): M_i = Ms_i m_i is convolved and "
+             "energy() weights cell i by Ms_i. Not on layered grids.")
+        .def("set_material_field", &DemagFieldGPU::set_material_field, py::arg("matf"),
+             "Per-cell Ms taken from a MaterialField3D (same as set_Ms_field).")
+        .def("clear_Ms_field", &DemagFieldGPU::clear_Ms_field)
+        .def_property_readonly("has_Ms_field", &DemagFieldGPU::has_Ms_field)
         .def_property_readonly("name", &DemagFieldGPU::name);
 
     py::class_<DemagFieldPeriodicGPU, IEffectiveField, IDemagGPU,
