@@ -58,6 +58,62 @@ TEST_CASE("RelaxGPU: converges below threshold", "[relax][gpu]") {
     const double torque = relax.max_torque_now(mat, demag, exch, zeeman, nullptr);
     INFO("Final max_torque = " << torque);
     REQUIRE(torque < 100.0);
+    REQUIRE(relax.converged());
+    REQUIRE_FALSE(relax.stopped_by_stall());
+    REQUIRE(relax.last_max_torque() < 100.0);
+}
+
+// ---------------------------------------------------------------------------
+// T1b: stall stop — an unreachable threshold ends at the precision floor
+// instead of running to max_steps (v1.3.0; default on in the float32 build).
+// ---------------------------------------------------------------------------
+TEST_CASE("RelaxGPU: stall stop ends an unreachable relax", "[relax][gpu]") {
+    StructuredGrid g(4, 4, 2, 5e-9, 5e-9, 5e-9);
+    auto mat = mat_py();
+    VectorField3D m0(g);
+    for (Index i = 0; i < m0.size(); ++i)
+        m0[i] = Vec3{1.0/std::sqrt(2.0), 1.0/std::sqrt(2.0), 0.0};
+    DemagFieldGPU    demag(g);
+    ExchangeFieldGPU exch(g);
+    ZeemanFieldGPU   zeeman(g, Vec3{5e5, 0, 0});
+
+    RelaxGPU::Options def;
+#ifdef MICROMAG_FLOAT32
+    REQUIRE(def.stall_checks > 0);
+#else
+    REQUIRE(def.stall_checks == 0);   // double build keeps v1.2 behaviour
+#endif
+
+    RelaxGPU relax(g);
+    relax.upload(m0);
+    RelaxGPU::Options opts;
+    opts.threshold    = 1e-30;        // can never be met
+    opts.stall_gate   = 1e40;         // gate open at any torque
+    opts.max_steps    = 2'000'000;
+    opts.check_every  = 200;
+    opts.stall_checks = 5;
+    const int steps = relax.run(mat, demag, exch, zeeman, nullptr, opts);
+    INFO("steps " << steps << " last torque " << relax.last_max_torque());
+    REQUIRE(steps < opts.max_steps);
+    REQUIRE(relax.stopped_by_stall());
+    REQUIRE_FALSE(relax.converged());
+    // It stopped at the floor, i.e. the state is relaxed.
+    REQUIRE(relax.last_max_torque() < 1.0);
+
+    // Gate closed (torque never below stall_gate*threshold): no stall stop.
+    relax.upload(m0);
+    opts.stall_gate = 1.0;
+    opts.max_steps  = 20'000;
+    REQUIRE(relax.run(mat, demag, exch, zeeman, nullptr, opts) == 20'000);
+    REQUIRE_FALSE(relax.stopped_by_stall());
+
+    // stall_checks = 0 with a small cap: neither flag set.
+    relax.upload(m0);
+    opts.stall_checks = 0;
+    opts.max_steps    = 1000;
+    REQUIRE(relax.run(mat, demag, exch, zeeman, nullptr, opts) == 1000);
+    REQUIRE_FALSE(relax.stopped_by_stall());
+    REQUIRE_FALSE(relax.converged());
 }
 
 // ---------------------------------------------------------------------------
@@ -564,6 +620,43 @@ TEST_CASE("MinimizeGPU: line search descends and matches RelaxGPU", "[relax][gpu
     REQUIRE(Emin < E0);
     REQUIRE(std::abs(Emin - Erel) < 1e-3 * std::abs(E0 - Erel));   // same minimum
     REQUIRE(std::abs(Qmin - Qrel) < 0.02);
+}
+
+// ---------------------------------------------------------------------------
+// Solver stream lifetime: fields keep the stream a solver bound to them via
+// set_stream(). Solvers return their stream to a pool instead of destroying
+// it, so host-side field calls after the solver is gone still work
+// (previously "CUDA: invalid resource handle" / access violation).
+// ---------------------------------------------------------------------------
+TEST_CASE("Solver streams outlive the solver for host-side field calls", "[relax][gpu]") {
+    StructuredGrid g(16, 32, 2, 4e-9, 4e-9, 4e-9);
+    auto mat = mat_py();
+    VectorField3D m0(g);
+    for (Index i = 0; i < m0.size(); ++i) m0[i] = Vec3{0.1, 1.0, 0.0};
+    m0.normalize();
+    DemagFieldGPU    demag(g);
+    ExchangeFieldGPU exch(g);
+    ZeemanFieldGPU   zeeman(g, Vec3{0, 1e4, 0});
+    const double E_ref = demag.energy(m0, mat);
+
+    for (int rep = 0; rep < 3; ++rep) {
+        {
+            RelaxGPU relax(g);
+            relax.upload(m0);
+            RelaxGPU::Options o; o.max_steps = 400;
+            relax.run(mat, demag, exch, zeeman, nullptr, o);
+        }   // relax (and its stream) gone; demag/exch/zeeman still hold it
+        {
+            MinimizeBBGPU bb(g);
+            bb.upload(m0);
+            MinimizeBBGPUOptions o; o.max_steps = 20;
+            bb.run(mat, demag, exch, zeeman, nullptr, o);
+        }
+        REQUIRE_NOTHROW(demag.energy(m0, mat));
+        REQUIRE_NOTHROW(exch.energy(m0, mat));
+        REQUIRE_NOTHROW(zeeman.energy(m0, mat));
+        REQUIRE_THAT(demag.energy(m0, mat), WithinRel(E_ref, 1e-5));
+    }
 }
 
 #endif // MICROMAG_CUDA

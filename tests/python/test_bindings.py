@@ -327,6 +327,30 @@ def test_mx3_minimize_gpu_uses_bb_and_honours_minimizer_stop():
     assert e2.m[0].y > 0.99
 
 
+@pytest.mark.skipif(not hasattr(mm, "MinimizeBBGPU"), reason="GPU module not built")
+def test_mx3_relax_gpu_reports_status():
+    """GPU relax() records steps/convergence; RelaxGPU exposes stall-stop state."""
+    e = _mx3_engine(_MX3_BASE + "relax()\n", gpu=True)
+    assert e.relax_converged is True and e.relax_steps >= 0
+    assert e.m[0].y > 0.99
+    opts = mm.RelaxGPUOptions()
+    assert opts.stall_checks == (50 if mm.gpu_float32() else 0)
+
+
+@pytest.mark.skipif(not hasattr(mm, "MinimizeBBGPU"), reason="GPU module not built")
+def test_mx3_gpu_energy_after_relax_includes_demag():
+    """E_total after a GPU relax()/minimize() must include demag (the solver's
+    stream used to be destroyed under the fields -> demag term silently 0)."""
+    for cmd in ("relax()", "minimize()"):
+        e = _mx3_engine(_MX3_BASE + cmd + "\n", gpu=True)
+        e_tot = e.field_energy("total")
+        e_dem = e.field_energy("demag")
+        assert math.isfinite(e_tot) and math.isfinite(e_dem)
+        assert e_dem > 0.0
+        fresh = mm.DemagFieldGPU(e.grid).energy(e.m, e.mat)
+        assert e_dem == pytest.approx(fresh, rel=1e-5)
+
+
 def test_mx3_minimize_method_descent_keeps_old_path():
     e = _mx3_engine(_MX3_BASE + 'MinimizeMethod = "descent"\nminimize()\n')
     assert e.minimize_method == "descent"

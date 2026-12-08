@@ -89,6 +89,32 @@ docstrings (which claimed equivalence with mumax3 `Minimize()`) and the
 comments of notebooks 07 and 20. `notebooks/bench_utils.auto_integrator()`
 instantiates `MinimizeBBGPU`.
 
+## Fixes found by the user-perspective test (H6 remanence, iREMB P100)
+
+- **GPU solver streams outlived by fields.** Every GPU solver binds its CUDA
+  stream to the fields it runs (`set_stream`), and the fields keep that handle.
+  Solvers used to destroy the stream in their destructor, so a later host-side
+  field call (`energy()`, `accumulate()`) used a dead handle: `CUDA: invalid
+  resource handle`, or an access violation when the handle had been reused.
+  In `.mx3` scripts this hit `tableadd(E_total)` after `relax()` /
+  `minimize()`: the demag term was silently dropped from `E_total` (the runner
+  swallowed the exception), or the process crashed while writing the table.
+  Solvers now take their stream from a process-wide pool
+  (`gpu_stream_pool.hpp`) and return it instead of destroying it.
+- **`.mx3` energies no longer drop failing terms.** `E_total` and `E_<term>`
+  print a warning and report NaN for a term that fails to evaluate.
+- **float32 `RelaxGPU` no longer spins to `max_steps`.** The float32 torque
+  noise floor (about 1–4 A/m on a 111k-cell Co strip) can sit above the
+  default 1 A/m threshold; `relax()` then ran 500 000 steps without progress
+  (up to 6440 s on a 1.69M-cell grid). New `RelaxGPUOptions.stall_checks` /
+  `stall_gate`: the run ends when max|m×H| is below `stall_gate × threshold`
+  (default 100) and has not reached a new minimum for `stall_checks`
+  consecutive checks. On by default in the float32 build (50 checks =
+  10 000 steps), off in float64 (unchanged behaviour). `RelaxGPU.converged`,
+  `.stopped_by_stall` and `.last_max_torque` report how a run ended, and the
+  `.mx3` `relax()` warns when it stopped without reaching the threshold. On
+  the H6 Co_w100 script the float32 states match float64 to RMS |Δm| = 2.7e-6.
+
 ## Usage guidance
 
 BB descent is not monotone in energy. Near equilibrium (small field steps,

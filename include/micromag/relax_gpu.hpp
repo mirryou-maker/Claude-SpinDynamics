@@ -74,6 +74,23 @@ struct RelaxGPUOptions {
                                  // the limit the relaxation never converges and
                                  // the returned state is round-off driven.
                                  // false = use dt as given (v1.1.0 and earlier).
+    // Stall stop (v1.3.0): end the run when the max torque is already below
+    // stall_gate*threshold AND has not reached a new minimum for
+    // `stall_checks` consecutive convergence checks (stall_checks*check_every
+    // steps). 0 disables it. The gate keeps it from firing on the long
+    // non-monotone transients a relax can have far from equilibrium (measured:
+    // up to 12 checks at >100 A/m on a 111k-cell Co strip in float64). The
+    // float32 build turns it on by default because its torque noise floor
+    // (~1-4 A/m on that strip) can sit above the 1 A/m threshold, in which case
+    // the run would otherwise spin to max_steps with no progress; the double
+    // build keeps the v1.2 behaviour (off).
+    // stopped_by_stall() / converged() report which way the last run ended.
+    Real stall_gate    = 100.0;
+#ifdef MICROMAG_FLOAT32
+    int  stall_checks  = 50;
+#else
+    int  stall_checks  = 0;
+#endif
 };
 
 class RelaxGPU {
@@ -113,11 +130,20 @@ public:
     const StructuredGrid& grid() const { return *grid_; }
     // Step [s] actually used by the last run() (after the limit_dt cap).
     double last_dt() const { return last_dt_; }
+    // How the last run() ended: torque < threshold, stalled (see
+    // Options::stall_checks), or neither (max_steps reached).
+    bool converged() const { return converged_; }
+    bool stopped_by_stall() const { return stalled_; }
+    // Max |m×H| [A/m] at the last convergence check of the last run().
+    double last_max_torque() const { return last_torque_; }
 
 private:
     const StructuredGrid* grid_;
     size_t                N_;
     double                last_dt_ = 0.0;
+    bool                  converged_ = false;
+    bool                  stalled_   = false;
+    double                last_torque_ = -1.0;
 
     GReal*  d_m_  = nullptr;   // [3N] current magnetisation (GReal for P11 float32)
     GReal*  d_H_  = nullptr;   // [3N] effective field scratch

@@ -5,6 +5,9 @@
 
 #ifdef MICROMAG_CUDA
 
+#include <mutex>
+#include <vector>
+#include "micromag/gpu_stream_pool.hpp"
 #include <cuda_runtime.h>
 #include <cub/device/device_reduce.cuh>   // P12: CUB one-call GPU reduction (needs /Zc:preprocessor)
 #include <stdexcept>
@@ -23,6 +26,33 @@
     } while (0)
 
 namespace micromag {
+
+// ---------------------------------------------------------------------------
+// Solver stream pool (gpu_stream_pool.hpp)
+// ---------------------------------------------------------------------------
+namespace {
+std::mutex&          stream_pool_mutex() { static std::mutex mu; return mu; }
+std::vector<void*>&  stream_pool()       { static std::vector<void*> v; return v; }
+}  // namespace
+
+void* acquire_solver_stream() {
+    {
+        std::lock_guard<std::mutex> lk(stream_pool_mutex());
+        auto& v = stream_pool();
+        if (!v.empty()) { void* s = v.back(); v.pop_back(); return s; }
+    }
+    cudaStream_t s;
+    CUDA_CHECK(cudaStreamCreate(&s));
+    return static_cast<void*>(s);
+}
+
+void release_solver_stream(void* s) {
+    if (!s) return;
+    cudaStreamSynchronize(static_cast<cudaStream_t>(s));   // no throw in dtors
+    std::lock_guard<std::mutex> lk(stream_pool_mutex());
+    stream_pool().push_back(s);
+}
+
 
 // ===========================================================================
 // max_angle_gpu kernels — P12: CUB-accelerated min-dot reduction.
@@ -100,9 +130,7 @@ GPUMagState::GPUMagState(const StructuredGrid& grid)
     // Same element type as GPU buffers; upload/download converts CPU double↔GReal.
     CUDA_CHECK(cudaMallocHost(&h_staging_, bytes));
 
-    cudaStream_t s;
-    CUDA_CHECK(cudaStreamCreate(&s));
-    stream_ = static_cast<void*>(s);
+    stream_ = acquire_solver_stream();
 }
 
 GPUMagState::~GPUMagState() {
@@ -112,7 +140,7 @@ GPUMagState::~GPUMagState() {
     cudaFree(d_ki_);
     cudaFree(d_k_acc_);
     cudaFreeHost(h_staging_);
-    if (stream_) cudaStreamDestroy(static_cast<cudaStream_t>(stream_));
+    release_solver_stream(stream_);   // pooled, never destroyed (gpu_stream_pool.hpp)
     // max_angle_gpu scratch (lazily allocated, may be nullptr)
     if (d_angle_buf_)    cudaFree(d_angle_buf_);
     if (d_angle_result_) cudaFree(d_angle_result_);

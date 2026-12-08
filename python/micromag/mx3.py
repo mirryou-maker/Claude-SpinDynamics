@@ -414,6 +414,8 @@ class Engine:
         self.minimize_method = "bb"     # MinimizeMethod: "bb" | "descent"
         self.minimize_converged = None  # result of the last minimize()
         self.minimize_steps = None
+        self.relax_converged = None     # result of the last GPU relax()
+        self.relax_steps = None
 
         # built objects (lazy)
         self._fields_built = False
@@ -568,30 +570,31 @@ class Engine:
         self._build_fields()
         self._sync_params()
         m, mat = self.m, self.mat
+
+        def term(name, fld):
+            # A field that fails to evaluate is reported, never silently
+            # dropped from E_total (v1.3.0; previously `except: pass`).
+            try:
+                return fld.energy(m, mat)
+            except Exception as e:  # noqa: BLE001
+                _warn(f"E_{name}: energy evaluation failed "
+                      f"({type(e).__name__}: {e}); term reported as NaN")
+                return float("nan")
+
         single = {"exch": self._exch, "demag": self._demag, "anis": self._aniso,
                   "zeeman": self._zeeman, "dmi": self._dmi}.get(which)
         if single is not None:
-            try:
-                return single.energy(m, mat)
-            except Exception:
-                return 0.0
+            return term(which, single)
         if which == "total":
             e = 0.0
-            for ff in (self._demag, self._exch, self._zeeman):
-                try:
-                    e += ff.energy(m, mat)
-                except Exception:
-                    pass
-            if abs(self.ku1) > 0:
-                try:
-                    e += self._aniso.energy(m, mat)
-                except Exception:
-                    pass
-            if abs(self.dind) > 0:
-                try:
-                    e += self._dmi.energy(m, mat)
-                except Exception:
-                    pass
+            for name, ff in (("demag", self._demag), ("exch", self._exch),
+                             ("zeeman", self._zeeman)):
+                if ff is not None:
+                    e += term(name, ff)
+            if abs(self.ku1) > 0 and self._aniso is not None:
+                e += term("anis", self._aniso)
+            if abs(self.dind) > 0 and self._dmi is not None:
+                e += term("dmi", self._dmi)
             return e
         return 0.0
 
@@ -780,8 +783,16 @@ class Engine:
             opts = mm.RelaxGPUOptions()
             opts.dt = self._safe_dt()
             relax.upload(self.m)
-            relax.run(self.mat, demag, fs, opts)
+            self.relax_steps = int(relax.run(self.mat, demag, fs, opts))
             relax.download(self.m)
+            self.relax_converged = bool(relax.converged)
+            if relax.stopped_by_stall:
+                _warn(f"relax(): torque stopped decreasing at max|m x H| = "
+                      f"{relax.last_max_torque:.3g} A/m (> {opts.threshold:g} A/m "
+                      f"threshold; precision floor) after {self.relax_steps} steps")
+            elif not relax.converged:
+                _warn(f"relax(): not converged after {self.relax_steps} steps "
+                      f"(max|m x H| = {relax.last_max_torque:.3g} A/m)")
         else:
             self._relax_via_stepping()
 
