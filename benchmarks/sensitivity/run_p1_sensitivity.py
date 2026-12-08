@@ -29,7 +29,7 @@ MAX_STEPS = int(os.environ.get("P1_STEPS", "20000"))
 
 def run_build(py_dir):
     cfg = json.dumps({"D_list": D_LIST, "N": N, "max_steps": MAX_STEPS})
-    p = subprocess.run([PY, "-u", str(HERE / "_p1_worker.py"), str(py_dir), CUDA_BIN, cfg],
+    p = subprocess.run([PY, "-u", str(HERE / os.environ.get("P1_WORKER", "_p1_worker.py")), str(py_dir), CUDA_BIN, cfg],
                        capture_output=True, text=True, timeout=7200)
     for line in p.stdout.splitlines():
         if line.startswith("RESULT_JSON "):

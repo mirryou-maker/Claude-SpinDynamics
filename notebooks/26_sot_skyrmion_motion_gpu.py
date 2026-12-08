@@ -89,6 +89,12 @@ fields_g.add(exch_g); fields_g.add(aniso_g); fields_g.add(dmi_g)
 # Pre-relax the analytic seed with the energy minimiser before driving
 # (recommended for topological states; leaves a clean equilibrium skyrmion).
 # ---------------------------------------------------------------------------
+# The monotone line-search minimiser MinimizeGPU is used here, not MinimizeBBGPU:
+# D = 3.0 mJ/m^2 lies above D_c(K_eff), so the isolated skyrmion is metastable,
+# and the non-monotone Barzilai-Borwein steps (MinimizeBBGPU, like mumax3
+# Minimize()) leave its basin from this analytic seed (Q -> +2.0; mumax3
+# Minimize() -> -2.3), while MinimizeGPU, RelaxGPU and mumax3 Relax() keep it
+# (Q = -0.87 to -0.90). See USER_GUIDE "Choosing a minimiser".
 minz = mm.MinimizeGPU(g)
 minz.upload(m_init)
 minz.run(mat, demag_g, fields_g, mm.MinimizeGPUOptions())

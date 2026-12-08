@@ -142,6 +142,24 @@ start, right after a large field change) relax first (`RelaxGPU`) and then
 minimise. `MinimizeGPU` remains the choice for a monotone descent that keeps a
 seeded topology (float64). See USER_GUIDE §4.4 for the comparison table.
 
+Measured with identical OVF seeds in both codes: from a seed far from
+equilibrium, BB can leave the seeded basin in Claude-SD and in mumax3
+`Minimize()` alike (NB26 skyrmion: Q −0.97 → +2.01 here, → −2.32 in mumax3;
+`MinimizeGPU`, `RelaxGPU` and mumax3 `Relax()` keep Q ≈ −0.87). NB26 therefore
+pre-relaxes with `MinimizeGPU` (USER_GUIDE §7.4 "Choosing a minimiser").
+
+## New: `topological_charge_Q_mumax3()`
+
+`topological_charge_Q_mumax3(m)` / `topological_charge_density_mumax3(m)`
+use the stencil of mumax3 `ext_topologicalcharge` (`cuda/topologicalcharge.cu`):
+4th-order 5-point central differences in the interior, lower-order one-sided
+or central differences next to grid edges and |m| = 0 cells, averaged over
+z-layers. On mumax3's own relaxed states it reproduces mumax3's value to
+5×10⁻⁸ (float32 output). The default `topological_charge_Q` (2nd-order central
+differences) is unchanged; for a small skyrmion on 2 nm cells the two differ
+by up to ≈0.07 on the same state, so Q values compared across codes must use
+the same estimator.
+
 ## Tests
 
 - CPU: `tests/test_minimize_bb.cpp` (`[minimize_bb]`): single cell and film
@@ -151,6 +169,9 @@ seeded topology (float64). See USER_GUIDE §4.4 for the comparison table.
 - GPU: `tests/test_minimize_bb_gpu.cpp` (`[minimize_bb][gpu]`): the same on
   GPU, CPU↔GPU agreement, `set_Ms_field` / `set_mask`, layered grid; runs in
   all four GPU builds (float64/float32, cuFFT/VkFFT).
+- CPU: `tests/test_phase_e.cpp` (`[topological_charge]`): mumax3-stencil
+  estimator (uniform → 0, skyrmion → −1 closer than the 2nd-order one,
+  |m| = 0 frame = vacuum).
 - Python: `tests/python/test_bindings.py` — bindings, `MinimizerStop` /
   `MinimizerSamples` honoured by `.mx3` `minimize()`, `MinimizeMethod =
   "descent"`, `recommend_integrator` text.

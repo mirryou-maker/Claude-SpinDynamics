@@ -26,4 +26,16 @@ Real topological_charge_Q(const VectorField3D& m);
 // Return only the per-cell density field q(ix,iy,iz) = m·(dm_dx × dm_dy).
 ScalarField3D topological_charge_density(const VectorField3D& m);
 
+// mumax3-compatible estimator: the stencil of mumax3 ext_topologicalcharge
+// (cuda/topologicalcharge.cu): 4th-order 5-point central difference in the
+// interior, falling back to 2nd/1st-order one-sided or central differences
+// where a neighbour within two cells is outside the grid or has |m| = 0
+// (vacuum); cells with |m| = 0 contribute nothing. Open boundaries (no PBC).
+// Q = dx·dy/(4π·nz) · Σ q (mumax3 averages over z-layers). Use this when
+// comparing Q with mumax3; the default estimator above is 2nd-order and
+// differs by O(dx²) for sharp textures (e.g. 0.07 for a ~10 nm skyrmion on
+// 2 nm cells).
+Real topological_charge_Q_mumax3(const VectorField3D& m);
+ScalarField3D topological_charge_density_mumax3(const VectorField3D& m);
+
 }  // namespace micromag

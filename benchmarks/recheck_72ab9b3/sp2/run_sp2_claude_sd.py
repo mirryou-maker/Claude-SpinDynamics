@@ -30,6 +30,7 @@ threshold is 1 A/m, the step cap is large, and non-convergence is reported.
 
 Usage:  D:/anaconda3/python.exe run_sp2_claude_sd.py [double] [d_over_lex ...]
 Env:    SP2_RELAXER = relax (RelaxGPU, default) | minimize (MinimizeGPU)
+                      | minimize_bb (MinimizeBBGPU = mumax3 Minimize(), default stop)
 """
 import os, sys, math, json
 import numpy as np
@@ -116,6 +117,9 @@ def relax_sweep(g, H_amp, relaxer=RELAXER, threshold=THRESHOLD, max_steps=None,
         o.threshold = threshold
         o.max_steps = max_steps or 2_000_000
         o.dt_init = stable_dt(g)
+    elif relaxer == "minimize_bb":   # mumax3 Minimize() algorithm, default stop (max|dm|<=1e-6)
+        rel = mm.MinimizeBBGPU(g); o = mm.MinimizeBBGPUOptions()
+        o.max_steps = max_steps or 2_000_000
     else:
         raise ValueError(relaxer)
 
@@ -135,9 +139,10 @@ def relax_sweep(g, H_amp, relaxer=RELAXER, threshold=THRESHOLD, max_steps=None,
         mx[i], my[i], mz[i] = mm.mean_magnetization(m_cpu)
         probe.upload(m_cpu)
         tq = probe.max_torque_now(mat, demag, fsum)
+        conv = (bool(rel.converged) if relaxer == "minimize_bb"
+                else bool(tq < threshold * 1.0001 or int(steps) < o.max_steps))
         diag.append({"H_over_Ms": amp / Ms, "steps": int(steps),
-                     "max_torque_A_per_m": float(tq),
-                     "converged": bool(tq < threshold * 1.0001 or int(steps) < o.max_steps)})
+                     "max_torque_A_per_m": float(tq), "converged": conv})
     return mx, my, mz, diag
 
 
