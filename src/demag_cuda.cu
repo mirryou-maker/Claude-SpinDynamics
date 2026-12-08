@@ -791,6 +791,7 @@ DemagFieldGPU::~DemagFieldGPU() {
     cudaFree(d_M_all_);    cudaFree(d_MF_all_);
     cudaFree(d_Hunpad_all_);
     cudaFree(d_M_compact_);
+    if (d_Ms_) cudaFree(d_Ms_);
 
     cudaFreeHost(h_M_compact_pinned_);
     cudaFreeHost(h_Hunpad_all_pinned_);
@@ -917,9 +918,10 @@ void DemagFieldGPU::accumulate(const VectorField3D& m,
     GReal* hMy = hMx + unpad_sz_;
     GReal* hMz = hMy + unpad_sz_;
     for (Index i = 0; i < static_cast<Index>(unpad_sz_); ++i) {
-        hMx[i] = Ms * m[i].x;
-        hMy[i] = Ms * m[i].y;
-        hMz[i] = Ms * m[i].z;
+        const double Msi = cell_Ms_(i, Ms);
+        hMx[i] = Msi * m[i].x;
+        hMy[i] = Msi * m[i].y;
+        hMz[i] = Msi * m[i].z;
     }
 
     // 1b. Async upload (pinned → GPU, returns immediately)
@@ -1068,6 +1070,20 @@ __global__ static void scale_copy_kernel(
     dst[i] = static_cast<GReal>(scale * static_cast<double>(src[i]));
 }
 
+// Per-cell variant: dst[c*N + i] = Ms[i] * src[c*N + i]  (component-major)
+__global__ static void scale_copy_percell_kernel(
+    GReal* __restrict__        dst,
+    const GReal* __restrict__  src,
+    const GReal* __restrict__  Ms, int N)
+{
+    const int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= N) return;
+    const GReal w = Ms[i];
+    dst[i]         = w * src[i];
+    dst[N + i]     = w * src[N + i];
+    dst[2 * N + i] = w * src[2 * N + i];
+}
+
 // ===========================================================================
 // accumulate_gpu_ptr — GPU-pointer path for G6 full-LLG pipeline
 //
@@ -1102,7 +1118,14 @@ void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
     // -----------------------------------------------------------------------
 
     // 1. Ms-scale d_m → d_M_compact_  (D2D, no PCIe)
-    {
+    if (d_Ms_) {
+        const int N   = static_cast<int>(unpad_sz_);
+        const int grd = (N + BLK - 1) / BLK;
+        scale_copy_percell_kernel<<<grd, BLK, 0, s>>>(
+            reinterpret_cast<GReal*>(d_M_compact_), d_m,
+            static_cast<const GReal*>(d_Ms_), N);
+        MICROMAG_KERNEL_CHECK();
+    } else {
         const int N3  = static_cast<int>(3 * unpad_sz_);
         const int grd = (N3 + BLK - 1) / BLK;
         scale_copy_kernel<<<grd, BLK, 0, s>>>(
@@ -1221,6 +1244,41 @@ void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 // ===========================================================================
 // energy
 // ===========================================================================
+void DemagFieldGPU::set_Ms_field(const ScalarField3D& Ms) {
+    if (layered_)
+        throw std::invalid_argument(
+            "DemagFieldGPU::set_Ms_field: per-cell Ms is not supported on a "
+            "layered (non-uniform z) grid yet");
+    if (static_cast<size_t>(Ms.size()) != unpad_sz_)
+        throw std::invalid_argument("DemagFieldGPU::set_Ms_field: size mismatch");
+    h_Ms_.assign(unpad_sz_, 0.0);
+    std::vector<GReal> tmp(unpad_sz_);
+    for (size_t i = 0; i < unpad_sz_; ++i) {
+        h_Ms_[i] = Ms[static_cast<Index>(i)];
+        tmp[i]   = static_cast<GReal>(h_Ms_[i]);
+    }
+    if (!d_Ms_) CUDA_CHECK(cudaMalloc(&d_Ms_, unpad_sz_ * sizeof(GReal)));
+    // Synchronous copy: the array may be in use by work queued on stream_.
+    CUDA_CHECK(cudaStreamSynchronize(static_cast<cudaStream_t>(stream_)));
+    CUDA_CHECK(cudaMemcpy(d_Ms_, tmp.data(), unpad_sz_ * sizeof(GReal),
+                          cudaMemcpyHostToDevice));
+}
+
+void DemagFieldGPU::set_material_field(const MaterialField3D& matf) {
+    ScalarField3D Ms(matf.grid());
+    for (Index i = 0; i < Ms.size(); ++i) Ms[i] = matf.Ms(i);
+    set_Ms_field(Ms);
+}
+
+void DemagFieldGPU::clear_Ms_field() {
+    if (d_Ms_) {
+        cudaStreamSynchronize(static_cast<cudaStream_t>(stream_));
+        cudaFree(d_Ms_);
+        d_Ms_ = nullptr;
+    }
+    h_Ms_.clear();
+}
+
 Real DemagFieldGPU::energy(const VectorField3D& m, const Material& mat) const {
     if (layered_) return layered_->energy(m, mat);
     const StructuredGrid& g = m.grid();
@@ -1230,7 +1288,7 @@ Real DemagFieldGPU::energy(const VectorField3D& m, const Material& mat) const {
     Real E = 0.0;
     const Real dV=g.cell_volume();
     for (Index i = 0; i < m.size(); ++i)
-        E -= constants::mu_0 * mat.Ms * m[i].dot(H[i]) * dV;
+        E -= constants::mu_0 * cell_Ms_(i, mat.Ms) * m[i].dot(H[i]) * dV;
     return 0.5 * E;
 }
 
@@ -1241,9 +1299,8 @@ ScalarField3D DemagFieldGPU::energy_density(const VectorField3D& m,
     for (Index i = 0; i < H.size(); ++i) H[i] = {0,0,0};
     accumulate(m, mat, H);  // GPU compute → downloads to CPU H
     ScalarField3D edens(g);
-    const Real prefac = -0.5 * constants::mu_0 * mat.Ms;
     for (Index i = 0; i < m.size(); ++i)
-        edens[i] = prefac * m[i].dot(H[i]);
+        edens[i] = -0.5 * constants::mu_0 * cell_Ms_(i, mat.Ms) * m[i].dot(H[i]);
     return edens;
 }
 

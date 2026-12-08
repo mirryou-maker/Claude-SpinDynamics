@@ -19,6 +19,9 @@
 #include "micromag/material.hpp"
 #include "micromag/demag.hpp"
 #include "micromag/demag_gpu.hpp"
+#include "micromag/effective_field_gpu_iface.hpp"
+#include "micromag/material_field.hpp"
+#include "micromag/relax_gpu.hpp"
 #include "gpu_test_tol.hpp"
 
 using namespace micromag;
@@ -229,6 +232,71 @@ TEST_CASE("DemagFieldGPU: split and batched FFT paths agree", "[demag][gpu]") {
         hmax = std::max({hmax, std::abs(H0[i].x), std::abs(H0[i].y), std::abs(H0[i].z)});
     }
     CHECK(dmax <= gtol(1e-12, 1e-5) * hmax);
+}
+
+// ---------------------------------------------------------------------------
+// Per-cell Ms (v1.3.0): GPU demag with a MaterialField3D matches the CPU
+// DemagField with the same field, on both the host path (accumulate/energy)
+// and the device path used by the solvers (accumulate_gpu_ptr, checked via
+// RelaxGPU::max_torque_now with demag as the only field).
+// ---------------------------------------------------------------------------
+TEST_CASE("DemagFieldGPU: per-cell Ms matches CPU DemagField", "[demag][gpu]") {
+    StructuredGrid g(12, 10, 3, 4e-9, 4e-9, 3e-9);
+    Material mat = Material::permalloy();
+    MaterialField3D matf(g, mat);
+    for (Index k = 0; k < 3; ++k)
+        for (Index j = 0; j < 10; ++j)
+            for (Index i = 0; i < 12; ++i) {
+                const Index idx = g.linear_index(i, j, k);
+                if (i >= 6) matf.Ms_field()[idx] = 3e5;   // second region
+                if (i == 5) matf.Ms_field()[idx] = 0.0;   // nonmagnetic gap
+            }
+    VectorField3D m(g);
+    for (Index n = 0; n < m.size(); ++n) {
+        const double a = 0.37 * static_cast<double>(n);
+        m[n] = Vec3{std::cos(a), std::sin(a), 0.3 * std::cos(0.5 * a)};
+    }
+    m.normalize();
+
+    DemagField cpu(g);
+    cpu.set_material_field(&matf);
+    DemagFieldGPU gpu(g);
+    REQUIRE_FALSE(gpu.has_Ms_field());
+    gpu.set_material_field(matf);
+    REQUIRE(gpu.has_Ms_field());
+
+    VectorField3D Hc(g), Hg(g);
+    Hc.set_uniform({0, 0, 0}); Hg.set_uniform({0, 0, 0});
+    cpu.accumulate(m, mat, Hc);
+    gpu.accumulate(m, mat, Hg);
+    double hmax = 0, dmax = 0;
+    for (Index n = 0; n < m.size(); ++n) {
+        hmax = std::max(hmax, Hc[n].norm());
+        dmax = std::max(dmax, (Hc[n] - Hg[n]).norm());
+    }
+    INFO("max |H| " << hmax << " max |dH| " << dmax);
+    REQUIRE(dmax < gtol(1e-9, 1e-5) * hmax);
+
+    const double Ec = cpu.energy(m, mat), Eg = gpu.energy(m, mat);
+    REQUIRE_THAT(Eg, WithinRel(Ec, gtol(1e-9, 1e-5)));
+
+    // Uniform-Ms GPU result differs (guards against the field being ignored).
+    DemagFieldGPU gpu_u(g);
+    REQUIRE(std::abs(gpu_u.energy(m, mat) - Ec) > 1e-3 * std::abs(Ec));
+
+    // Device path: torque from demag alone.
+    double tq_cpu = 0;
+    for (Index n = 0; n < m.size(); ++n)
+        tq_cpu = std::max(tq_cpu, static_cast<double>(m[n].cross(Hc[n]).norm()));
+    RelaxGPU relax(g);
+    relax.upload(m);
+    FieldSumGPU none;
+    const double tq_gpu = relax.max_torque_now(mat, gpu, none);
+    REQUIRE_THAT(tq_gpu, WithinRel(tq_cpu, gtol(1e-8, 1e-4)));
+
+    gpu.clear_Ms_field();
+    REQUIRE_FALSE(gpu.has_Ms_field());
+    REQUIRE_THAT(gpu.energy(m, mat), WithinRel(gpu_u.energy(m, mat), 1e-12));
 }
 
 #endif // MICROMAG_CUDA

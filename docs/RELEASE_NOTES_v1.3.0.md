@@ -89,6 +89,51 @@ docstrings (which claimed equivalence with mumax3 `Minimize()`) and the
 comments of notebooks 07 and 20. `notebooks/bench_utils.auto_integrator()`
 instantiates `MinimizeBBGPU`.
 
+## Fixes found by the user-perspective test (H6 remanence, iREMB P100)
+
+- **GPU solver streams outlived by fields.** Every GPU solver binds its CUDA
+  stream to the fields it runs (`set_stream`), and the fields keep that handle.
+  Solvers used to destroy the stream in their destructor, so a later host-side
+  field call (`energy()`, `accumulate()`) used a dead handle: `CUDA: invalid
+  resource handle`, or an access violation when the handle had been reused.
+  In `.mx3` scripts this hit `tableadd(E_total)` after `relax()` /
+  `minimize()`: the demag term was silently dropped from `E_total` (the runner
+  swallowed the exception), or the process crashed while writing the table.
+  Solvers now take their stream from a process-wide pool
+  (`gpu_stream_pool.hpp`) and return it instead of destroying it.
+- **`.mx3` energies no longer drop failing terms.** `E_total` and `E_<term>`
+  print a warning and report NaN for a term that fails to evaluate.
+- **float32 `RelaxGPU` no longer spins to `max_steps`.** The float32 torque
+  noise floor (about 1–4 A/m on a 111k-cell Co strip) can sit above the
+  default 1 A/m threshold; `relax()` then ran 500 000 steps without progress
+  (up to 6440 s on a 1.69M-cell grid). New `RelaxGPUOptions.stall_checks` /
+  `stall_gate`: the run ends when max|m×H| is below `stall_gate × threshold`
+  (default 100) and has not reached a new minimum for `stall_checks`
+  consecutive checks. On by default in the float32 build (50 checks =
+  10 000 steps), off in float64 (unchanged behaviour). `RelaxGPU.converged`,
+  `.stopped_by_stall` and `.last_max_torque` report how a run ended, and the
+  `.mx3` `relax()` warns when it stopped without reaching the threshold. On
+  the H6 Co_w100 script the float32 states match float64 to RMS |Δm| = 2.7e-6.
+
+- **GPU demag accepts per-cell Ms** (`DemagFieldGPU.set_Ms_field` /
+  `set_material_field`). Before, `Msat.SetRegion` in an `.mx3` script on the
+  GPU backend was silently ignored by the demag (the runner swallowed the
+  missing method): fields off by up to 3.6e5 A/m. The runner now also warns
+  (once) whenever a field rejects per-region parameters.
+- **Ms = 0 cells carry no exchange** (mumax3 `Aex·sign(Msat)` convention), on
+  CPU and GPU: a nonmagnetic region decouples its neighbours instead of
+  pinning them.
+- **`.mx3` `NeelSkyrmion` / `BlochSkyrmion`** are seeded as in mumax3
+  `engine/config.go` (w = 8·dx, centred) instead of uniform +z.
+- **`.mx3` `setgeom` on the GPU backend** works for `minimize()` (BB with a
+  mask; empty cells m = 0, Ms = 0); `relax()` uses the same BB path with a
+  warning; `run()`/`steps()` raise (the GPU integrators have no mask).
+- **`.mx3` energies**: `E_*` evaluated before any solve now include the
+  per-region materials, and `E_total` includes region-only `Ku1`.
+- **`.mx3` `SetPBC`** warns that it is an approximation (all-axis periodic
+  demag, k = 0 removed, Neumann exchange/DMI); the stepping fallback warns
+  when it stops unconverged.
+
 ## Usage guidance
 
 BB descent is not monotone in energy. Near equilibrium (small field steps,

@@ -7,6 +7,7 @@
 #include "micromag/field.hpp"
 #include "micromag/material.hpp"
 #include "micromag/exchange.hpp"
+#include "micromag/material_field.hpp"
 
 using namespace micromag;
 using Catch::Matchers::WithinAbs;
@@ -112,4 +113,27 @@ TEST_CASE("Exchange energy: 1D linear ramp has known value", "[exchange][energy]
 
     Real expected = mat.A_exchange * (N - 1) * (delta * delta) / (dx * dx) * g.cell_volume();
     REQUIRE_THAT(E, WithinRel(expected, 1e-12));
+}
+
+// ---------------------------------------------------------------------------
+// Ms = 0 cells carry no exchange (mumax3 Aex*sign(Msat) convention): a
+// nonmagnetic gap decouples the cells on either side.
+// ---------------------------------------------------------------------------
+TEST_CASE("Exchange: no coupling across an Ms = 0 cell", "[exchange]") {
+    StructuredGrid g(5, 1, 1, 2e-9, 2e-9, 2e-9);
+    Material mat = Material::permalloy();
+    MaterialField3D matf(g, mat);
+    matf.Ms_field()[2] = 0.0;                    // gap in the middle
+    VectorField3D m(g);
+    m[0] = {1, 0, 0}; m[1] = {1, 0, 0};          // left block +x
+    m[2] = {0, 1, 0};                            // gap (irrelevant)
+    m[3] = {0, 0, 1}; m[4] = {0, 0, 1};          // right block +z
+    ExchangeField ex;
+    ex.set_material_field(&matf);
+    VectorField3D H(g); H.set_uniform({0, 0, 0});
+    ex.accumulate(m, mat, H);
+    for (Index i = 0; i < 5; ++i) REQUIRE(H[i].norm() == 0.0);
+    REQUIRE(ex.energy(m, mat) == 0.0);
+    const ScalarField3D e = ex.energy_density(m, mat);
+    for (Index i = 0; i < 5; ++i) REQUIRE(e[i] == 0.0);
 }

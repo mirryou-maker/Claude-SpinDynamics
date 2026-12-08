@@ -83,6 +83,13 @@ void bind_gpu(py::module_& m) {
         .def_property_readonly("fft_split", &DemagFieldGPU::fft_split,
              "True if the demag FFTs run as three per-component transforms "
              "(large grids; MICROMAG_DEMAG_FFT_SPLIT=0/1 overrides).")
+        .def("set_Ms_field", &DemagFieldGPU::set_Ms_field, py::arg("Ms"),
+             "Per-cell Ms [A/m] (ScalarField3D): M_i = Ms_i m_i is convolved and "
+             "energy() weights cell i by Ms_i. Not on layered grids.")
+        .def("set_material_field", &DemagFieldGPU::set_material_field, py::arg("matf"),
+             "Per-cell Ms taken from a MaterialField3D (same as set_Ms_field).")
+        .def("clear_Ms_field", &DemagFieldGPU::clear_Ms_field)
+        .def_property_readonly("has_Ms_field", &DemagFieldGPU::has_Ms_field)
         .def_property_readonly("name", &DemagFieldGPU::name);
 
     py::class_<DemagFieldPeriodicGPU, IEffectiveField, IDemagGPU,
@@ -310,7 +317,9 @@ void bind_gpu(py::module_& m) {
             .def_readwrite("max_steps",     &Opts::max_steps)
             .def_readwrite("check_every",   &Opts::check_every)
             .def_readwrite("throw_on_max",  &Opts::throw_on_max)
-            .def_readwrite("limit_dt",      &Opts::limit_dt);
+            .def_readwrite("limit_dt",      &Opts::limit_dt)
+            .def_readwrite("stall_checks",  &Opts::stall_checks)
+            .def_readwrite("stall_gate",    &Opts::stall_gate);
     }
 
     py::class_<RelaxGPU>(m, "RelaxGPU")
@@ -362,7 +371,14 @@ void bind_gpu(py::module_& m) {
         .def_property_readonly("grid", &RelaxGPU::grid,
              py::return_value_policy::reference_internal)
         .def_property_readonly("last_dt", &RelaxGPU::last_dt,
-             "Step [s] used by the last run() after the limit_dt stability cap.");
+             "Step [s] used by the last run() after the limit_dt stability cap.")
+        .def_property_readonly("converged", &RelaxGPU::converged,
+             "True if the last run() reached max|m x H| < threshold.")
+        .def_property_readonly("stopped_by_stall", &RelaxGPU::stopped_by_stall,
+             "True if the last run() ended because the torque stopped decreasing "
+             "(Options.stall_checks; on by default in the float32 build).")
+        .def_property_readonly("last_max_torque", &RelaxGPU::last_max_torque,
+             "max |m x H| [A/m] at the last convergence check of the last run().");
 
     {
         using Opts = MinimizeGPU::Options;

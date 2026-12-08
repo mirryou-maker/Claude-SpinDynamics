@@ -15,6 +15,7 @@
 #include "micromag/geom_mask.hpp"
 #include "micromag/grid.hpp"
 #include "micromag/material.hpp"
+#include "micromag/material_field.hpp"
 #include "micromag/region_map.hpp"
 
 #include "gpu_test_tol.hpp"
@@ -390,6 +391,25 @@ TEST_CASE("ExchangeFieldGPU: inter-region exchange matches CPU", "[exchange][gpu
     gpu.clear_inter_exchange();
     gpu.clear_region_map();
     REQUIRE_FALSE(gpu.has_region_map());
+}
+
+// ---------------------------------------------------------------------------
+// Ms = 0 cells carry no exchange on the GPU either (matches CPU).
+// ---------------------------------------------------------------------------
+TEST_CASE("ExchangeFieldGPU: no coupling across an Ms = 0 cell", "[exchange][gpu]") {
+    StructuredGrid g(5, 1, 1, 2e-9, 2e-9, 2e-9);
+    Material mat = Material::permalloy();
+    MaterialField3D matf(g, mat);
+    matf.Ms_field()[2] = 0.0;
+    VectorField3D m(g);
+    m[0] = {1, 0, 0}; m[1] = {1, 0, 0}; m[2] = {0, 1, 0};
+    m[3] = {0, 0, 1}; m[4] = {0, 0, 1};
+    ExchangeFieldGPU ex(g);
+    ex.set_material_field(matf);
+    VectorField3D H(g); H.set_uniform({0, 0, 0});
+    ex.accumulate(m, mat, H);
+    for (Index i = 0; i < 5; ++i) REQUIRE(H[i].norm() < 1e-9);
+    REQUIRE(std::abs(ex.energy(m, mat)) < 1e-30);
 }
 
 #endif // MICROMAG_CUDA

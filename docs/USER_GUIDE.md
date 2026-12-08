@@ -1444,7 +1444,8 @@ runs as far as it can.
 
 Grid / `SetPBC`; `Msat` / `Aex` / `alpha` / `Ku1` / `anisU` / `Dind` / `Dbulk` / `B_ext` / `EnableDemag`;
 `m` init (`uniform` / `vortex` / `random` / `twodomain` / `neelskyrmion` / `blochskyrmion`); regions
-(`defregion`, `*.SetRegion`); spin-torque params (`J`, `Pol`, `xi`); shapes + `setgeom` (CPU); solver
+(`defregion`, `*.SetRegion`, including `Msat.SetRegion` on CPU and GPU); spin-torque params (`J`, `Pol`,
+`xi`); shapes + `setgeom` (CPU; GPU for `minimize`/`relax`); solver
 (`MaxErr` / `MaxDt` / `MinDt` / `SetSolver`); `relax` / `minimize` / `run` / `steps`; output
 (`save` / `saveas` / `tableSave` / `tableAdd` / `autosave` / `tableAutoSave`); `for` / `if`-`else`; `print`.
 (Full list: [`examples/mx3/README.md`](../examples/mx3/README.md).)
@@ -1453,7 +1454,9 @@ Grid / `SetPBC`; `Msat` / `Aex` / `alpha` / `Ku1` / `anisU` / `Dind` / `Dbulk` /
 
 | mumax3 API | Status in `micromag.mx3` | Available via Claude-SD Python API? |
 |---|---|---|
-| `setgeom(...)` on the **GPU** backend | Partial — **CPU backend only** | Yes — geometry masks (`set_mask`) on CPU & GPU |
+| `setgeom(...)` on the **GPU** backend | Partial — `minimize()` (BB with a mask; empty cells have m = 0, Ms = 0); `relax()` also runs the BB minimiser (warning); `run()` / `steps()` raise — use `gpu=False` | Yes — geometry masks (`set_mask`) on CPU & GPU |
+| `SetPBC(nx, ny, nz)` | **Approximated** (warning): the demag becomes periodic along **all three** axes with the k = 0 mode removed (no thin-film N_z), repetition counts are ignored, exchange/DMI keep Neumann boundaries; GPU `relax`/`minimize` use an RK4 stepping fallback. Results can differ from mumax3 | `DemagFieldPeriodic(GPU)`, periodic `ExchangeField` |
+| `Msat = 0` regions | Treated as mumax3 does for exchange (no exchange into an Ms = 0 cell, `Aex·sign(Msat)`) and they carry no moment in the demag; the cells still exist in the grid (use `setgeom` on CPU for true vacuum) | Same via `MaterialField3D` |
 | `ext_makegrains` / grain generation in script | Not implemented | Yes — `voronoi_grains()`, `poisson_disk_grains()` |
 | `Crop`, `Resize`, `Expand` (geometry transforms) | Not implemented | No |
 | `Temp` (finite temperature inside a script) | Not implemented in the runner | Yes — `HeunIntegrator(GPU)` with `T_K` (SLLG) |

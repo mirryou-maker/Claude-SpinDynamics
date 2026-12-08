@@ -7,6 +7,8 @@
 
 #ifdef MICROMAG_CUDA
 
+#include <limits>
+#include "micromag/gpu_stream_pool.hpp"
 #include <cuda_runtime.h>
 #include "micromag/cuda_sync_debug.hpp"
 #include <cub/device/device_reduce.cuh>
@@ -188,16 +190,14 @@ static void relax_alloc(size_t N, GReal*& d_m, GReal*& d_H,
     CUDA_CHECK(cudaMalloc(&d_max, sizeof(double)));
     if (d_trial)  CUDA_CHECK(cudaMalloc(d_trial, 3 * N * sizeof(GReal)));
     if (d_energy) CUDA_CHECK(cudaMalloc(d_energy, N * sizeof(double)));
-    cudaStream_t s;
-    CUDA_CHECK(cudaStreamCreate(&s));
-    stream = static_cast<void*>(s);
+    stream = acquire_solver_stream();
 }
 
 static void relax_free(GReal* d_m, GReal* d_H, double* d_max, void* stream, GReal* d_trial = nullptr, double* d_energy = nullptr) {
     cudaFree(d_m); cudaFree(d_H); cudaFree(d_max);
     if (d_trial)  cudaFree(d_trial);
     if (d_energy) cudaFree(d_energy);
-    if (stream) cudaStreamDestroy(static_cast<cudaStream_t>(stream));
+    release_solver_stream(stream);   // pooled (gpu_stream_pool.hpp)
 }
 
 static void pack3N(const VectorField3D& m, size_t N, std::vector<GReal>& buf) {
@@ -302,6 +302,11 @@ int RelaxGPU::run(const Material& mat,
         ? std::min(static_cast<double>(opts.dt), relax_stable_dt(*grid_, mat, opts.alpha_relax))
         : static_cast<double>(opts.dt);
     last_dt_ = dt;
+    converged_ = false;
+    stalled_ = false;
+    last_torque_ = -1.0;
+    double best_tq = std::numeric_limits<double>::infinity();
+    int no_improve = 0;
 
     for (int step = 0; step < opts.max_steps; ++step) {
         // Always recompute H_eff (required for correct physics every step).
@@ -309,8 +314,21 @@ int RelaxGPU::run(const Material& mat,
 
         // Convergence check: D2H only one scalar every check_every steps.
         if (step % opts.check_every == 0) {
-            if (reduce_max_torque(d_m_) < opts.threshold)
+            const double tq = reduce_max_torque(d_m_);
+            last_torque_ = tq;
+            if (tq < opts.threshold) {
+                converged_ = true;
                 return step;
+            }
+            if (tq < best_tq) {
+                best_tq = tq;
+                no_improve = 0;
+            } else if (opts.stall_checks > 0
+                       && tq < opts.stall_gate * opts.threshold
+                       && ++no_improve >= opts.stall_checks) {
+                stalled_ = true;
+                return step;
+            }
         }
 
         // Damping-only Euler step
@@ -582,13 +600,31 @@ int RelaxGPU::run(const Material& mat, IDemagGPU& demag,
         ? std::min(static_cast<double>(opts.dt), relax_stable_dt(*grid_, mat, opts.alpha_relax))
         : static_cast<double>(opts.dt);
     last_dt_ = dt;
+    converged_ = false;
+    stalled_ = false;
+    last_torque_ = -1.0;
+    double best_tq = std::numeric_limits<double>::infinity();
+    int no_improve = 0;
 
     for (int step = 0; step < opts.max_steps; ++step) {
         compute_H_eff(mat, demag, extra_fields);
 
         if (step % opts.check_every == 0) {
-            if (reduce_max_torque(d_m_) < opts.threshold)
+            const double tq = reduce_max_torque(d_m_);
+            last_torque_ = tq;
+            if (tq < opts.threshold) {
+                converged_ = true;
                 return step;
+            }
+            if (tq < best_tq) {
+                best_tq = tq;
+                no_improve = 0;
+            } else if (opts.stall_checks > 0
+                       && tq < opts.stall_gate * opts.threshold
+                       && ++no_improve >= opts.stall_checks) {
+                stalled_ = true;
+                return step;
+            }
         }
 
         damping_euler_kernel<<<grd, blk, 0, s>>>(
@@ -842,9 +878,7 @@ MinimizeBBGPU::MinimizeBBGPU(const StructuredGrid& grid)
     CUDA_CHECK(cudaMallocHost(&h_out_, kBBNRed * sizeof(double)));
     CUDA_CHECK(cudaMemset(d_k_, 0, bytes));
     CUDA_CHECK(cudaMemset(d_k0_, 0, bytes));
-    cudaStream_t s;
-    CUDA_CHECK(cudaStreamCreate(&s));
-    stream_ = static_cast<void*>(s);
+    stream_ = acquire_solver_stream();
 }
 
 MinimizeBBGPU::~MinimizeBBGPU() {
@@ -852,7 +886,7 @@ MinimizeBBGPU::~MinimizeBBGPU() {
     if (d_active_) cudaFree(d_active_);
     cudaFree(d_part_); cudaFree(d_out_);
     if (h_out_) cudaFreeHost(h_out_);
-    if (stream_) cudaStreamDestroy(static_cast<cudaStream_t>(stream_));
+    release_solver_stream(stream_);   // pooled (gpu_stream_pool.hpp)
 }
 
 void MinimizeBBGPU::upload(const VectorField3D& m) {

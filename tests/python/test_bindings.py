@@ -327,6 +327,70 @@ def test_mx3_minimize_gpu_uses_bb_and_honours_minimizer_stop():
     assert e2.m[0].y > 0.99
 
 
+@pytest.mark.skipif(not hasattr(mm, "MinimizeBBGPU"), reason="GPU module not built")
+def test_mx3_relax_gpu_reports_status():
+    """GPU relax() records steps/convergence; RelaxGPU exposes stall-stop state."""
+    e = _mx3_engine(_MX3_BASE + "relax()\n", gpu=True)
+    assert e.relax_converged is True and e.relax_steps >= 0
+    assert e.m[0].y > 0.99
+    opts = mm.RelaxGPUOptions()
+    assert opts.stall_checks == (50 if mm.gpu_float32() else 0)
+
+
+@pytest.mark.skipif(not hasattr(mm, "MinimizeBBGPU"), reason="GPU module not built")
+def test_mx3_gpu_energy_after_relax_includes_demag():
+    """E_total after a GPU relax()/minimize() must include demag (the solver's
+    stream used to be destroyed under the fields -> demag term silently 0)."""
+    for cmd in ("relax()", "minimize()"):
+        e = _mx3_engine(_MX3_BASE + cmd + "\n", gpu=True)
+        e_tot = e.field_energy("total")
+        e_dem = e.field_energy("demag")
+        assert math.isfinite(e_tot) and math.isfinite(e_dem)
+        assert e_dem > 0.0
+        fresh = mm.DemagFieldGPU(e.grid).energy(e.m, e.mat)
+        assert e_dem == pytest.approx(fresh, rel=1e-5)
+
+
+_MX3_REGIONS = """
+SetGridSize(16, 16, 1)
+SetCellSize(4e-9, 4e-9, 5e-9)
+Msat = 800e3
+Aex = 13e-12
+defregion(1, circle(32e-9))
+m = uniform(1, 0, 0)
+m.SetRegion(1, uniform(0, 0, 1))
+Msat.SetRegion(1, 400e3)
+Ku1.SetRegion(1, 5e5)
+anisU.SetRegion(1, vector(0, 0, 1))
+"""
+
+
+@pytest.mark.skipif(not hasattr(mm, "MinimizeBBGPU"), reason="GPU module not built")
+def test_mx3_gpu_region_msat_matches_cpu():
+    """Msat.SetRegion reaches the GPU demag (per-cell Ms) and region-only Ku1
+    is part of E_total: GPU energies equal the CPU ones on the same state."""
+    src = _MX3_REGIONS.replace("uniform(0, 0, 1))", "uniform(1, 0, 1))")  # tilt: E_anis != 0
+    cpu = _mx3_engine(src, gpu=False)
+    gpu = _mx3_engine(src, gpu=True)
+    gpu.m = cpu.m                       # same state for both evaluators
+    for term in ("demag", "exch", "anis", "total"):
+        assert gpu.field_energy(term) == pytest.approx(cpu.field_energy(term), rel=1e-6), term
+    assert cpu.field_energy("anis") != 0.0
+
+
+def test_mx3_skyrmion_seed_follows_mumax3():
+    """NeelSkyrmion/BlochSkyrmion are seeded as in mumax3 engine/config.go
+    (core = pol, |Q| ~ 1), no longer as uniform +z."""
+    base = "SetGridSize(64, 64, 1)\nSetCellSize(1e-9, 1e-9, 1e-9)\nMsat = 5.8e5\nAex = 15e-12\n"
+    for kind in ("NeelSkyrmion", "BlochSkyrmion"):
+        for pol in (1, -1):
+            e = _mx3_engine(base + f"m = {kind}(1, {pol})\n")
+            arr = mm.to_numpy(e.m).reshape(64, 64, 3)
+            assert np.sign(arr[32, 32, 2]) == pol           # core
+            assert np.sign(arr[0, 0, 2]) == -pol            # far field
+            assert abs(mm.topological_charge_Q(e.m)) > 0.8
+
+
 def test_mx3_minimize_method_descent_keeps_old_path():
     e = _mx3_engine(_MX3_BASE + 'MinimizeMethod = "descent"\nminimize()\n')
     assert e.minimize_method == "descent"
@@ -367,3 +431,24 @@ def test_cuda_flag_is_bool():
                     reason="CPU-only build: GPU classes not exported")
 def test_gpu_classes_present_when_cuda():
     assert mm.cuda_available()
+
+
+@pytest.mark.skipif(not hasattr(mm, "MinimizeBBGPU"), reason="GPU module not built")
+def test_mx3_gpu_setgeom_minimize_matches_cpu():
+    """setgeom on GPU: minimize() masks the empty cells (m = 0 there) and
+    reaches the CPU state; run() refuses instead of producing NaN."""
+    src = ("SetGridSize(32, 32, 1)\nSetCellSize(4e-9, 4e-9, 4e-9)\nMsat = 800e3\n"
+           "Aex = 13e-12\nsetgeom(circle(100e-9))\nm = vortex(1, 1)\nminimize()\n")
+    cpu = _mx3_engine(src, gpu=False)
+    gpu = _mx3_engine(src, gpu=True)
+    a = mm.to_numpy(cpu.m).reshape(-1, 3)
+    b = mm.to_numpy(gpu.m).reshape(-1, 3)
+    outside = np.linalg.norm(a, axis=1) < 0.5
+    assert outside.any() and np.all(np.linalg.norm(b[outside], axis=1) == 0.0)
+    assert np.sqrt(np.mean(np.sum((a - b) ** 2, axis=1))) < 1e-3
+    # run() is refused (the runner reports it as an [mx3 warning] and skips
+    # the statement) — the state stays finite and unchanged.
+    e = _mx3_engine(src + "run(1e-12)\n", gpu=True)
+    c = mm.to_numpy(e.m).reshape(-1, 3)
+    assert np.all(np.isfinite(c)) and e.t == 0.0
+    assert np.array_equal(c, b)
