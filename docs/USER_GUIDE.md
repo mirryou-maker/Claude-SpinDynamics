@@ -918,6 +918,14 @@ To keep a seeded metastable topology, use `RelaxGPU` (or the monotone `MinimizeG
 mumax3 users do with `Relax()` before `Minimize()`. Use BB for speed near equilibrium and for
 mumax3-matched comparisons.
 
+BB stops on a small change of m, not on a small energy gradient at a minimum, so it can also stop on a
+saddle point. Measured on a PMA film (K = 0.91 MJ/m³, D = 1.79 mJ/m², 64×64×1, skyrmion seed with 10⁻⁶
+random perturbations, 100 runs each): float64 `MinimizeBBGPU` 0/100, float32 4/100 and mumax3 `Minimize()`
+1/100 ended in the same in-plane flux-closure saddle (E = +1.5×10⁻¹⁵ J against −7.9×10⁻¹⁷ J for the
+uniform ground state) with "converged" reported. The `.mx3` `minimize()` therefore compares the total
+energy before and after and warns when it rose (`minimize_energy_rose`); with the Python API, compare
+`E` before and after the call yourself, or use float64 for such films.
+
 ### 7.5 Exchange-stability time-step guideline
 
 | dx (nm) | l_ex / dx | Δt_max (ps) | Recommended Δt (fs) |
@@ -1454,10 +1462,12 @@ runs as far as it can.
 ### Supported (for reference)
 
 Grid / `SetPBC`; `Msat` / `Aex` / `alpha` / `Ku1` / `anisU` / `Dind` / `Dbulk` / `B_ext` / `EnableDemag`;
-`m` init (`uniform` / `vortex` / `random` / `twodomain` / `neelskyrmion` / `blochskyrmion`); regions
+`m` init (`uniform` / `vortex` / `random` / `twodomain` / `neelskyrmion` / `blochskyrmion`,
+`m.LoadFile("file.ovf")` — mesh must match, path relative to the working directory); regions
 (`defregion`, `*.SetRegion`, including `Msat.SetRegion` on CPU and GPU); spin-torque params (`J`, `Pol`,
 `xi`); shapes + `setgeom` (CPU; GPU for `minimize`/`relax`); solver
-(`MaxErr` / `MaxDt` / `MinDt` / `SetSolver`); `relax` / `minimize` / `run` / `steps`; output
+(`MaxErr` / `MaxDt` / `MinDt` / `SetSolver`); `relax` / `minimize` / `run` / `steps` (`minimize()` warns if the
+total energy ends above its starting value, see §7.4); output
 (`save` / `saveas` / `tableSave` / `tableAdd` / `autosave` / `tableAutoSave`); `for` / `if`-`else`; `print`.
 (Full list: [`examples/mx3/README.md`](../examples/mx3/README.md).)
 
