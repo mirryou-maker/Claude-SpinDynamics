@@ -1,0 +1,15 @@
+{
+ "case": "skx_K6_D6",
+ "solver": "csd_relax_f32",
+ "stages": [
+  {
+   "steps": 103800,
+   "solver_s": 5.2051340109997,
+   "converged": false
+  }
+ ],
+ "solver_s": 5.2051340109997,
+ "steps": 103800,
+ "all_converged": false,
+ "process_s": 5.228147510999861
+}

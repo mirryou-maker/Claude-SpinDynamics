@@ -1,0 +1,14 @@
+{
+ "case": "sp4_S",
+ "solver": "mx_relax",
+ "stages": [
+  {
+   "solver_s": 2.521858555,
+   "steps": 7560
+  }
+ ],
+ "solver_s": 2.521836386,
+ "steps": 7560,
+ "process_s": 2.7111016170001676,
+ "version": "3.11.1"
+}

@@ -1,0 +1,14 @@
+{
+ "case": "skx_K5_D2",
+ "solver": "mx_relax",
+ "stages": [
+  {
+   "solver_s": 0.201398559,
+   "steps": 516
+  }
+ ],
+ "solver_s": 0.201380087,
+ "steps": 516,
+ "process_s": 0.38284868700020525,
+ "version": "3.11.1"
+}

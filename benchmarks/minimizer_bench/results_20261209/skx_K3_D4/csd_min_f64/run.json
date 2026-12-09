@@ -1,0 +1,15 @@
+{
+ "case": "skx_K3_D4",
+ "solver": "csd_min_f64",
+ "stages": [
+  {
+   "steps": 104200,
+   "solver_s": 22.331894097999793,
+   "converged": true
+  }
+ ],
+ "solver_s": 22.331894097999793,
+ "steps": 104200,
+ "all_converged": true,
+ "process_s": 22.355149442999846
+}

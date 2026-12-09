@@ -1,0 +1,15 @@
+{
+ "case": "sp4_S",
+ "solver": "csd_bb_f64",
+ "stages": [
+  {
+   "steps": 418,
+   "solver_s": 0.07600579800009655,
+   "converged": true
+  }
+ ],
+ "solver_s": 0.07600579800009655,
+ "steps": 418,
+ "all_converged": true,
+ "process_s": 0.11388738799996645
+}

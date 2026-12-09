@@ -1,0 +1,15 @@
+{
+ "case": "skx_K3_D4",
+ "solver": "csd_bb_f64",
+ "stages": [
+  {
+   "steps": 2668,
+   "solver_s": 0.29256933400029084,
+   "converged": true
+  }
+ ],
+ "solver_s": 0.29256933400029084,
+ "steps": 2668,
+ "all_converged": true,
+ "process_s": 0.3154373269999269
+}

@@ -1,0 +1,14 @@
+{
+ "case": "sp4_S",
+ "solver": "mx_minimize",
+ "stages": [
+  {
+   "solver_s": 0.172220319,
+   "steps": 994
+  }
+ ],
+ "solver_s": 0.172203502,
+ "steps": 994,
+ "process_s": 0.37704866900003253,
+ "version": "3.11.1"
+}

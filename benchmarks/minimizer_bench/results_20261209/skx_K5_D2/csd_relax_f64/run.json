@@ -1,0 +1,15 @@
+{
+ "case": "skx_K5_D2",
+ "solver": "csd_relax_f64",
+ "stages": [
+  {
+   "steps": 800,
+   "solver_s": 0.07376499899964983,
+   "converged": true
+  }
+ ],
+ "solver_s": 0.07376499899964983,
+ "steps": 800,
+ "all_converged": true,
+ "process_s": 0.09670801099991877
+}

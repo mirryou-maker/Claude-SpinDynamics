@@ -1,0 +1,55 @@
+{
+ "case": "strip_Py",
+ "solver": "csd_relax_f32",
+ "stages": [
+  {
+   "steps": 400,
+   "solver_s": 0.17929255399985777,
+   "converged": true
+  },
+  {
+   "steps": 400,
+   "solver_s": 0.17943102099980024,
+   "converged": true
+  },
+  {
+   "steps": 600,
+   "solver_s": 0.2686590570001499,
+   "converged": true
+  },
+  {
+   "steps": 1200,
+   "solver_s": 0.5368284330002098,
+   "converged": true
+  },
+  {
+   "steps": 4000,
+   "solver_s": 1.7880903209997996,
+   "converged": true
+  },
+  {
+   "steps": 15200,
+   "solver_s": 6.794232229000045,
+   "converged": true
+  },
+  {
+   "steps": 6400,
+   "solver_s": 2.8623928779998096,
+   "converged": true
+  },
+  {
+   "steps": 4000,
+   "solver_s": 1.7926627609999741,
+   "converged": true
+  },
+  {
+   "steps": 3600,
+   "solver_s": 1.6137113489999138,
+   "converged": true
+  }
+ ],
+ "solver_s": 16.01530060299956,
+ "steps": 35800,
+ "all_converged": true,
+ "process_s": 16.08994483100014
+}

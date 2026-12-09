@@ -1,0 +1,15 @@
+{
+ "case": "skx_K3_D4",
+ "solver": "csd_relax_f32",
+ "stages": [
+  {
+   "steps": 148600,
+   "solver_s": 7.474641813999824,
+   "converged": true
+  }
+ ],
+ "solver_s": 7.474641813999824,
+ "steps": 148600,
+ "all_converged": true,
+ "process_s": 7.497501640999872
+}
