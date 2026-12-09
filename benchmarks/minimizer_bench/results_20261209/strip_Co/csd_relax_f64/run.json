@@ -1,0 +1,55 @@
+{
+ "case": "strip_Co",
+ "solver": "csd_relax_f64",
+ "stages": [
+  {
+   "steps": 400,
+   "solver_s": 3.479325860000017,
+   "converged": true
+  },
+  {
+   "steps": 600,
+   "solver_s": 5.214959424000028,
+   "converged": true
+  },
+  {
+   "steps": 1000,
+   "solver_s": 8.685352032999958,
+   "converged": true
+  },
+  {
+   "steps": 3200,
+   "solver_s": 27.77826852399994,
+   "converged": true
+  },
+  {
+   "steps": 15200,
+   "solver_s": 131.89482819800003,
+   "converged": true
+  },
+  {
+   "steps": 36600,
+   "solver_s": 317.78229884300004,
+   "converged": true
+  },
+  {
+   "steps": 19200,
+   "solver_s": 167.26465602300004,
+   "converged": true
+  },
+  {
+   "steps": 46400,
+   "solver_s": 404.2019783599999,
+   "converged": true
+  },
+  {
+   "steps": 11800,
+   "solver_s": 102.79912724600013,
+   "converged": true
+  }
+ ],
+ "solver_s": 1169.100794511,
+ "steps": 134400,
+ "all_converged": true,
+ "process_s": 1169.340848618
+}

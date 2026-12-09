@@ -1,0 +1,46 @@
+{
+ "case": "strip_Co",
+ "solver": "mx_minimize",
+ "stages": [
+  {
+   "solver_s": 0.262207347,
+   "steps": 41
+  },
+  {
+   "solver_s": 0.097711679,
+   "steps": 58
+  },
+  {
+   "solver_s": 0.122443452,
+   "steps": 73
+  },
+  {
+   "solver_s": 0.352429896,
+   "steps": 212
+  },
+  {
+   "solver_s": 1.366788676,
+   "steps": 826
+  },
+  {
+   "solver_s": 2.426901162,
+   "steps": 1468
+  },
+  {
+   "solver_s": 1.64120938,
+   "steps": 992
+  },
+  {
+   "solver_s": 2.738731119,
+   "steps": 1656
+  },
+  {
+   "solver_s": 0.925721149,
+   "steps": 566
+  }
+ ],
+ "solver_s": 9.933933622,
+ "steps": 5892,
+ "process_s": 10.165366178999648,
+ "version": "3.11.1"
+}

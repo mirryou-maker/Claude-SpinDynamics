@@ -1,0 +1,15 @@
+{
+ "case": "skx_K2_D6",
+ "solver": "csd_bb_f32",
+ "stages": [
+  {
+   "steps": 20538,
+   "solver_s": 1.4584480760004226,
+   "converged": true
+  }
+ ],
+ "solver_s": 1.4584480760004226,
+ "steps": 20538,
+ "all_converged": true,
+ "process_s": 1.4815691530002368
+}

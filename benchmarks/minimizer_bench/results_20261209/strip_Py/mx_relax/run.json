@@ -1,0 +1,46 @@
+{
+ "case": "strip_Py",
+ "solver": "mx_relax",
+ "stages": [
+  {
+   "solver_s": 0.330704064,
+   "steps": 234
+  },
+  {
+   "solver_s": 0.292172549,
+   "steps": 234
+  },
+  {
+   "solver_s": 0.825407855,
+   "steps": 672
+  },
+  {
+   "solver_s": 0.888962635,
+   "steps": 726
+  },
+  {
+   "solver_s": 2.575781123,
+   "steps": 2133
+  },
+  {
+   "solver_s": 7.734631749,
+   "steps": 6420
+  },
+  {
+   "solver_s": 3.536063796,
+   "steps": 2778
+  },
+  {
+   "solver_s": 2.357324239,
+   "steps": 1893
+  },
+  {
+   "solver_s": 2.076695985,
+   "steps": 1659
+  }
+ ],
+ "solver_s": 20.617601992,
+ "steps": 16749,
+ "process_s": 20.8239891610001,
+ "version": "3.11.1"
+}

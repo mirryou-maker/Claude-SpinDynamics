@@ -1,0 +1,14 @@
+{
+ "case": "skx_K2_D6",
+ "solver": "mx_minimize",
+ "stages": [
+  {
+   "solver_s": 1.555210736,
+   "steps": 9390
+  }
+ ],
+ "solver_s": 1.5551924719999999,
+ "steps": 9390,
+ "process_s": 1.7731651369999781,
+ "version": "3.11.1"
+}

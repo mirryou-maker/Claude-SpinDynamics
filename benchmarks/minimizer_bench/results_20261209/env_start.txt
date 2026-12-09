@@ -1,0 +1,10 @@
+host [bench host: RTX 3070 Ti workstation]  2026-12-09T08:17:54+09:00
+csd   dirty=0
+NVIDIA GeForce RTX 3070 Ti, 580.196.07, 0 %, 54 MiB
+ 08:17:54 up 3 min,  2 users,  load average: 1.11, 0.93, 0.40
+%CPU COMMAND
+19.3 kited
+ 7.5 bash
+ 1.9 sshd
+ 1.3 gnagent
+ 1.1 systemd
