@@ -32,7 +32,7 @@ static void profile_grid(const char* label,
 
     DemagFieldGPU    demag(grid);
     ExchangeFieldGPU exch(grid);
-    ZeemanFieldGPU   zeeman(grid, Vec3{-24.6e3, 4.3e3, 0.0});
+    ZeemanFieldGPU   zeeman(grid, Vec3{-24.6e-3 / constants::mu_0, 4.3e-3 / constants::mu_0, 0.0});
 
     VectorField3D m0(grid);
     m0.set_uniform({1.0, 0.1, 0.0}); m0.normalize();

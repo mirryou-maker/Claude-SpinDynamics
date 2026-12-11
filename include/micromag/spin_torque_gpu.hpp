@@ -22,6 +22,7 @@
 #include "gpu_real.hpp"
 #include "grid.hpp"
 #include "material.hpp"
+#include "graph_revision.hpp"
 #include "types.hpp"
 #include <vector>
 
@@ -45,9 +46,15 @@ public:
     // Gilbert-form torque converted to LL with mat.alpha (default); see
     // spin_torque.hpp. false = legacy pre-2026-11 unconverted behaviour.
     bool gilbert_form() const      { return gilbert_form_; }
-    void set_gilbert_form(bool on) { gilbert_form_ = on; }
+    void set_gilbert_form(bool on) { gilbert_form_ = on; bump_revision(); }
+
+    // Unique per object and per change; integrators compare it to decide whether
+    // a stored slope (RK45 FSAL) is still valid. See graph_revision.hpp.
+    unsigned long long revision() const { return rev_; }
 
 protected:
+    void bump_revision() { rev_ = next_graph_revision(); }
+    unsigned long long rev_ = next_graph_revision();
     bool gilbert_form_ = true;
 };
 
@@ -61,6 +68,12 @@ public:
     void add(ISpinTorqueGPU& t) { terms_.push_back(&t); }
     void clear()                { terms_.clear(); }
     std::size_t size() const    { return terms_.size(); }
+
+    unsigned long long revision() const {
+        unsigned long long r = terms_.size();
+        for (const auto* t : terms_) r = mix_graph_revision(r, t->revision());
+        return r;
+    }
 
     // P2: redirect all torque kernels to a shared stream.
     void set_stream(void* s) {
@@ -116,10 +129,10 @@ public:
     Real Lambda() const { return lambda_; }
     Vec3 p()      const { return p_; }
 
-    void set_J(Real J)           { J_ = J; }
-    void set_P(Real P)           { P_ = P; }
-    void set_beta(Real beta)     { beta_ = beta; }
-    void set_Lambda(Real Lambda) { lambda_ = Lambda; }
+    void set_J(Real J)           { J_ = J; bump_revision(); }
+    void set_P(Real P)           { P_ = P; bump_revision(); }
+    void set_beta(Real beta)     { beta_ = beta; bump_revision(); }
+    void set_Lambda(Real Lambda) { lambda_ = Lambda; bump_revision(); }
 
     // Damping-like coefficient base·ε(m·p): γ₀ħJ/(e·Ms·d)·ε. mdotp = m·p
     // (default +1, i.e. m ∥ p, where ε = P/2 for every Λ).
@@ -166,10 +179,10 @@ public:
     Real eta_FL()   const { return eta_FL_; }
     Vec3 sigma()    const { return sigma_; }
 
-    void set_J_c(Real J_c)     { J_c_ = J_c; }
-    void set_theta_SH(Real th) { theta_SH_ = th; }
-    void set_eta_DL(Real e)    { eta_DL_ = e; }
-    void set_eta_FL(Real e)    { eta_FL_ = e; }
+    void set_J_c(Real J_c)     { J_c_ = J_c; bump_revision(); }
+    void set_theta_SH(Real th) { theta_SH_ = th; bump_revision(); }
+    void set_eta_DL(Real e)    { eta_DL_ = e; bump_revision(); }
+    void set_eta_FL(Real e)    { eta_FL_ = e; bump_revision(); }
 
     double a_SOT(double Ms) const;
 
@@ -207,13 +220,13 @@ public:
     Real P()   const { return P_; }
     Real xi()  const { return xi_; }
 
-    void set_J(Vec3 J)   { J_  = J;  }
-    void set_P(Real P)   { P_  = P;  }
-    void set_xi(Real xi) { xi_ = xi; }
+    void set_J(Vec3 J)   { J_  = J; bump_revision(); }
+    void set_P(Real P)   { P_  = P; bump_revision(); }
+    void set_xi(Real xi) { xi_ = xi; bump_revision(); }
 
     // mumax3/Thiaville convention: scale u by 1/(1+xi^2). Default false.
     bool thiaville_u() const      { return thiaville_u_; }
-    void set_thiaville_u(bool on) { thiaville_u_ = on; }
+    void set_thiaville_u(bool on) { thiaville_u_ = on; bump_revision(); }
 
     double u(double Ms) const;
 

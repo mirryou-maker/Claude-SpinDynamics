@@ -37,6 +37,8 @@
 
 #ifdef MICROMAG_CUDA
 
+#include <stdexcept>
+
 #include "demag_gpu_iface.hpp"
 #include "effective_field_gpu_iface.hpp"
 #include "gpu_real.hpp"
@@ -86,7 +88,11 @@ public:
               SpinTorqueSumGPU* torques = nullptr);
 
     Real dt() const      { return dt_; }
-    void set_dt(Real dt) { dt_ = dt; }
+    void set_dt(Real dt) {
+        if (!(dt > 0))
+            throw std::invalid_argument("DepondtMertensGPU: dt must be positive");
+        dt_ = dt;
+    }
 
     Options& options()             { return opts_; }
     const Options& options() const { return opts_; }

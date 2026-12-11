@@ -115,14 +115,14 @@ Full cross-solver numbers (incl. OOMMF f64 anchor) are in
 ```powershell
 cmake --preset windows-msvc
 cmake --build build/windows-msvc --config Release
-ctest --preset windows-msvc   # 270 tests
+ctest --preset windows-msvc   # 272 tests
 ```
 
 ### GPU build (CUDA required)
 ```powershell
 cmake --preset windows-msvc-cuda
 cmake --build build/windows-msvc-cuda --config Release
-.\build\windows-msvc-cuda\bin\Release\unit_tests_gpu.exe   # 177 tests
+.\build\windows-msvc-cuda\bin\Release\unit_tests_gpu.exe   # 184 tests
 ```
 
 ### Linux / WSL build (CPU)
@@ -192,7 +192,7 @@ import numpy as np
 
 grid   = mm.StructuredGrid(200, 50, 1, 2.5e-9, 2.5e-9, 3.0e-9)
 mat    = mm.Material.permalloy()
-H_ext  = mm.Vec3(-24.6e3, 4.3e3, 0.0)          # SP#4 Field A
+H_ext  = mm.Vec3(-19576, 3422, 0)          # SP#4 field A: (-24.6, 4.3, 0) mT in A/m
 
 demag  = mm.DemagField(grid)
 heff   = mm.EffectiveFieldSum()

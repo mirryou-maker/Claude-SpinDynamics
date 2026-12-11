@@ -17,8 +17,8 @@ def test_layered_grid_properties():
     assert g.z_lower(1) == pytest.approx(1e-9)
     assert g.z_lower(2) == pytest.approx(4e-9)
     assert g.cell_center(0, 0, 1).z == pytest.approx(2.5e-9)
-    assert g.cell_volume_layer(1) == pytest.approx(12e-27)
-    assert g.total_volume == pytest.approx(4 * 3 * 4e-9 * 4e-27 / 1e-9)
+    assert g.cell_volume_layer(1) == pytest.approx(12e-27, rel=1e-9, abs=0)
+    assert g.total_volume == pytest.approx(4 * 3 * 4e-9 * 4e-27 / 1e-9, rel=1e-9, abs=0)
     # scalar dz / cell_volume are undefined on a layered grid → raise
     with pytest.raises(RuntimeError):
         _ = g.dz

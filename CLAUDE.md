@@ -13,7 +13,7 @@ cmake --preset windows-msvc
 # Build
 cmake --build build/windows-msvc --config Release
 
-# Run all CPU tests (270 tests)
+# Run all CPU tests (272 tests)
 ctest --preset windows-msvc
 
 # Run a specific test tag
@@ -32,7 +32,7 @@ cmake --preset windows-msvc-cuda
 # Build
 cmake --build build/windows-msvc-cuda --config Release
 
-# Run GPU tests (177 tests)
+# Run GPU tests (184 tests)
 .\build\windows-msvc-cuda\bin\Release\unit_tests_gpu.exe
 
 # Run µMAG benchmarks
@@ -85,7 +85,7 @@ GPU module requires `os.add_dll_directory('...CUDA/v13.2/bin/x64')` before impor
 ### Layer model (bottom → top)
 
 ```
-types.hpp          Vec3, Real, Index, physical constants (gamma_0 = 1.76e11 rad/(T·s))
+types.hpp          Vec3, Real, Index, physical constants (gamma_0 = 1.76085963e11 rad/(T·s))
 grid.hpp           StructuredGrid — cell geometry only
 field.hpp          VectorField3D — owns data[], wraps grid
 material.hpp       Material — Ms, A, K, alpha, easy_axis (static factories: permalloy/cobalt/iron)
@@ -224,7 +224,7 @@ No zero-padding (FFT size = grid size → **8× smaller FFT** than open BC).
 | Medium (200×200×5) | 200K | 362 | 22 | 17× |
 | Large (500×500×10) | 2.5M | ~4500 (est) | 290 | ~16× |
 
-GPU RK45 vs GPU RK4 on SP#4 (0.3 ns): 1047 steps @ 2.1 ms vs 6000 steps @ 1.4 ms → **3.7× fewer steps, 3.7× faster wall time**.
+GPU RK45 vs GPU RK4 on SP#4 (0.3 ns): 1047 steps @ 2.1 ms vs 6000 steps @ 1.4 ms → **5.7× fewer steps, 3.7× faster wall time**.
 
 ## µMAG benchmarks (validated)
 
@@ -233,7 +233,7 @@ GPU RK45 vs GPU RK4 on SP#4 (0.3 ns): 1047 steps @ 2.1 ms vs 6000 steps @ 1.4 ms
 | `sp4`, `sp4_rk45` | SP#4 Field A | t_switch ≈ 175 ps, ⟨mx⟩(1ns) = −0.982 (0.4% vs µMAG) |
 | `sp1`, `sp1_phase` | SP#1 | L_c = 115 nm, vortex/S-state phase diagram |
 | `sp3` | SP#3 | Hysteresis: H_sw ≈ −20 mT (1 µm × 1 µm × 20 nm, 10 nm cells) |
-| `sp4_gpu_1ns` | SP#4 GPU | ⟨mx⟩(1ns) = −0.944 (GPU RK4 fixed dt=5e-14 s) |
+| `sp4_gpu_1ns` | SP#4 GPU | ⟨mx⟩(1ns) = −0.984, t_switch = 138 ps (GPU RK4 fixed dt=5e-14 s, from the relaxed S-state) |
 | `bloch_dw` | Bloch DW | λ_meas ≈ λ_theory = π√(A/K) within 10% (K=1e5–4e6 J/m³, dx=0.5–1 nm) |
 
 ## GPU per-cell field API
@@ -304,8 +304,8 @@ results = mm.parameter_sweep(fn, {"D": D_vals, "K": K_vals}, n_jobs=4)
 
 ## Test structure
 
-**CPU** (`tests/unit_tests`, 270 tests): Catch2 v3, tags below.  
-**GPU** (`tests/unit_tests_gpu`, 177 tests): same runner, all tagged `[gpu]`.
+**CPU** (`tests/unit_tests`, 272 tests): Catch2 v3, tags below.  
+**GPU** (`tests/unit_tests_gpu`, 184 tests): same runner, all tagged `[gpu]`.
 
 | Tag | Scope |
 |-----|-------|

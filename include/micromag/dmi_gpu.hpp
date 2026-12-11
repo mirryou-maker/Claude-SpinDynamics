@@ -47,10 +47,10 @@ public:
     // Free-boundary DMI condition (Rohart-Thiaville, mumax3 default). false
     // (default) = condition applied; true = legacy naive stencil (OpenBC).
     bool open_bc() const      { return open_bc_; }
-    void set_open_bc(bool ob) { open_bc_ = ob; }
+    void set_open_bc(bool ob) { open_bc_ = ob; bump_revision(); }
 
     Real D() const       { return D_; }
-    void set_D(Real D)   { D_ = D;   }
+    void set_D(Real D)   { D_ = D; bump_revision();   }
 
     // Per-cell D: upload D_per_cell [J/m²] and Ms_per_cell [A/m] ScalarField3D
     // arrays to activate per-cell mode where prefac_i = 2*D_i/(mu0*Ms_i).
@@ -110,10 +110,10 @@ public:
     // Free-boundary DMI condition (Rohart-Thiaville, mumax3 default). false
     // (default) = condition applied; true = legacy naive stencil (OpenBC).
     bool open_bc() const      { return open_bc_; }
-    void set_open_bc(bool ob) { open_bc_ = ob; }
+    void set_open_bc(bool ob) { open_bc_ = ob; bump_revision(); }
 
     Real D() const       { return D_; }
-    void set_D(Real D)   { D_ = D;   }
+    void set_D(Real D)   { D_ = D; bump_revision();   }
 
     void set_D_field(const ScalarField3D& D_field, const ScalarField3D& Ms_field);
     void clear_D_field();

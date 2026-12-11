@@ -136,7 +136,7 @@ static int run_main() {
     std::cout << "=== G7: Full-GPU LLG benchmark (RK4IntegratorGPU) ===\n";
     std::cout << "Exchange + Demag + Zeeman, fixed-step RK4\n";
 
-    const Vec3 Hext{-24.6e3, 4.3e3, 0.0};   // SP#4 Field A
+    const Vec3 Hext{-24.6e-3 / constants::mu_0, 4.3e-3 / constants::mu_0, 0.0};  // SP#4 field A: (-24.6, 4.3, 0) mT
 
     // SP#4 reference grid -- 10K cells, 6000 steps = 0.3 ns
     // (capture the switching event at ~175 ps)

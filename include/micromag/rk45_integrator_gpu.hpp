@@ -65,7 +65,7 @@ public:
     RK45IntegratorGPU(const RK45IntegratorGPU&)            = delete;
     RK45IntegratorGPU& operator=(const RK45IntegratorGPU&) = delete;
 
-    void upload(const VectorField3D& m)        { state_.upload(m);   }
+    void upload(const VectorField3D& m)        { state_.upload(m); k1_valid_ = false; }
     void download(VectorField3D& m) const      { state_.download(m); }
 
     // One adaptive DOPRI5 step.  Returns the dt actually taken.
@@ -85,6 +85,9 @@ public:
 
     Real dt() const         { return dt_; }
     Real dt_current() const { return dt_; }
+    // Trial size of the next step, e.g. to land exactly on an end time:
+    //     if (t + integ.dt_current() > T) integ.set_dt(T - t);
+    void set_dt(Real dt);
     int  n_accepted() const { return n_accepted_; }
     int  n_rejected() const { return n_rejected_; }
 
@@ -97,6 +100,13 @@ private:
     Options     opts_;
     Real        dt_;
     bool        k1_valid_ = false;
+
+    // What the stored k1 (FSAL) was computed with. If a field, a torque or the
+    // material changed between steps (e.g. a time-dependent Zeeman field), k1
+    // belongs to the old right-hand side and must be recomputed.
+    unsigned long long k1_rev_ = 0;
+    Material           k1_mat_{};
+    bool k1_usable(const Material& mat, unsigned long long rev);
 
     // ki slopes [3×N], owned by this integrator (not GPUMagState)
     // P11: GReal* to match GPU buffer type (float or double per MICROMAG_FLOAT32).

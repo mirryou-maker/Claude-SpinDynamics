@@ -33,6 +33,8 @@
 
 #ifdef MICROMAG_CUDA
 
+#include <stdexcept>
+
 #include "demag_gpu.hpp"
 #include "demag_gpu_iface.hpp"
 #include "effective_field_gpu_iface.hpp"
@@ -87,7 +89,7 @@ public:
     double max_angle_gpu() const { return state_.max_angle_gpu(); }
 
     // P4: Force graph re-capture on next step() call.
-    // Call after modifying the field set (e.g. adding a field to FieldSumGPU).
+    // Not needed after changing a field, torque or material: that is detected.
     void invalidate_graph();
 
     // Compensated state update (opt-in, default off). Keeps the per-cell
@@ -111,10 +113,7 @@ private:
         bool     valid = false;    // false = need (re-)capture on next step
         Material mat   = {};       // material snapshot baked into the graph
         Real     dt    = Real{0};  // dt snapshot
-        Vec3     hext  = {};       // H_ext baked into the captured kernel args
-        bool     exch_percell  = false;  // per-cell material mode at capture time
-        bool     aniso_percell = false;  // (changing mode invalidates the graph)
-        unsigned long long fs_rev = ~0ull;  // FieldSumGPU revision at capture time
+        unsigned long long rev = 0;      // mixed revision of demag + all fields at capture
     };
     GraphState gs1_;  // step(mat, demag, exch, zeeman, aniso)
     GraphState gs2_;  // step(mat, demag, extra_fields)

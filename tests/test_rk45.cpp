@@ -151,7 +151,7 @@ TEST_CASE("RK45: matches fine-step RK4 for damped precession", "[rk45]") {
 // ---------------------------------------------------------------------------
 // 4. Adaptive step selection: step size grows for smooth dynamics
 // ---------------------------------------------------------------------------
-TEST_CASE("RK45: step size adapts and FSAL reduces evaluations", "[rk45]") {
+TEST_CASE("RK45: step size adapts", "[rk45]") {
     StructuredGrid g(1, 1, 1, 1e-9, 1e-9, 1e-9);
     VectorField3D m(g);
     m[0] = {1.0, 0.0, 0.0};
@@ -173,4 +173,56 @@ TEST_CASE("RK45: step size adapts and FSAL reduces evaluations", "[rk45]") {
 
     // After smooth dynamics, dt should have grown from initial value
     REQUIRE(rk45.dt_current() > opts.dt_init * 2.0);
+}
+
+// ---------------------------------------------------------------------------
+// 5. Inputs changed between steps take effect at once (no stale k1)
+// ---------------------------------------------------------------------------
+TEST_CASE("RK45: field, material and m changed between steps", "[rk45][regression]") {
+    StructuredGrid g(1, 1, 1, 1e-9, 1e-9, 1e-9);
+    auto zee = std::make_shared<ZeemanField>(Vec3{0.0, 0.0, 1e5});
+    EffectiveFieldSum heff;
+    heff.add(zee);
+    Material mat;
+    RK45Integrator::Options o;
+    o.dt_init = o.dt_min = o.dt_max = 1e-12;
+    o.rtol = o.atol = 1.0;                       // fixed step
+
+    for (int what = 0; what < 3; ++what) {
+        INFO("changed input " << what);
+        zee->set_H_ext(Vec3{0.0, 0.0, 1e5});
+        mat.alpha = 0.02;
+        VectorField3D m(g);
+        m[0] = {1.0, 0.0, 0.0};
+        RK45Integrator used(o);
+        used.step(m, mat, heff);
+        if (what == 0) zee->set_H_ext(Vec3{5e5, 0.0, 0.0});
+        if (what == 1) mat.alpha = 0.5;
+        if (what == 2) m[0] = {0.0, 0.6, 0.8};
+        VectorField3D ref = m;
+        used.step(m, mat, heff);
+        RK45Integrator fresh(o);
+        fresh.step(ref, mat, heff);
+        CHECK_THAT(m[0].x, WithinAbs(ref[0].x, 1e-14));
+        CHECK_THAT(m[0].y, WithinAbs(ref[0].y, 1e-14));
+        CHECK_THAT(m[0].z, WithinAbs(ref[0].z, 1e-14));
+    }
+}
+
+TEST_CASE("RK45: set_dt limits the next step", "[rk45]") {
+    StructuredGrid g(1, 1, 1, 1e-9, 1e-9, 1e-9);
+    EffectiveFieldSum heff;
+    heff.add(std::make_shared<ZeemanField>(Vec3{0.0, 0.0, 1e5}));
+    Material mat;
+    VectorField3D m(g);
+    m[0] = {1.0, 0.0, 0.0};
+    RK45Integrator I;
+    const Real T = 3.3e-12;
+    Real t = 0;
+    while (t < T * (1 - 1e-12)) {
+        if (t + I.dt_current() > T) I.set_dt(T - t);
+        t += I.step(m, mat, heff);
+    }
+    CHECK_THAT(t, WithinRel(T, 1e-12));
+    CHECK_THROWS_AS(I.set_dt(0.0), std::invalid_argument);
 }

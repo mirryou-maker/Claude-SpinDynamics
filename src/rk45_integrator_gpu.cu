@@ -113,6 +113,22 @@ void RK45IntegratorGPU::eval_ki(
     launch_llg_torque(d_ki_out, d_m_in, dH, mat.alpha, N, s);
 }
 
+void RK45IntegratorGPU::set_dt(Real dt) {
+    if (!(dt > 0))
+        throw std::invalid_argument("RK45IntegratorGPU: dt must be positive");
+    dt_ = dt;
+}
+
+// True if the stored k1 belongs to the current right-hand side; records the
+// new one otherwise.
+bool RK45IntegratorGPU::k1_usable(const Material& mat, unsigned long long rev) {
+    const bool ok = k1_valid_ && rev == k1_rev_ && same_material(mat, k1_mat_);
+    k1_valid_ = ok;   // stays false if the evaluation that follows throws
+    k1_rev_ = rev;
+    k1_mat_ = mat;
+    return ok;
+}
+
 // ---------------------------------------------------------------------------
 // step — one DOPRI5 trial-accept loop; returns dt taken
 // ---------------------------------------------------------------------------
@@ -131,7 +147,10 @@ Real RK45IntegratorGPU::step(
     zeeman.set_stream(s);
     if (aniso) aniso->set_stream(s);
 
-    if (!k1_valid_)
+    unsigned long long rev = mix_graph_revision(demag.revision(), exch.revision());
+    rev = mix_graph_revision(rev, zeeman.revision());
+    rev = mix_graph_revision(rev, aniso ? aniso->revision() : 0ull);
+    if (!k1_usable(mat, rev))
         eval_ki(mat, demag, exch, zeeman, aniso, dm, d_k1_);
 
     for (;;) {
@@ -230,7 +249,7 @@ Real RK45IntegratorGPU::step(
     demag.set_stream(s);
     extra_fields.set_stream(s);
 
-    if (!k1_valid_)
+    if (!k1_usable(mat, mix_graph_revision(demag.revision(), extra_fields.revision())))
         eval_ki(mat, demag, extra_fields, dm, d_k1_);
 
     for (;;) {
@@ -307,7 +326,9 @@ Real RK45IntegratorGPU::step(
     extra_fields.set_stream(s);
     torques.set_stream(s);
 
-    if (!k1_valid_)
+    const unsigned long long rev = mix_graph_revision(
+        mix_graph_revision(demag.revision(), extra_fields.revision()), torques.revision());
+    if (!k1_usable(mat, rev))
         eval_ki(mat, demag, extra_fields, dm, d_k1_, &torques);
 
     for (;;) {

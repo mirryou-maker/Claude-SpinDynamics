@@ -244,7 +244,7 @@ m0 = mm.VectorField3D(g); m0.set_uniform(mm.Vec3(1, 0.1, 0)); m0.normalize()
 
 demag  = mm.DemagFieldGPU(g)
 exch   = mm.ExchangeFieldGPU(g)
-zeeman = mm.ZeemanFieldGPU(g, mm.Vec3(-24.6e3, 4.3e3, 0))    # SP#4 field A
+zeeman = mm.ZeemanFieldGPU(g, mm.Vec3(-19576, 3422, 0))    # SP#4 field A: (-24.6, 4.3, 0) mT in A/m
 
 rk4 = mm.RK4IntegratorGPU(g, dt=5e-14)
 rk4.upload(m0)
@@ -483,8 +483,8 @@ or non-power-of-two sizes.
 `micromag.mx3` is an **interpreter**: it parses a `.mx3` file written in the mumax3 scripting *language* and
 executes it **entirely on the Claude-SD (micromag) engine** — GPU if available, else CPU. **It does not call
 the mumax3 program** and mumax3 does not need to be installed; only the input syntax is mumax3-compatible, the
-computation is 100 % Claude-SD. (Only a practical subset of the language is supported; unsupported statements
-warn and are skipped.) This is distinct from the benchmark scripts under `benchmarks/` and notebooks 41–50,
+computation is 100 % Claude-SD. Only a subset of the language is supported; a statement outside it stops the
+script with the line number (`--lenient` skips it with a warning instead). This is distinct from the benchmark scripts under `benchmarks/` and notebooks 41–50,
 which *do* invoke the real mumax3 executable for cross-validation.
 
 Ready-made scripts live in [`examples/mx3/`](../examples/mx3/) (`sp4`, `disk`, `regions`, `relax_demo`,
@@ -651,7 +651,7 @@ Claude Code.)
 
 ### 5.4 Guardrails to ask the agent to honor
 
-- Keep **SI conventions** (`H` in A/m, `H_demag = -N·M`, `γ₀ = 1.76e11`) — documented in `CLAUDE.md`.
+- Keep **SI conventions** (`H` in A/m, `H_demag = -N·M`, `γ₀ = 1.76085963e11`) — documented in `CLAUDE.md`.
 - Add code behind the existing **interfaces** (`IEffectiveField`, `ISpinTorque`, `IDemagGPU`) so it composes.
 - **Always add a test** and run the relevant tag; for GPU code, verify against the CPU path and confirm all
   four CUDA builds still pass.
@@ -984,8 +984,8 @@ mm.write_vtk_legacy("m.vtk", m, "m")
 
 ```python
 mat = mm.Material.permalloy()   # Ms=800 kA/m, A=13 pJ/m, K=0, α=0.02
-mat = mm.Material.cobalt()      # Ms=1400 kA/m, A=28 pJ/m, K=520 kJ/m³
-mat = mm.Material.iron()        # Ms=1710 kA/m, A=20 pJ/m, K=48 kJ/m³
+mat = mm.Material.cobalt()      # Ms=1400 kA/m, A=30 pJ/m, K=450 kJ/m³, α=0.05
+mat = mm.Material.iron()        # Ms=1700 kA/m, A=21 pJ/m, K=48 kJ/m³, α=0.02
 
 mat.Ms          # saturation magnetization [A/m]
 mat.A_exchange  # exchange stiffness [J/m]
@@ -1303,13 +1303,13 @@ an OOMMF double-precision anchor. Full cross-solver numbers: `benchmarks/RESULTS
 ### 9.1 Standard Problem #4 (dynamic switching)
 
 **Geometry**: 500×125×3 nm Permalloy (200×50×1 cells, 2.5 nm). **Protocol**: saturate +x, apply Field A
-H = (−24.6, 4.3, 0) kA/m at t = 0. **Observable**: ⟨mx⟩(t), t_switch.
+μ₀H = (−24.6, 4.3, 0) mT at t = 0. **Observable**: ⟨mx⟩(t), t_switch.
 
 | Mesh | Solver | ⟨mx⟩(1 ns) | t_switch |
 |------|--------|-----------|---------|
 | 200×50 (2.5 nm) | Claude-SD f64 RK45 | −0.9839 | 138.4 ps |
 | 200×50 (2.5 nm) | mumax+ / mumax3 (f32 RK45) | −0.9845 / −0.9847 | 138.5 / 138.6 ps |
-| 250×64 (2 nm) | Claude-SD f64/f32, RK45 or RK4 | −0.9840 to −0.9851 | 138.3–139.6 ps |
+| 250×64 (2 nm) | Claude-SD f64/f32, RK45 or RK4 | −0.9840 | 138.3–138.4 ps |
 | 250×64 (2 nm) | mumax3, MuMax-CO / OOMMF (f64 RKF54) | −0.9845 / −0.9849 | 139.0 / 138.8 ps |
 | µMAG submissions | 6 series at 2.5 nm / all 11 reaching 1 ns | −0.9819 to −0.9852 / −0.9812 to −0.9863 | 137.2–139.9 ps |
 
@@ -1458,42 +1458,63 @@ See the `notebooks/` folder for the full set; mumax3 `.mx3` equivalents live in 
 
 ## Appendix A — mumax3 `.mx3` API coverage
 
-`micromag.mx3` (§4.6) interprets a **practical subset** of the mumax3 scripting language on the Claude-SD
-engine — it does **not** run mumax3. This appendix lists the mumax3 API the interpreter **does not (yet)
-implement**, and whether the capability is available through the Claude-SD **Python API** instead.
-Unsupported script statements emit a `[mx3 warning]` and are skipped, so a partially-covered script still
-runs as far as it can.
+`micromag.mx3` (§4.6) interprets a **subset** of the mumax3 scripting language on the Claude-SD
+engine — it does **not** run mumax3. Defaults (e.g. `Msat = 0`, `alpha = 0`, `Pol = 1`, no `anisU`), units,
+shapes, variable scopes and initial configurations follow mumax3.
 
-### Supported (for reference)
+**A statement that cannot be honoured stops the script** with `Mx3Error`, the line number and exit code 1.
+A script that reaches its end was therefore executed completely. This includes misspelt names, values of
+settings that are not implemented (`Temp = 300`), and outputs that cannot be written (`save(B_demag)`).
+A setting at its neutral value (`Temp = 0`) is accepted. With `strict=False` / `--lenient` the statement is
+reported as `[mx3 warning] line N: …` and skipped; the result can then differ from mumax3.
 
-Grid / `SetPBC`; `Msat` / `Aex` / `alpha` / `Ku1` / `anisU` / `Dind` / `Dbulk` / `B_ext` / `EnableDemag`;
-`m` init (`uniform` / `vortex` / `random` / `twodomain` / `neelskyrmion` / `blochskyrmion`,
-`m.LoadFile("file.ovf")` — mesh must match, path relative to the working directory); regions
-(`defregion`, `*.SetRegion`, including `Msat.SetRegion` on CPU and GPU); spin-torque params (`J`, `Pol`,
-`xi`); shapes + `setgeom` (CPU; GPU for `minimize`/`relax`); solver
-(`MaxErr` / `MaxDt` / `MinDt` / `SetSolver`); `relax` / `minimize` / `run` / `steps` (`minimize()` warns if the
-total energy ends above its starting value, see §7.4); output
-(`save` / `saveas` / `tableSave` / `tableAdd` / `autosave` / `tableAutoSave`); `for` / `if`-`else`; `print`.
-(Full list: [`examples/mx3/README.md`](../examples/mx3/README.md).)
+```bash
+python -m micromag.mx3 script.mx3 [outdir] [--cpu] [--lenient]
+```
+
+### Supported
+
+Grid (`SetGridSize` / `SetCellSize` / `SetMesh`); `Msat` / `Aex` / `alpha` / `Ku1` / `anisU` / `Dind` / `Dbulk` /
+`B_ext` (also as a function of `t`) / `EnableDemag`; initial states (`uniform` / `vortex` / `antivortex` /
+`twodomain` / `NeelSkyrmion` / `BlochSkyrmion` / `RandomMag` / `RandomMagSeed`, `m.SetCell`,
+`m.LoadFile("file.ovf")` — mesh must match, path relative to the working directory); regions (`defregion`,
+`Msat` / `Aex` / `Ku1` / `anisU` / `alpha` `.SetRegion`, `m.SetRegion` with any initial state); Zhang–Li torque
+(`J`, `Pol`, `xi`); shapes + `setgeom`; solver (`MaxErr` / `MaxDt` / `MinDt` / `FixDt` / `SetSolver`); `relax` /
+`minimize` / `run` / `steps` (`minimize()` warns if the total energy ends above its starting value, see §7.4);
+output (`save(m)` / `saveas` / `autosave` / `tableSave` / `tableAutoSave` / `tableAdd` of `E_*` and `B_ext` /
+`tableAddVar`); `for` / `if`-`else`; `print`, `expect`, `expectV`; energies, parameters, `t`, `m.average()` and
+`m.comp(i).average()` in expressions. (Full list: the `micromag.mx3` module docstring.)
+
+### Known differences from mumax3
+
+| Topic | Here | mumax3 |
+|---|---|---|
+| Gyromagnetic ratio | 1.76086 × 10¹¹ rad/(T s), fixed | 1.7595 × 10¹¹ (`GammaLL`); precession here is 0.08 % faster |
+| `SetSolver(n)` | error-controlled Dormand–Prince RK45 for every `n`; with `FixDt`, 1, 2, 4 and −1 use RK4 (notice printed) | one scheme per number |
+| `relax()` | damped LLG without precession, fixed step, torque threshold 1 A/m (warning if not reached) | RK23, energy then torque criterion |
+| Zhang–Li torque in the outermost cells | one-sided derivative (m₁−m₀)/Δx | (m₁−m₀)/(2Δx) |
+| `RandomMag()` | reproducible, but other random numbers | seed 0 |
+| Symmetric starting states | `minimize()` in float64 can stop on a saddle that mumax3 leaves through float32 noise; tilt the initial state slightly | |
 
 ### Not implemented (or partial) in the `.mx3` interpreter
 
 | mumax3 API | Status in `micromag.mx3` | Available via Claude-SD Python API? |
 |---|---|---|
-| `setgeom(...)` on the **GPU** backend | Partial — `minimize()` (BB with a mask; empty cells have m = 0, Ms = 0); `relax()` also runs the BB minimiser (warning); `run()` / `steps()` raise — use `gpu=False` | Yes — geometry masks (`set_mask`) on CPU & GPU |
-| `SetPBC(nx, ny, nz)` | **Approximated** (warning): the demag becomes periodic along **all three** axes with the k = 0 mode removed (no thin-film N_z), repetition counts are ignored, exchange/DMI keep Neumann boundaries; GPU `relax`/`minimize` use an RK4 stepping fallback. Results can differ from mumax3 | `DemagFieldPeriodic(GPU)`, periodic `ExchangeField` |
-| `Msat = 0` regions | Treated as mumax3 does for exchange (no exchange into an Ms = 0 cell, `Aex·sign(Msat)`) and they carry no moment in the demag; the cells still exist in the grid (use `setgeom` on CPU for true vacuum) | Same via `MaterialField3D` |
-| `ext_makegrains` / grain generation in script | Not implemented | Yes — `voronoi_grains()`, `poisson_disk_grains()` |
-| `Crop`, `Resize`, `Expand` (geometry transforms) | Not implemented | No |
-| `Temp` (finite temperature inside a script) | Not implemented in the runner | Yes — `HeunIntegrator(GPU)` with `T_K` (SLLG) |
-| Full `Slonczewski` params (`FixedLayer`, `Lambda`, `EpsilonPrime`, field-like) | Partial — basic STT / Zhang-Li via `J` / `Pol` / `xi` | Yes — `SlonczewskiSTT`, `SpinOrbitTorque`, `ZhangLiTorque` |
-| VCMA / `VoltageController` anisotropy | Not implemented | No |
-| `AddFieldTerm` / `AddEdensTerm` (custom field/energy terms) | Not implemented | Via C++ (`IEffectiveField`) + binding |
-| `ext_*` extensions (`ext_topologicalcharge`, `ext_centerWall`, `ext_bubble`, `ext_rotate`, …) | Not implemented in the runner | Topological charge: yes (Python helper); others: no |
-| Per-region `alpha` / `xi` / `Pol` on the **GPU** integrators | Not implemented (CPU OK) | Partial (CPU per-region) |
-| `RunWhile(cond)` / advanced run controls | Not implemented | Loop in Python instead |
-| `for … range`, user-defined `func`, `expect` / `expectV` | Not implemented (use C-style `for`) | N/A |
-| Output options: `OutputFormat`, `SnapshotFormat`, save-`Crop` / slices | Not implemented (OVF 2.0 + `.txt` table only) | Use the Python API + NumPy |
+| `setgeom(...)` on the **GPU** backend | Partial — `minimize()` (BB with a mask; empty cells have m = 0, Ms = 0); `relax()` also runs the BB minimiser (warning); `run()` / `steps()` stop — use `gpu=False` / `--cpu` | Yes — geometry masks (`set_mask`) on CPU & GPU |
+| `SetPBC(nx, ny, nz)` | Error; in lenient mode **approximated**: the demag becomes periodic along **all three** axes with the k = 0 mode removed (no thin-film N_z), repetition counts are ignored, exchange/DMI keep Neumann boundaries | `DemagFieldPeriodic(GPU)`, periodic `ExchangeField` |
+| `Msat = 0` regions | `minimize()` as in mumax3 (no exchange into an Ms = 0 cell, no moment in the demag); `run()` / `steps()` stop — use `setgeom` | Same via `MaterialField3D` |
+| Per-region `alpha` | CPU backend only | CPU only |
+| Time-dependent settings other than `B_ext`, also through `SetRegion` | Error | Set the value between steps |
+| Per-region `Dind` / `Dbulk` / `xi` / `Pol` / `J`; `Dind` with per-region `Aex`; `J` with per-region `Msat` | Error | `set_D_field` for DMI |
+| `J` during `relax()` / `minimize()` | Error (mumax3 includes the torque there) | No |
+| `Temp` | Error | Yes — `HeunIntegrator(GPU)` with `T_K`, `DepondtMertensGPU` |
+| Slonczewski torque (`FixedLayer`, with `Lambda`, `EpsilonPrime`, …) | Error when `FixedLayer` is non-zero | Yes — `SlonczewskiSTT(GPU)`, `SpinOrbitTorque(GPU)` |
+| `Ku2`, `Kc1`/`Kc2`/`Kc3`, `B1`/`B2` + strain, `frozenspins`, `NoDemagSpins`, `OpenBC`, `DoPrecess`, `EdgeSmooth` | Error unless neutral | Mostly (`Material.Ku2`, `CubicAnisotropyField`, `MagnetoelasticField`, `open_bc`, `FrozenIntegrator`) |
+| `AddFieldTerm` / `AddEdensTerm` (custom field/energy terms) | Error | Via C++ (`IEffectiveField`) + binding |
+| Shape methods (`.transl`, `.sub`, `.repeat`, …), `ext_*`, grains, `Crop`, `Shift` | Error | `voronoi_grains()`, `poisson_disk_grains()`, NumPy masks |
+| Saving or tabulating quantities other than `m`, `E_*`, `B_ext` | Error | Python API + NumPy |
+| `Snapshot`, `OutputFormat`, `DemagAccuracy`, `Headroom` | Ignored with a warning (no effect on the physics) | — |
+| `RunWhile(cond)`, `for … range`, user-defined `func` | Error | Loop in Python |
 
 > The Claude-SD **Python API** (§8) is the recommended route for anything the script interpreter doesn't
 > cover — it exposes the full engine (all effective fields, spin torques, integrators, per-cell materials,

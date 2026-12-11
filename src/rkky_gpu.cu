@@ -69,6 +69,7 @@ RKKYFieldGPU::~RKKYFieldGPU() {
 // set_ref — upload reference layer CPU -> device (interleaved -> component-major)
 // ---------------------------------------------------------------------------
 void RKKYFieldGPU::set_ref(const VectorField3D& ref_m) {
+    bump_revision();
     std::vector<double> buf(3 * N_);
     for (size_t i = 0; i < N_; ++i) {
         const Vec3& v = ref_m[static_cast<Index>(i)];

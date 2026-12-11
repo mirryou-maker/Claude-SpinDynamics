@@ -397,6 +397,7 @@ void BulkDMIFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 
 void BulkDMIFieldGPU::set_D_field(const ScalarField3D& D_field,
                                     const ScalarField3D& Ms_field) {
+    bump_revision();
     if (!d_D_field_) {
         CUDA_CHECK(cudaMalloc(&d_D_field_,  N_ * sizeof(double)));
         CUDA_CHECK(cudaMalloc(&d_Ms_field_, N_ * sizeof(double)));
@@ -413,6 +414,7 @@ void BulkDMIFieldGPU::set_D_field(const ScalarField3D& D_field,
 }
 
 void BulkDMIFieldGPU::set_material_field(const MaterialField3D& matf) {
+    bump_revision();
     // Per-cell Ms with uniform D_: reuse the per-cell path by broadcasting D_.
     if (!d_D_field_) {
         CUDA_CHECK(cudaMalloc(&d_D_field_,  N_ * sizeof(double)));
@@ -430,6 +432,7 @@ void BulkDMIFieldGPU::set_material_field(const MaterialField3D& matf) {
 }
 
 void BulkDMIFieldGPU::clear_D_field() {
+    bump_revision();
     if (d_D_field_)  { cudaFree(d_D_field_);  d_D_field_  = nullptr; }
     if (d_Ms_field_) { cudaFree(d_Ms_field_); d_Ms_field_ = nullptr; }
 }
@@ -532,6 +535,7 @@ void InterfacialDMIFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 
 void InterfacialDMIFieldGPU::set_D_field(const ScalarField3D& D_field,
                                            const ScalarField3D& Ms_field) {
+    bump_revision();
     if (!d_D_field_) {
         CUDA_CHECK(cudaMalloc(&d_D_field_,  N_ * sizeof(double)));
         CUDA_CHECK(cudaMalloc(&d_Ms_field_, N_ * sizeof(double)));
@@ -548,6 +552,7 @@ void InterfacialDMIFieldGPU::set_D_field(const ScalarField3D& D_field,
 }
 
 void InterfacialDMIFieldGPU::set_material_field(const MaterialField3D& matf) {
+    bump_revision();
     // Per-cell Ms with uniform D_: reuse the per-cell path by broadcasting D_.
     if (!d_D_field_) {
         CUDA_CHECK(cudaMalloc(&d_D_field_,  N_ * sizeof(double)));
@@ -565,6 +570,7 @@ void InterfacialDMIFieldGPU::set_material_field(const MaterialField3D& matf) {
 }
 
 void InterfacialDMIFieldGPU::clear_D_field() {
+    bump_revision();
     if (d_D_field_)  { cudaFree(d_D_field_);  d_D_field_  = nullptr; }
     if (d_Ms_field_) { cudaFree(d_Ms_field_); d_Ms_field_ = nullptr; }
 }

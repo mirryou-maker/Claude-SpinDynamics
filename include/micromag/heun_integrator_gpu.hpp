@@ -31,6 +31,8 @@
 
 #ifdef MICROMAG_CUDA
 
+#include <stdexcept>
+
 #include "demag_gpu.hpp"
 #include "demag_gpu_iface.hpp"
 #include "effective_field_gpu_iface.hpp"
@@ -77,6 +79,8 @@ public:
 
     Real dt() const      { return dt_; }
     void set_dt(Real dt) {
+        if (!(dt > 0))
+            throw std::invalid_argument("HeunIntegratorGPU: dt must be positive");
         if (dt != dt_) { gs1_.valid = gs2_.valid = false; }
         dt_ = dt;
     }
@@ -86,7 +90,7 @@ public:
     double max_angle_gpu() const { return state_.max_angle_gpu(); }
 
     // Force CUDA Graph re-capture on next T=0 step() call.
-    // Call after changing the field set (e.g. new ZeemanFieldGPU).
+    // Not needed after changing a field, torque or material: that is detected.
     void invalidate_graph() { gs1_.valid = gs2_.valid = false; }
 
 private:
@@ -109,10 +113,7 @@ private:
         bool     valid = false;
         Material mat   = {};
         Real     dt    = Real{0};
-        Vec3     hext  = {};             // H_ext baked into captured kernel args
-        bool     exch_percell  = false;  // per-cell material mode at capture time
-        bool     aniso_percell = false;
-        unsigned long long fs_rev = ~0ull;  // FieldSumGPU revision at capture time
+        unsigned long long rev = 0;      // mixed revision of demag + all fields at capture
     };
     GraphState gs1_;  // step(mat, demag, exch, zeeman, T_K=0, aniso)
     GraphState gs2_;  // step(mat, demag, extra_fields, T_K=0, torques)

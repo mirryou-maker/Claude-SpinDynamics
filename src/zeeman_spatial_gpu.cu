@@ -66,6 +66,7 @@ ZeemanFieldSpatialGPU::~ZeemanFieldSpatialGPU() {
 // set_field — host->device upload (interleaved VectorField3D -> component-major)
 // ---------------------------------------------------------------------------
 void ZeemanFieldSpatialGPU::set_field(const VectorField3D& H_field) {
+    bump_revision();
     // Cache a CPU copy for the fallback accumulate() path.
     for (Index i = 0; i < static_cast<Index>(N_); ++i)
         H_host_[i] = H_field[i];

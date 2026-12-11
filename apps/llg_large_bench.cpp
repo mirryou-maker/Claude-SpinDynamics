@@ -210,7 +210,7 @@ static int run_main() {
     std::cout << "Fields: Exchange + Demag + Zeeman   Integrator: RK4IntegratorGPU\n";
     std::cout << std::fixed;
 
-    const Vec3 Hext{-24.6e3, 4.3e3, 0.0};  // SP#4 Field A (uMAG standard)
+    const Vec3 Hext{-24.6e-3 / constants::mu_0, 4.3e-3 / constants::mu_0, 0.0};  // SP#4 field A: (-24.6, 4.3, 0) mT
 
     std::vector<BenchResult> results;
 

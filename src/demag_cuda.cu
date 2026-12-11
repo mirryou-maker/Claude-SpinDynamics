@@ -1245,6 +1245,7 @@ void DemagFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 // energy
 // ===========================================================================
 void DemagFieldGPU::set_Ms_field(const ScalarField3D& Ms) {
+    bump_revision();
     if (layered_)
         throw std::invalid_argument(
             "DemagFieldGPU::set_Ms_field: per-cell Ms is not supported on a "
@@ -1271,6 +1272,7 @@ void DemagFieldGPU::set_material_field(const MaterialField3D& matf) {
 }
 
 void DemagFieldGPU::clear_Ms_field() {
+    bump_revision();
     if (d_Ms_) {
         cudaStreamSynchronize(static_cast<cudaStream_t>(stream_));
         cudaFree(d_Ms_);

@@ -36,13 +36,12 @@ namespace micromag {
 // P4 helpers
 // ---------------------------------------------------------------------------
 
-static bool mat_eq(const Material& a, const Material& b) {
-    return a.Ms == b.Ms && a.A_exchange == b.A_exchange &&
-           a.K_uniaxial == b.K_uniaxial && a.Ku2 == b.Ku2 &&
-           a.alpha == b.alpha &&
-           a.easy_axis.x == b.easy_axis.x &&
-           a.easy_axis.y == b.easy_axis.y &&
-           a.easy_axis.z == b.easy_axis.z;
+static unsigned long long fixed_field_revision(
+    const IDemagGPU& demag, const ExchangeFieldGPU& exch,
+    const ZeemanFieldGPU& zeeman, const UniaxialAnisotropyFieldGPU* aniso) {
+    unsigned long long r = mix_graph_revision(demag.revision(), exch.revision());
+    r = mix_graph_revision(r, zeeman.revision());
+    return mix_graph_revision(r, aniso ? aniso->revision() : 0ull);
 }
 
 static void free_graph_exec(void*& exec_v) {
@@ -140,6 +139,8 @@ RK4IntegratorGPU::~RK4IntegratorGPU() {
 }
 
 void RK4IntegratorGPU::set_dt(Real dt) {
+    if (!(dt > 0))
+        throw std::invalid_argument("RK4IntegratorGPU: dt must be positive");
     if (dt != dt_)
         gs1_.valid = gs2_.valid = gs3_.valid = false;
     dt_ = dt;
@@ -267,18 +268,13 @@ void RK4IntegratorGPU::step(
     zeeman.set_stream(sv);
     if (aniso) aniso->set_stream(sv);
 
-    // The fused/Zeeman kernels bake H_ext and the per-cell material mode into
-    // the captured graph's launch args.  A field sweep / pulse changes H_ext
-    // between steps while mat & dt stay fixed, so include those in the staleness
-    // test — otherwise the graph would replay the stale field (silent wrong
-    // physics).  Callers no longer need invalidate_graph() for H_ext changes.
-    const Vec3 hext_now    = zeeman.H_ext();
-    const bool exch_pc     = exch.has_material_field();
-    const bool aniso_pc    = aniso && aniso->has_material_field();
-    bool stale = !gs1_.valid || !mat_eq(gs1_.mat, mat) || gs1_.dt != dt_
-              || gs1_.hext.x != hext_now.x || gs1_.hext.y != hext_now.y
-              || gs1_.hext.z != hext_now.z
-              || gs1_.exch_percell != exch_pc || gs1_.aniso_percell != aniso_pc;
+    // Field parameters and device pointers are baked into the captured graph's
+    // launch args. The revisions cover every setter and the object identity, so
+    // any change between steps re-captures instead of replaying the stale value
+    // (silent wrong physics). Callers never need invalidate_graph() for this.
+    const unsigned long long rev = fixed_field_revision(demag, exch, zeeman, aniso);
+    bool stale = !gs1_.valid || !same_material(gs1_.mat, mat) || gs1_.dt != dt_
+              || gs1_.rev != rev;
 
     if (stale) {
         const double h = static_cast<double>(dt_);
@@ -295,9 +291,7 @@ void RK4IntegratorGPU::step(
         gs1_.valid = do_capture(s, gs1_.exec, body);
         gs1_.mat   = mat;
         gs1_.dt    = dt_;
-        gs1_.hext  = hext_now;
-        gs1_.exch_percell  = exch_pc;
-        gs1_.aniso_percell = aniso_pc;
+        gs1_.rev   = rev;
 
         if (!gs1_.valid) {
             // body() ran directly in do_capture fallback
@@ -353,12 +347,12 @@ void RK4IntegratorGPU::step(
     demag.set_stream(sv);
     extra_fields.set_stream(sv);
 
-    // Include the FieldSumGPU revision: a field parameter change (e.g. a
-    // ZeemanFieldGPU H_ext sweep) is baked into the captured graph's launch
-    // args, so it must force a re-capture — otherwise the stale field replays.
-    const unsigned long long fs_rev = extra_fields.revision();
-    bool stale = !gs2_.valid || !mat_eq(gs2_.mat, mat) || gs2_.dt != dt_
-              || gs2_.fs_rev != fs_rev;
+    // Any change of a field or demag parameter (or a different object) changes
+    // the revision and forces a re-capture — otherwise the stale value replays.
+    const unsigned long long rev =
+        mix_graph_revision(extra_fields.revision(), demag.revision());
+    bool stale = !gs2_.valid || !same_material(gs2_.mat, mat) || gs2_.dt != dt_
+              || gs2_.rev != rev;
 
     if (stale) {
         const double h = static_cast<double>(dt_);
@@ -375,7 +369,7 @@ void RK4IntegratorGPU::step(
         gs2_.valid  = do_capture(s, gs2_.exec, body);
         gs2_.mat    = mat;
         gs2_.dt     = dt_;
-        gs2_.fs_rev = fs_rev;
+        gs2_.rev    = rev;
 
         if (!gs2_.valid) {
             state_.sync();

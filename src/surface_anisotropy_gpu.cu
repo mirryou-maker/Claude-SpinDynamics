@@ -171,6 +171,7 @@ SurfaceAnisotropyFieldGPU::~SurfaceAnisotropyFieldGPU()
 
 void SurfaceAnisotropyFieldGPU::set_n_hat(Vec3 n)
 {
+    bump_revision();
     n_ = normalise_vec(n);
     rebuild_surface_mask();
 }
@@ -254,6 +255,7 @@ void SurfaceAnisotropyFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 
 void SurfaceAnisotropyFieldGPU::set_Ks_field(const ScalarField3D& Ks_f,
                                                const ScalarField3D& Ms_f) {
+    bump_revision();
     if (!d_Ks_field_) {
         CUDA_CHECK(cudaMalloc(&d_Ks_field_, N_ * sizeof(double)));
         CUDA_CHECK(cudaMalloc(&d_Ms_field_, N_ * sizeof(double)));
@@ -270,6 +272,7 @@ void SurfaceAnisotropyFieldGPU::set_Ks_field(const ScalarField3D& Ks_f,
 }
 
 void SurfaceAnisotropyFieldGPU::clear_Ks_field() {
+    bump_revision();
     if (d_Ks_field_) { cudaFree(d_Ks_field_); d_Ks_field_ = nullptr; }
     if (d_Ms_field_) { cudaFree(d_Ms_field_); d_Ms_field_ = nullptr; }
 }

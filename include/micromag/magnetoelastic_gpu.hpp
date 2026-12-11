@@ -30,12 +30,12 @@ public:
     void set_strain(Real exx, Real eyy = Real{0}, Real ezz = Real{0},
                     Real exy = Real{0}, Real exz = Real{0}, Real eyz = Real{0});
 
-    void set_exx(Real v) { exx_ = v; }
-    void set_eyy(Real v) { eyy_ = v; }
-    void set_ezz(Real v) { ezz_ = v; }
-    void set_exy(Real v) { exy_ = v; }
-    void set_exz(Real v) { exz_ = v; }
-    void set_eyz(Real v) { eyz_ = v; }
+    void set_exx(Real v) { exx_ = v; bump_revision(); }
+    void set_eyy(Real v) { eyy_ = v; bump_revision(); }
+    void set_ezz(Real v) { ezz_ = v; bump_revision(); }
+    void set_exy(Real v) { exy_ = v; bump_revision(); }
+    void set_exz(Real v) { exz_ = v; bump_revision(); }
+    void set_eyz(Real v) { eyz_ = v; bump_revision(); }
 
     Real exx() const { return exx_; }
     Real eyy() const { return eyy_; }
@@ -46,8 +46,8 @@ public:
 
     Real B1() const      { return B1_; }
     Real B2() const      { return B2_; }
-    void set_B1(Real b)  { B1_ = b; }
-    void set_B2(Real b)  { B2_ = b; }
+    void set_B1(Real b)  { B1_ = b; bump_revision(); }
+    void set_B2(Real b)  { B2_ = b; bump_revision(); }
 
     void accumulate(const VectorField3D& m,
                     const Material& mat,

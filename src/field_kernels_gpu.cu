@@ -388,6 +388,7 @@ void UniaxialAnisotropyFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 }
 
 void UniaxialAnisotropyFieldGPU::set_material_field(const MaterialField3D& matf) {
+    bump_revision();
     if (!d_K_field_) {
         CUDA_CHECK(cudaMalloc(&d_K_field_,    N_   * sizeof(double)));
         CUDA_CHECK(cudaMalloc(&d_axis_field_, 3*N_ * sizeof(double)));
@@ -411,6 +412,7 @@ void UniaxialAnisotropyFieldGPU::set_material_field(const MaterialField3D& matf)
 }
 
 void UniaxialAnisotropyFieldGPU::clear_material_field() {
+    bump_revision();
     if (d_K_field_)    { cudaFree(d_K_field_);    d_K_field_    = nullptr; }
     if (d_axis_field_) { cudaFree(d_axis_field_); d_axis_field_ = nullptr; }
     if (d_Ms_field_)   { cudaFree(d_Ms_field_);   d_Ms_field_   = nullptr; }
@@ -608,6 +610,7 @@ void CubicAnisotropyFieldGPU::set_Kc_field(
     const VectorField3D& c1_f,  const VectorField3D& c2_f,
     const ScalarField3D& Ms_f)
 {
+    bump_revision();
     if (!d_Kc1_field_) {
         CUDA_CHECK(cudaMalloc(&d_Kc1_field_, N_   * sizeof(double)));
         CUDA_CHECK(cudaMalloc(&d_Kc2_field_, N_   * sizeof(double)));
@@ -640,6 +643,7 @@ void CubicAnisotropyFieldGPU::set_Kc_field(
 }
 
 void CubicAnisotropyFieldGPU::clear_Kc_field() {
+    bump_revision();
     if (d_Kc1_field_) { cudaFree(d_Kc1_field_); d_Kc1_field_ = nullptr; }
     if (d_Kc2_field_) { cudaFree(d_Kc2_field_); d_Kc2_field_ = nullptr; }
     if (d_c1_field_)  { cudaFree(d_c1_field_);  d_c1_field_  = nullptr; }

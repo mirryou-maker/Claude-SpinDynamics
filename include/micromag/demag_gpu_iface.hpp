@@ -7,6 +7,7 @@
 #ifdef MICROMAG_CUDA
 
 #include "gpu_real.hpp"
+#include "graph_revision.hpp"
 #include "material.hpp"
 #include "types.hpp"
 
@@ -28,6 +29,16 @@ public:
     // Also updates cufftSetStream so FFT batches run on the shared stream.
     // Default no-op; DemagFieldGPU and DemagFieldPeriodicGPU override this.
     virtual void set_stream(void* /*s*/) {}
+
+    // Same contract as IEffectiveFieldGPU::revision(): changes with every
+    // parameter change and differs between objects.
+    unsigned long long revision() const { return rev_; }
+
+protected:
+    void bump_revision() { rev_ = next_graph_revision(); }
+
+private:
+    unsigned long long rev_ = next_graph_revision();
 };
 
 // Null demag: satisfies IDemagGPU with a no-op, for workflows that disable

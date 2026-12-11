@@ -74,6 +74,7 @@ MagnetoelasticFieldGPU::~MagnetoelasticFieldGPU() {
 void MagnetoelasticFieldGPU::set_strain(Real exx, Real eyy, Real ezz,
                                           Real exy, Real exz, Real eyz)
 {
+    bump_revision();
     exx_ = exx; eyy_ = eyy; ezz_ = ezz;
     exy_ = exy; exz_ = exz; eyz_ = eyz;
 }

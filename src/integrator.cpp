@@ -107,7 +107,7 @@ void RK4Integrator::step(VectorField3D& m, const Material& mat,
 //   k4   4/5   44/45 -56/15 32/9
 //   k5   8/9   19372/6561 -25360/2187 64448/6561 -212/729
 //   k6   1     9017/3168  -355/33  46732/5247  49/176  -5103/18656
-//   k7   1     [FSAL: k7 = k1 of next step]
+//   k7   1     [used by the error estimate]
 //
 //  5th:  35/384 0 500/1113 125/192 -2187/6784 11/84 0
 //  err = b - b*: 71/57600 0 -71/16695 71/1920 -17253/339200 22/525 -1/40
@@ -135,6 +135,12 @@ RK45Integrator::RK45Integrator(Options opts)
 }
 
 RK45Integrator::RK45Integrator() : RK45Integrator(Options{}) {}
+
+void RK45Integrator::set_dt(Real dt) {
+    if (!(dt > 0))
+        throw std::invalid_argument("RK45Integrator: dt must be positive");
+    dt_ = dt;
+}
 
 void RK45Integrator::ensure_scratch(const StructuredGrid& g) {
     if (H_) return;
@@ -176,13 +182,13 @@ Real RK45Integrator::step(VectorField3D& m, const Material& mat,
     ensure_scratch(m.grid());
     const Index N = m.size();   // for OpenMP-parallelised per-cell stage loops
 
-    // FSAL: k1 was already computed as stage-7 of the previous accepted step.
-    // Recompute only on the very first call or after a rejected step.
-    if (!k1_valid_) {
-        heff.compute(m, mat, *H_);
-        torque_field(m, *H_, mat, matf_, *k1_);
-        if (stt) stt->accumulate(m, mat, *k1_);
-    }
+    // k1 is always evaluated here. The FSAL shortcut (reuse stage 7 of the
+    // previous step) is only valid if m, the material, every field and every
+    // torque are unchanged since then. m lives with the caller and per-cell
+    // data can be edited in place, so this reference path does not assume it.
+    heff.compute(m, mat, *H_);
+    torque_field(m, *H_, mat, matf_, *k1_);
+    if (stt) stt->accumulate(m, mat, *k1_);
 
     for (;;) {  // retry loop on rejection
         const Real h = dt_;
@@ -244,7 +250,7 @@ Real RK45Integrator::step(VectorField3D& m, const Material& mat,
                               + (*k5_)[i]*(h*(-2187.0/6784.0))
                               + (*k6_)[i]*(h*11.0/84.0);
 
-        // --- Stage 7 (= k1 of next step for FSAL) ---
+        // --- Stage 7 (needed for the error estimate) ---
         heff.compute(*m5_, mat, *H_);
         torque_field(*m5_, *H_, mat, matf_, *k7_);
         if (stt) stt->accumulate(*m5_, mat, *k7_);
@@ -267,10 +273,6 @@ Real RK45Integrator::step(VectorField3D& m, const Material& mat,
             m = *m5_;
             m.normalize();
 
-            // FSAL: k7 becomes k1 for next step (saves one field evaluation)
-            std::swap(k1_, k7_);
-            k1_valid_ = true;
-
             // Adjust step size (grow, but cap at fac_max)
             const Real fac = std::min(opts_.fac_max,
                 opts_.safety * std::pow(1.0 / err_norm, 1.0/5.0));
@@ -284,11 +286,7 @@ Real RK45Integrator::step(VectorField3D& m, const Material& mat,
             opts_.safety * std::pow(1.0 / err_norm, 1.0/5.0));
         dt_ = std::max(opts_.dt_min, dt_ * fac);
 
-        k1_valid_ = false;   // k1 was computed for the original m; still valid
-        // (We keep k1 from the start-of-step computation; no recompute needed
-        //  since m hasn't changed after a rejection.)
-        k1_valid_ = true;
-
+        // m is unchanged after a rejection, so k1 stays valid for the retry.
         if (dt_ <= opts_.dt_min)
             throw std::runtime_error(
                 "RK45: step size reached minimum — solution may be stiff");

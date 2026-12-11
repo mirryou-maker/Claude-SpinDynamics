@@ -48,10 +48,10 @@ print("Initial <m> =", mm.mean_magnetization(m))
 
 # %% [markdown]
 # ## 3. Effective Field: Exchange + Demag + Zeeman
-# Field A: θ = 170° from +x → H = (−24.6, +4.3, 0) kA/m
+# Field A: θ = 170° from +x → H = (−24.6, +4.3, 0) mT
 
 # %%
-H_ext = mm.Vec3(-24.6e3, 4.3e3, 0.0)   # A/m
+H_ext = mm.Vec3(-19576.0, 3422.0, 0.0)   # A/m = (-24.6, 4.3, 0) mT
 
 heff = mm.EffectiveFieldSum()
 heff.add(mm.DemagField(grid))

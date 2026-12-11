@@ -30,7 +30,7 @@ import matplotlib.pyplot as plt
 # %%
 grid = mm.StructuredGrid(200, 50, 1, 2.5e-9, 2.5e-9, 3.0e-9)
 mat  = mm.Material.permalloy()
-H_ext = mm.Vec3(-24.6e3, 4.3e3, 0.0)
+H_ext = mm.Vec3(-19576.0, 3422.0, 0.0)   # A/m = (-24.6, 4.3, 0) mT
 
 def make_m0(grid):
     m = mm.VectorField3D(grid)

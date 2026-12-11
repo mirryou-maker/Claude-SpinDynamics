@@ -67,19 +67,14 @@ public:
                              GReal* d_H_out) const;
 
     Vec3 H_ext() const            { return H_ext_; }
-    void set_H_ext(const Vec3& H) { H_ext_ = H; ++rev_; }
+    void set_H_ext(const Vec3& H) { H_ext_ = H; bump_revision(); }
     void set_stream(void* s) { stream_ = s; stream_owned_ = false; }
-
-    // H_ext is baked into the fused/Zeeman CUDA-graph launch args, so a change
-    // must force the integrator to re-capture the graph (see IEffectiveFieldGPU).
-    unsigned long long revision() const override { return rev_; }
 
 private:
     size_t N_;
     Vec3   H_ext_;
     void*  stream_       = nullptr;
     bool   stream_owned_ = true;
-    unsigned long long rev_ = 0;   // bumped on every set_H_ext
 };
 
 // ---------------------------------------------------------------------------
@@ -160,11 +155,11 @@ public:
     Vec3 c1()  const { return c1_; }
     Vec3 c2()  const { return c2_; }
     Vec3 c3()  const { return c3_; }
-    void set_Kc1(Real k) { Kc1_ = k; }
-    void set_Kc2(Real k) { Kc2_ = k; }
+    void set_Kc1(Real k) { Kc1_ = k; bump_revision(); }
+    void set_Kc2(Real k) { Kc2_ = k; bump_revision(); }
     void set_axes(Vec3 c1, Vec3 c2) {
         c1_ = c1; c2_ = c2;
-        c3_ = c1_.cross(c2_);
+        c3_ = c1_.cross(c2_); bump_revision();
     }
 
     // Per-cell: upload per-cell Kc1, Kc2, c1, c2 (c3=c1×c2 computed on CPU), Ms.

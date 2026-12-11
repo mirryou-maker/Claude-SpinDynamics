@@ -624,6 +624,7 @@ void ExchangeFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
 }
 
 void ExchangeFieldGPU::set_material_field(const MaterialField3D& matf) {
+    bump_revision();
     // Allocate per-cell buffers if not yet done
     if (!d_A_field_) {
         CUDA_CHECK(cudaMalloc(&d_A_field_,  N_ * sizeof(double)));
@@ -649,6 +650,7 @@ void ExchangeFieldGPU::set_material_field(const MaterialField3D& matf) {
 }
 
 void ExchangeFieldGPU::clear_material_field() {
+    bump_revision();
     if (d_A_field_)  { cudaFree(d_A_field_);  d_A_field_  = nullptr; }
     if (d_Ms_field_) { cudaFree(d_Ms_field_); d_Ms_field_ = nullptr; }
     matf_host_.reset();
@@ -658,6 +660,7 @@ void ExchangeFieldGPU::clear_material_field() {
 // Geometry mask
 // ===========================================================================
 void ExchangeFieldGPU::set_mask(const GeomMask& mask) {
+    bump_revision();
     if (!d_mask_)
         CUDA_CHECK(cudaMalloc(&d_mask_, N_ * sizeof(double)));
     std::vector<double> h_mask(N_);
@@ -671,6 +674,7 @@ void ExchangeFieldGPU::set_mask(const GeomMask& mask) {
 }
 
 void ExchangeFieldGPU::clear_mask() {
+    bump_revision();
     if (d_mask_) { cudaFree(d_mask_); d_mask_ = nullptr; }
     mask_host_.reset();
 }
@@ -679,6 +683,7 @@ void ExchangeFieldGPU::clear_mask() {
 // Region map + inter-region exchange
 // ===========================================================================
 void ExchangeFieldGPU::set_region_map(const RegionMap& rm) {
+    bump_revision();
     if (!d_region_)
         CUDA_CHECK(cudaMalloc(&d_region_, N_ * sizeof(uint8_t)));
     std::vector<uint8_t> h_r(N_);
@@ -692,6 +697,7 @@ void ExchangeFieldGPU::set_region_map(const RegionMap& rm) {
 }
 
 void ExchangeFieldGPU::clear_region_map() {
+    bump_revision();
     if (d_region_) { cudaFree(d_region_); d_region_ = nullptr; }
     rmap_host_.reset();
 }
@@ -718,6 +724,7 @@ void ExchangeFieldGPU::upload_inter_table() {
 }
 
 void ExchangeFieldGPU::set_inter_exchange(uint8_t ri, uint8_t rj, Real A_IEC) {
+    bump_revision();
     const uint8_t lo = ri < rj ? ri : rj;
     const uint8_t hi = ri < rj ? rj : ri;
     inter_A_[static_cast<uint32_t>(lo) * 256u + hi] = A_IEC;
@@ -732,6 +739,7 @@ Real ExchangeFieldGPU::inter_exchange(uint8_t ri, uint8_t rj) const {
 }
 
 void ExchangeFieldGPU::clear_inter_exchange() {
+    bump_revision();
     inter_A_.clear();
     if (d_inter_) { cudaFree(d_inter_); d_inter_ = nullptr; }
 }

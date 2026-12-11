@@ -92,6 +92,7 @@ if(MICROMAG_USE_CUDA)
         test_rare_event_gpu.cpp         # F1: resample/weights/RNG streams for splitting
         test_batched_rng_gpu.cpp        # thermal Philox streams: no cross-step overlap (v1.1.1 erratum)
         test_minimize_bb_gpu.cpp        # MinimizeBBGPU (Barzilai–Borwein) vs CPU minimize_bb
+        test_graph_staleness_gpu.cpp    # parameter changes must not replay a stale CUDA graph
     )
     target_link_libraries(unit_tests_gpu
         PRIVATE

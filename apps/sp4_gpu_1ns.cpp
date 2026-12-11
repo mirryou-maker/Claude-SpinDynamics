@@ -2,8 +2,9 @@
 // sp4_gpu_1ns.cpp -- SP#4 Field A: GPU RK4IntegratorGPU to 1 ns
 //
 // Runs the uMAG Standard Problem #4 (Field A) entirely on GPU:
-//   - Permalloy 500x125x3 nm, H_ext = (-24.6, 4.3, 0) kA/m
+//   - Permalloy 500x125x3 nm, H_ext = (-24.6, 4.3, 0) mT
 //   - RK4IntegratorGPU, dt = 5x10^-1^4 s, N = 20 000 steps = 1 ns
+//   - Initial state: S-state, relaxed in zero field from (1, 0.1, 0)
 //   - Logs <mx>(t) every 50 ps for trajectory analysis
 //   - Short CPU run (500 steps) for early-time accuracy check
 //
@@ -30,6 +31,7 @@
 #include "micromag/grid.hpp"
 #include "micromag/integrator.hpp"
 #include "micromag/material.hpp"
+#include "micromag/relax_gpu.hpp"
 #include "micromag/rk4_integrator_gpu.hpp"
 #include "micromag/zeeman.hpp"
 
@@ -53,7 +55,7 @@ static int run_main() {
     // SP#4 setup
     StructuredGrid grid(200, 50, 1, 2.5e-9, 2.5e-9, 3.0e-9);
     Material mat = Material::permalloy();
-    const Vec3 Hext{-24.6e3, 4.3e3, 0.0};
+    const Vec3 Hext{-24.6e-3 / constants::mu_0, 4.3e-3 / constants::mu_0, 0.0};  // SP#4 field A: (-24.6, 4.3, 0) mT
     const double dt      = 5e-14;    // 50 fs
     const int    N_total = 20000;    // 1 ns
     const int    N_cpu   = 500;      // early reference (25 ps)
@@ -62,6 +64,20 @@ static int run_main() {
     VectorField3D m0(grid);
     m0.set_uniform({1.0, 0.1, 0.0});
     m0.normalize();
+
+    // SP#4 starts from the zero-field S-state, not from the uniform state.
+    {
+        DemagFieldGPU    demag0(grid);
+        ExchangeFieldGPU exch0(grid);
+        ZeemanFieldGPU   zero(grid, Vec3{0.0, 0.0, 0.0});
+        RelaxGPU relax(grid);
+        relax.upload(m0);
+        relax.run(mat, demag0, exch0, zero);
+        relax.download(m0);
+        const Vec3 s = mean_m(m0);
+        std::cout << "S-state: <m> = (" << s.x << ", " << s.y << ", " << s.z << ")"
+                  << (relax.converged() ? "" : "  NOT CONVERGED") << "\n";
+    }
 
     std::cout << "=== SP#4 Field A -- GPU RK4IntegratorGPU ===\n"
               << "Grid    : " << grid.nx() << "x" << grid.ny() << "x" << grid.nz()
@@ -114,6 +130,8 @@ static int run_main() {
     VectorField3D m_tmp(grid);
     bool switched = false;
     double t_switch = -1.0;
+    double t_prev = 0.0, mx_prev = mean_m(m0).x;
+    const int switch_interval = 20;  // 1 ps, only until the first zero crossing
 
     auto wall_start = Clock::now();
 
@@ -123,6 +141,17 @@ static int run_main() {
 
     for (int k = 1; k <= N_total; ++k) {
         gpu.step(mat, demag, exch, zeeman);
+
+        // Switching time: first zero crossing of <mx>, linear interpolation.
+        if (!switched && k % switch_interval == 0) {
+            gpu.download(m_tmp);
+            const double t_ns = k * dt * 1e9, mx = mean_m(m_tmp).x;
+            if (mx < 0) {
+                switched = true;
+                t_switch = t_prev + (t_ns - t_prev) * mx_prev / (mx_prev - mx);
+            }
+            t_prev = t_ns; mx_prev = mx;
+        }
 
         if (k % log_interval == 0) {
             gpu.download(m_tmp);
@@ -134,12 +163,6 @@ static int run_main() {
                       << "   " << std::setw(10) << std::setprecision(6) << avg.x
                       << "   " << std::setw(8)  << std::setprecision(6) << avg.y
                       << "   " << std::setprecision(2) << wall << "\n";
-
-            // Detect switching (<mx> crosses 0)
-            if (!switched && avg.x < 0) {
-                switched = true;
-                t_switch = k * dt * 1e9;
-            }
         }
     }
 
@@ -166,11 +189,6 @@ static int run_main() {
               << total_wall * 1000.0 / N_total << " ms\n"
               << "  Throughput = " << std::setprecision(1)
               << N_total / total_wall << " steps/s\n";
-
-    std::cout << "\n  Note: error vs uMAG reference is expected for fixed-step RK4\n"
-              << "  at dt=5e-14 s over 1 ns. CPU and GPU give identical results\n"
-              << "  (both -0.694 at 300 ps, verified in G7 benchmark).\n"
-              << "  For uMAG reference accuracy, use adaptive RK45 or dt < 1e-14 s.\n";
 
     return 0;
 }

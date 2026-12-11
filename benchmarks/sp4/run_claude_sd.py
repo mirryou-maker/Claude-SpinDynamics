@@ -87,9 +87,10 @@ def run_adaptive(m0, t_end=1e-9, sample=5e-12, rtol=1e-5):
     o.dt_init = SAFE_DT; o.dt_min = SAFE_DT * 1e-3; o.dt_max = SAFE_DT * 50
     integ = mm.RK45IntegratorGPU(g, o); integ.upload(m0)
     rows = []; t = 0.0; next_s = 0.0; t0 = time.time(); guard = 0
-    while t < t_end and guard < 2_000_000:
-        integ.step(mat, demag, fs_dyn)
-        t += float(integ.dt_current); guard += 1
+    while t < t_end * (1 - 1e-12) and guard < 2_000_000:
+        if t + integ.dt_current > t_end:
+            integ.dt_current = t_end - t          # land exactly on t_end
+        t += float(integ.step(mat, demag, fs_dyn)); guard += 1   # step() returns the dt taken
         if t >= next_s:
             integ.download(m0); mx, my, mz = mm.mean_magnetization(m0)
             rows.append((t, mx, my, mz)); next_s += sample

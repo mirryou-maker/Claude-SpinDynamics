@@ -2,7 +2,7 @@
 Notebook 28: muMAG Standard Problem #4 GPU Full Validation
 
 SP#4 (Field A): Permalloy 500x125x3 nm, 200x50x1 cells (2.5x2.5x3 nm).
-H_ext = (-24.6, 4.3, 0) kA/m applied instantaneously at t=0.
+H_ext = (-24.6, 4.3, 0) mT applied instantaneously at t=0.
 
 muMAG reference (consensus):  <mx>(1 ns) = -0.9862,  t_switch ~ 0.175 ns
 
@@ -36,7 +36,7 @@ dx, dy, dz  = 2.5e-9, 2.5e-9, 3.0e-9
 g = mm.StructuredGrid(Nx, Ny, Nz, dx, dy, dz)
 
 mat = mm.Material.permalloy()          # Ms=860 kA/m, A=13 pJ/m, alpha=0.02
-Hx, Hy = -24.6e3, 4.3e3               # SP#4 Field A [A/m]
+Hx, Hy = -19576.0, 3422.0            # SP#4 field A, (-24.6, 4.3) mT in A/m
 
 print(f"\nSP#4 geometry: {Nx}x{Ny}x{Nz}, dx={dx*1e9:.1f}x{dy*1e9:.1f}x{dz*1e9:.1f} nm")
 print(f"  Physical: {int(Nx*dx*1e9)}x{int(Ny*dy*1e9)}x{int(Nz*dz*1e9)} nm")
