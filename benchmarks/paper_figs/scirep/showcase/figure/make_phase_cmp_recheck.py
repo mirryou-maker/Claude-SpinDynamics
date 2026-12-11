@@ -3,8 +3,10 @@
 # the 2026-12-06 recheck at a24ab7f:
 #   (a,b) full LLG, alpha=0.05, 30 ns: Claude-SD RK45IntegratorGPU vs mumax3 Run()
 #         benchmarks/recheck_72ab9b3/phase_dyn/phase_dyn_summary_a24ab7f.json
-#   (c,d) energy minimization: Claude-SD MinimizeGPU vs mumax3 Minimize()
-#         benchmarks/basin_audit/phase_a24ab7f_mx3seed_f64.json (CS)
+#   (c,d) energy minimization: Claude-SD MinimizeBBGPU vs mumax3 Minimize(),
+#         the same Barzilai-Borwein algorithm at the same default stop
+#         benchmarks/basin_audit/phase_bb_v130_mx3seed_f64.json (CS, float64;
+#         _f32.json = float32 build, reported in the stats file)
 #         benchmarks/basin_audit/mumax3_minimize_phase_cache_20260725.json (mx_min)
 # Writes phase_cmp_dyn.png (name kept; included by supplementary.tex) and
 # phase_cmp_recheck_stats.json with the agreement counts quoted in the SI.
@@ -25,10 +27,16 @@ K_values = np.linspace(0.2e6, 1.2e6, 8)
 
 dyn = json.loads((B / "recheck_72ab9b3/phase_dyn/phase_dyn_summary_a24ab7f.json").read_text())
 Q_cs_dyn, Q_mx_dyn = np.array(dyn["cs"]), np.array(dyn["mx"])
-st = json.loads((B / "basin_audit/phase_a24ab7f_mx3seed_f64.json").read_text())
-Q_cs_min = np.full((8, 8), np.nan)
-for r in st["minimize"]["rows"]:
-    Q_cs_min[r["ik"], r["jd"]] = r["Q"]
+def _q(path, kind):
+    d = json.loads(path.read_text()); Q = np.full((8, 8), np.nan)
+    for r in d[kind]["rows"]:
+        Q[r["ik"], r["jd"]] = r["Q"]
+    return d, Q
+
+
+st, Q_cs_min = _q(B / "basin_audit/phase_bb_v130_mx3seed_f64.json", "bb")
+_, Q_cs_min32 = _q(B / "basin_audit/phase_bb_v130_mx3seed_f32.json", "bb")
+old, Q_cs_relax = _q(B / "basin_audit/phase_a24ab7f_mx3seed_f64.json", "relax")
 Q_mx_min = np.array(json.loads((B / "basin_audit/mumax3_minimize_phase_cache_20260725.json").read_text())["mx_min"])
 
 
@@ -44,8 +52,11 @@ def stats(a, b):
 
 
 S = {"dynamics_alpha0.05_30ns": stats(Q_cs_dyn, Q_mx_dyn),
-     "minimize": stats(Q_cs_min, Q_mx_min),
-     "repo_head_cs": [dyn.get("repo_head"), st.get("repo_head")]}
+     "minimize_bb_f64": stats(Q_cs_min, Q_mx_min),
+     "minimize_bb_f32": stats(Q_cs_min32, Q_mx_min),
+     "bb_f32_vs_bb_f64": stats(Q_cs_min32, Q_cs_min),
+     "relaxgpu_vs_mumax3_minimize": stats(Q_cs_relax, Q_mx_min),
+     "repo_head_cs": [dyn.get("repo_head"), st.get("repo_head"), old.get("repo_head")]}
 (HERE / "phase_cmp_recheck_stats.json").write_text(json.dumps(S, indent=1))
 
 plt.rcParams.update({"font.size": 12, "axes.labelsize": 12,
@@ -59,7 +70,7 @@ ext = [(D_values[0] - dD/2)*1e3, (D_values[-1] + dD/2)*1e3,
        (K_values[0] - dK/2)*1e-6, (K_values[-1] + dK/2)*1e-6]
 panels = [(axes[0, 0], Q_cs_dyn, "(a)", "Claude-SD, LLG $\\alpha=0.05$, 30 ns"),
           (axes[0, 1], Q_mx_dyn, "(b)", "mumax3, LLG $\\alpha=0.05$, 30 ns"),
-          (axes[1, 0], Q_cs_min, "(c)", "Claude-SD, MinimizeGPU"),
+          (axes[1, 0], Q_cs_min, "(c)", "Claude-SD, MinimizeBBGPU"),
           (axes[1, 1], Q_mx_min, "(d)", "mumax3, Minimize()")]
 for ax, Q, lab, title in panels:
     ax.imshow(phase_of(Q), origin="lower", aspect="auto", extent=ext, cmap=cmap, norm=norm)

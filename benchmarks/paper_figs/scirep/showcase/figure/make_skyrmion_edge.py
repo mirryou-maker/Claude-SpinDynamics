@@ -4,15 +4,21 @@
 # Run: py -3 paper/showcase/figure/make_skyrmion_edge.py  (repo root as cwd or not)
 import sys, os, pathlib
 import numpy as np
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
+# Anaconda's MKL numpy and the Claude-SD build each ship a libiomp5md.dll; if both
+# load, the Intel OpenMP runtime aborts (OMP Error #15). Preloading the
+# interpreter's copy makes the Claude-SD module bind to the same runtime.
+_iomp = pathlib.Path(sys.prefix) / "Library" / "bin" / "libiomp5md.dll"
+if os.name == "nt" and _iomp.exists():
+    import ctypes; ctypes.CDLL(str(_iomp))
 sys.path.insert(0, str(ROOT / "build/windows-msvc-cuda/python"))
 os.add_dll_directory(r"C:/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.2/bin/x64")
 import micromag as mm
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 # ---------------- (a) skyrmion relax, p1 configuration ----------------
 Ms, A, K, alpha = 800e3, 15e-12, 0.8e6, 0.3
@@ -38,16 +44,18 @@ demag = mm.DemagFieldGPU(g); exch = mm.ExchangeFieldGPU(g)
 dmi = mm.InterfacialDMIFieldGPU(g, D); ani = mm.UniaxialAnisotropyFieldGPU(g)
 fs = mm.FieldSumGPU(); fs.add(exch); fs.add(dmi); fs.add(ani)
 # energy minimizer (the recommended path for topological states near D_c)
-# The minimised state is taken from the recheck run at a24ab7f
-# (benchmarks/recheck_72ab9b3/skyrmion_edge/recheck_panel_a.py, same parameters,
-# seed and solver) when present; otherwise it is recomputed here.
+# Barzilai-Borwein minimiser (MinimizeBBGPU = mumax3 Minimize(), default stop).
+# The minimised state is taken from the recheck run
+# (benchmarks/recheck_72ab9b3/skyrmion_edge/recheck_panel_a.py with
+# KINDS=minimize_bb, same parameters and seed) when present; otherwise it is
+# recomputed here.
 REC = ROOT / "benchmarks/recheck_72ab9b3/skyrmion_edge"
-if (REC / "m_minimize.npy").exists():
+if (REC / "m_minimize_bb.npy").exists():
     import json as _json
-    m_np = np.load(REC / "m_minimize.npy")
-    Q = _json.loads((REC / "panel_a_recheck.json").read_text())["minimize"]["Q"]
+    m_np = np.load(REC / "m_minimize_bb.npy")
+    Q = _json.loads((REC / "panel_a_recheck.json").read_text())["minimize_bb"]["Q"]
 else:
-    rel = mm.MinimizeGPU(g); o = mm.MinimizeGPUOptions()
+    rel = mm.MinimizeBBGPU(g); o = mm.MinimizeBBGPUOptions()
     rel.upload(m); rel.run(mat, demag, fs, o); rel.download(m)
     Q = float(mm.topological_charge_Q(m))
     m_np = mm.to_numpy(m)

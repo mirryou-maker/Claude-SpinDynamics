@@ -5,14 +5,33 @@
   "n": 64,
   "median_absdQ": 8.529696231367873e-06
  },
- "minimize": {
-  "class_agree": 63,
-  "absdQ_lt_0.05": 54,
+ "minimize_bb_f64": {
+  "class_agree": 62,
+  "absdQ_lt_0.05": 51,
   "n": 64,
-  "median_absdQ": 1.4712107575087785e-05
+  "median_absdQ": 1.8125296353053988e-05
+ },
+ "minimize_bb_f32": {
+  "class_agree": 62,
+  "absdQ_lt_0.05": 51,
+  "n": 64,
+  "median_absdQ": 1.7553700640476205e-05
+ },
+ "bb_f32_vs_bb_f64": {
+  "class_agree": 64,
+  "absdQ_lt_0.05": 52,
+  "n": 64,
+  "median_absdQ": 5.951888631394731e-07
+ },
+ "relaxgpu_vs_mumax3_minimize": {
+  "class_agree": 61,
+  "absdQ_lt_0.05": 53,
+  "n": 64,
+  "median_absdQ": 1.3828223030976083e-05
  },
  "repo_head_cs": [
   "a24ab7f",
+  "9601f03",
   "a24ab7f"
  ]
 }

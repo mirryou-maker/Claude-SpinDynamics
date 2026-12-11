@@ -1,0 +1,575 @@
+{
+ "what": "mumax3_tiled",
+ "repeats": 3,
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.196.07, 1920 MHz, 2100 MHz, 9251 MHz, 56, 101.65 W, 36 %, 58 MiB, 8192 MiB, P2\n",
+ "cases": [
+  {
+   "case": "8",
+   "gap_cells": 8,
+   "gap_over_size": 1,
+   "R": 16,
+   "grid_side": 64,
+   "grid_cells": 4096,
+   "chunk_steps": 1479,
+   "chunks": 5,
+   "thr_all": [
+    59286.798684023626,
+    58787.475045799074,
+    59099.974334081846
+   ],
+   "thr_rep_step_per_s": 59099.974334081846,
+   "thr_iqr": 249.6618191122834,
+   "s_per_step": 0.00027072769794373835
+  },
+  {
+   "case": "8",
+   "gap_cells": 8,
+   "gap_over_size": 1,
+   "R": 64,
+   "grid_side": 128,
+   "grid_cells": 16384,
+   "chunk_steps": 1454,
+   "chunks": 5,
+   "thr_all": [
+    234144.41115767675,
+    233377.16578026768,
+    234079.3384884084
+   ],
+   "thr_rep_step_per_s": 234079.3384884084,
+   "thr_iqr": 383.62268870454864,
+   "s_per_step": 0.00027341157238945836
+  },
+  {
+   "case": "8",
+   "gap_cells": 8,
+   "gap_over_size": 1,
+   "R": 256,
+   "grid_side": 256,
+   "grid_cells": 65536,
+   "chunk_steps": 991,
+   "chunks": 5,
+   "thr_all": [
+    630972.988265476,
+    638940.8409357106,
+    633125.6950090987
+   ],
+   "thr_rep_step_per_s": 633125.6950090987,
+   "thr_iqr": 3983.926335117314,
+   "s_per_step": 0.0004043430901921
+  },
+  {
+   "case": "8",
+   "gap_cells": 8,
+   "gap_over_size": 1,
+   "R": 1024,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 315,
+   "chunks": 5,
+   "thr_all": [
+    808582.4746598301,
+    808859.1856803407,
+    808619.880488846
+   ],
+   "thr_rep_step_per_s": 808619.880488846,
+   "thr_iqr": 138.35551025532186,
+   "s_per_step": 0.001266355211772616
+  },
+  {
+   "case": "8",
+   "gap_cells": 24,
+   "gap_over_size": 3,
+   "R": 16,
+   "grid_side": 128,
+   "grid_cells": 16384,
+   "chunk_steps": 1475,
+   "chunks": 5,
+   "thr_all": [
+    58362.23632344042,
+    58967.165514216795,
+    58871.8850301236
+   ],
+   "thr_rep_step_per_s": 58871.8850301236,
+   "thr_iqr": 302.46459538818453,
+   "s_per_step": 0.0002717765872761355
+  },
+  {
+   "case": "8",
+   "gap_cells": 24,
+   "gap_over_size": 3,
+   "R": 64,
+   "grid_side": 256,
+   "grid_cells": 65536,
+   "chunk_steps": 987,
+   "chunks": 5,
+   "thr_all": [
+    158581.61625452948,
+    158348.13946619423,
+    159284.70208448338
+   ],
+   "thr_rep_step_per_s": 158581.61625452948,
+   "thr_iqr": 468.2813091445714,
+   "s_per_step": 0.0004035776750898893
+  },
+  {
+   "case": "8",
+   "gap_cells": 24,
+   "gap_over_size": 3,
+   "R": 256,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 317,
+   "chunks": 5,
+   "thr_all": [
+    202697.56608201037,
+    203220.97853575836,
+    202978.94143241848
+   ],
+   "thr_rep_step_per_s": 202978.94143241848,
+   "thr_iqr": 261.70622687402647,
+   "s_per_step": 0.0012612145781893084
+  },
+  {
+   "case": "8",
+   "gap_cells": 24,
+   "gap_over_size": 3,
+   "R": 1024,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 77,
+   "chunks": 5,
+   "thr_all": [
+    199509.15589516747,
+    199494.28075163375,
+    199546.5461057611
+   ],
+   "thr_rep_step_per_s": 199509.15589516747,
+   "thr_iqr": 26.132677063695155,
+   "s_per_step": 0.005132596523730786
+  },
+  {
+   "case": "16",
+   "gap_cells": 16,
+   "gap_over_size": 1,
+   "R": 16,
+   "grid_side": 128,
+   "grid_cells": 16384,
+   "chunk_steps": 1473,
+   "chunks": 5,
+   "thr_all": [
+    58679.53487267695,
+    58695.82032829544,
+    59006.90718869165
+   ],
+   "thr_rep_step_per_s": 58695.82032829544,
+   "thr_iqr": 163.6861580073528,
+   "s_per_step": 0.0002725918116572756
+  },
+  {
+   "case": "16",
+   "gap_cells": 16,
+   "gap_over_size": 1,
+   "R": 64,
+   "grid_side": 256,
+   "grid_cells": 65536,
+   "chunk_steps": 990,
+   "chunks": 5,
+   "thr_all": [
+    158644.871830996,
+    158536.26175490057,
+    157927.5694813056
+   ],
+   "thr_rep_step_per_s": 158536.26175490057,
+   "thr_iqr": 358.65117484520306,
+   "s_per_step": 0.0004036931317261975
+  },
+  {
+   "case": "16",
+   "gap_cells": 16,
+   "gap_over_size": 1,
+   "R": 256,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 316,
+   "chunks": 5,
+   "thr_all": [
+    202529.89033618767,
+    202203.02372951494,
+    202330.40049804052
+   ],
+   "thr_rep_step_per_s": 202330.40049804052,
+   "thr_iqr": 163.43330333635095,
+   "s_per_step": 0.0012652572197250174
+  },
+  {
+   "case": "16",
+   "gap_cells": 16,
+   "gap_over_size": 1,
+   "R": 1024,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 77,
+   "chunks": 5,
+   "thr_all": [
+    199274.2532028798,
+    199270.02666032306,
+    199267.07298985252
+   ],
+   "thr_rep_step_per_s": 199270.02666032306,
+   "thr_iqr": 3.5901065136422403,
+   "s_per_step": 0.005138755773569082
+  },
+  {
+   "case": "16",
+   "gap_cells": 48,
+   "gap_over_size": 3,
+   "R": 16,
+   "grid_side": 256,
+   "grid_cells": 65536,
+   "chunk_steps": 990,
+   "chunks": 5,
+   "thr_all": [
+    39711.11964122516,
+    39553.67350075901,
+    39870.27405910144
+   ],
+   "thr_rep_step_per_s": 39711.11964122516,
+   "thr_iqr": 158.30027917120606,
+   "s_per_step": 0.00040290981832176746
+  },
+  {
+   "case": "16",
+   "gap_cells": 48,
+   "gap_over_size": 3,
+   "R": 64,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 317,
+   "chunks": 5,
+   "thr_all": [
+    50706.72581078047,
+    50720.574404545834,
+    50734.382166957024
+   ],
+   "thr_rep_step_per_s": 50720.574404545834,
+   "thr_iqr": 13.828178088275308,
+   "s_per_step": 0.001261815362924281
+  },
+  {
+   "case": "16",
+   "gap_cells": 48,
+   "gap_over_size": 3,
+   "R": 256,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 77,
+   "chunks": 5,
+   "thr_all": [
+    49908.82465064236,
+    49896.55971935625,
+    49893.12710050133
+   ],
+   "thr_rep_step_per_s": 49896.55971935625,
+   "thr_iqr": 7.848775070517149,
+   "s_per_step": 0.005130614243544542
+  },
+  {
+   "case": "16",
+   "gap_cells": 48,
+   "gap_over_size": 3,
+   "R": 1024,
+   "grid_side": 2048,
+   "grid_cells": 4194304,
+   "chunk_steps": 17,
+   "chunks": 5,
+   "thr_all": [
+    45663.092078107715,
+    45632.69846765713,
+    45736.04176114824
+   ],
+   "thr_rep_step_per_s": 45663.092078107715,
+   "thr_iqr": 51.671646745555336,
+   "s_per_step": 0.022425113004796646
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1,
+   "R": 16,
+   "grid_side": 256,
+   "grid_cells": 65536,
+   "chunk_steps": 994,
+   "chunks": 5,
+   "thr_all": [
+    39839.39280623697,
+    39670.81806575251,
+    39697.212155951835
+   ],
+   "thr_rep_step_per_s": 39697.212155951835,
+   "thr_iqr": 84.28737024223665,
+   "s_per_step": 0.0004030509733817947
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1,
+   "R": 64,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 317,
+   "chunks": 5,
+   "thr_all": [
+    50734.158328133366,
+    50668.99642398308,
+    50609.196336279856
+   ],
+   "thr_rep_step_per_s": 50668.99642398308,
+   "thr_iqr": 62.480995926758624,
+   "s_per_step": 0.0012630998148151
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1,
+   "R": 256,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 77,
+   "chunks": 5,
+   "thr_all": [
+    49830.05110167418,
+    49831.378575322975,
+    49831.79304991008
+   ],
+   "thr_rep_step_per_s": 49831.378575322975,
+   "thr_iqr": 0.870974117948208,
+   "s_per_step": 0.005137325262094473
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1,
+   "R": 1024,
+   "grid_side": 2048,
+   "grid_cells": 4194304,
+   "chunk_steps": 17,
+   "chunks": 5,
+   "thr_all": [
+    45660.362133860704,
+    45664.05163394932,
+    45692.51965672556
+   ],
+   "thr_rep_step_per_s": 45664.05163394932,
+   "thr_iqr": 16.07876143242902,
+   "s_per_step": 0.022424641777487365
+  },
+  {
+   "case": "32",
+   "gap_cells": 96,
+   "gap_over_size": 3,
+   "R": 16,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 321,
+   "chunks": 5,
+   "thr_all": [
+    12881.764419904726,
+    12873.738167270336,
+    12883.32371696614
+   ],
+   "thr_rep_step_per_s": 12881.764419904726,
+   "thr_iqr": 4.792774847901455,
+   "s_per_step": 0.001242065875329704
+  },
+  {
+   "case": "32",
+   "gap_cells": 96,
+   "gap_over_size": 3,
+   "R": 64,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 78,
+   "chunks": 5,
+   "thr_all": [
+    12627.31096091956,
+    12626.333231540968,
+    12628.978932888731
+   ],
+   "thr_rep_step_per_s": 12627.31096091956,
+   "thr_iqr": 1.3228506738814758,
+   "s_per_step": 0.005068379182081956
+  },
+  {
+   "case": "32",
+   "gap_cells": 96,
+   "gap_over_size": 3,
+   "R": 256,
+   "grid_side": 2048,
+   "grid_cells": 4194304,
+   "chunk_steps": 18,
+   "chunks": 5,
+   "thr_all": [
+    11528.886549523975,
+    11532.366012607026,
+    11531.036717152836
+   ],
+   "thr_rep_step_per_s": 11531.036717152836,
+   "thr_iqr": 1.7397315415255434,
+   "s_per_step": 0.02220095263587104
+  },
+  {
+   "case": "32",
+   "gap_cells": 96,
+   "gap_over_size": 3,
+   "R": 1024,
+   "grid_side": 4096,
+   "grid_cells": 16777216,
+   "chunk_steps": 10,
+   "chunks": 5,
+   "thr_all": [
+    10206.635432936215,
+    10198.238880142688,
+    10209.239167950418
+   ],
+   "thr_rep_step_per_s": 10206.635432936215,
+   "thr_iqr": 5.5001439038660465,
+   "s_per_step": 0.10032689094543457
+  },
+  {
+   "case": "64",
+   "gap_cells": 64,
+   "gap_over_size": 1,
+   "R": 16,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 320,
+   "chunks": 5,
+   "thr_all": [
+    12841.499161812972,
+    12827.958579863984,
+    12814.466404539464
+   ],
+   "thr_rep_step_per_s": 12827.958579863984,
+   "thr_iqr": 13.516378636752052,
+   "s_per_step": 0.0012472756206989288
+  },
+  {
+   "case": "64",
+   "gap_cells": 64,
+   "gap_over_size": 1,
+   "R": 64,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 78,
+   "chunks": 5,
+   "thr_all": [
+    12572.032356614469,
+    12574.930244396555,
+    12581.02484627306
+   ],
+   "thr_rep_step_per_s": 12574.930244396555,
+   "thr_iqr": 4.496244829297211,
+   "s_per_step": 0.005089491452926245
+  },
+  {
+   "case": "64",
+   "gap_cells": 64,
+   "gap_over_size": 1,
+   "R": 256,
+   "grid_side": 2048,
+   "grid_cells": 4194304,
+   "chunk_steps": 17,
+   "chunks": 5,
+   "thr_all": [
+    11493.250929069125,
+    11494.585520493405,
+    11496.480825396138
+   ],
+   "thr_rep_step_per_s": 11494.585520493405,
+   "thr_iqr": 1.6149481635075063,
+   "s_per_step": 0.022271355460671816
+  },
+  {
+   "case": "64",
+   "gap_cells": 64,
+   "gap_over_size": 1,
+   "R": 1024,
+   "grid_side": 4096,
+   "grid_cells": 16777216,
+   "chunk_steps": 10,
+   "chunks": 5,
+   "thr_all": [
+    10183.374924655493,
+    10181.65513961775,
+    10183.40196690291
+   ],
+   "thr_rep_step_per_s": 10183.374924655493,
+   "thr_iqr": 0.8734136425809993,
+   "s_per_step": 0.1005560541152954
+  },
+  {
+   "case": "64",
+   "gap_cells": 192,
+   "gap_over_size": 3,
+   "R": 16,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 78,
+   "chunks": 5,
+   "thr_all": [
+    3159.9359379208754,
+    3159.61092024174,
+    3159.2138943113414
+   ],
+   "thr_rep_step_per_s": 3159.61092024174,
+   "thr_iqr": 0.36102180476700596,
+   "s_per_step": 0.0050639146413558565
+  },
+  {
+   "case": "64",
+   "gap_cells": 192,
+   "gap_over_size": 3,
+   "R": 64,
+   "grid_side": 2048,
+   "grid_cells": 4194304,
+   "chunk_steps": 18,
+   "chunks": 5,
+   "thr_all": [
+    2885.2648483555054,
+    2885.0874010128714,
+    2884.4077901198325
+   ],
+   "thr_rep_step_per_s": 2885.0874010128714,
+   "thr_iqr": 0.42852911783620584,
+   "s_per_step": 0.02218303680419922
+  },
+  {
+   "case": "64",
+   "gap_cells": 192,
+   "gap_over_size": 3,
+   "R": 256,
+   "grid_side": 4096,
+   "grid_cells": 16777216,
+   "chunk_steps": 10,
+   "chunks": 5,
+   "thr_all": [
+    2550.519735151539,
+    2549.22740786838,
+    2553.7012051468546
+   ],
+   "thr_rep_step_per_s": 2550.519735151539,
+   "thr_iqr": 2.236898639237552,
+   "s_per_step": 0.10037169933319091
+  },
+  {
+   "case": "64",
+   "gap_cells": 192,
+   "gap_over_size": 3,
+   "R": 1024,
+   "grid_side": 8192,
+   "grid_cells": 67108864,
+   "skipped": "grid 8192^2 > MAX_CELLS"
+  }
+ ],
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.196.07, 1920 MHz, 2100 MHz, 9251 MHz, 62, 208.46 W, 100 %, 58 MiB, 8192 MiB, P2\n"
+}

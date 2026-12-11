@@ -26,6 +26,8 @@ Usage:
   D:/anaconda3/python.exe sp1_crosscheck.py mx3        # mumax3 stage only (writes seeds)
   D:/anaconda3/python.exe sp1_crosscheck.py cs_cpu     # Claude-SD CPU float64 stage (used for
                                                        #   the data file; needs seeds)
+  D:/anaconda3/python.exe sp1_crosscheck.py cs_bb      # Claude-SD Barzilai-Borwein stage (CPU
+                                                       #   minimize_bb + GPU MinimizeBBGPU, float64)
   D:/anaconda3/python.exe sp1_crosscheck.py cs         # Claude-SD GPU stage (MinimizeGPU/RelaxGPU;
                                                        #   very slow on a shared GPU -- not used)
 GPU spot check (RelaxGPU, L=110/120, Ms=800): _mx3_sp1/crosscheck/gpu_spotcheck.json --
@@ -272,6 +274,82 @@ def run_cs_stage(res):
 
 
 # ---------------------------------------------------------------------------
+# Claude-SD Barzilai-Borwein stage (mumax3 Minimize() algorithm, default stop)
+# ---------------------------------------------------------------------------
+def cs_bb_cpu_job(args):
+    """micromag.minimize_bb (CPU float64) from the mumax3 minimize() seed OVF,
+    at mumax3's default MinimizerStop=1e-6 / MinimizerSamples=10."""
+    Ms, L, seed = args
+    mm = load_mm_cpu()
+    N = int(round(L * 1e-9 / D))
+    g = mm.StructuredGrid(N, N, NZ, D, D, D)
+    mat = mm.Material()
+    mat.Ms = Ms; mat.A_exchange = AEX; mat.K_uniaxial = 0.0; mat.alpha = ALPHA
+    ex = mm.ExchangeField(); dm = mm.DemagField(g)
+    h = mm.EffectiveFieldSum(); h.add(ex); h.add(dm)
+    arr0 = read_ovf(WORK / f"sp1_{tag(Ms)}_minimize.out" / f"seed_{seed}_L{L:03d}.ovf")
+    arr0 /= np.linalg.norm(arr0, axis=-1, keepdims=True)
+    m = mm.VectorField3D(g); mm.from_numpy(m, arr0)
+    o = mm.MinimizeBBOptions()
+    t0 = time.perf_counter()
+    rr = mm.minimize_bb(m, mat, h, o); steps = rr.steps
+    wall = time.perf_counter() - t0
+    Ed = dm.energy(m, mat); Ex = ex.energy(m, mat)
+    lab, mavg, mzmax = classify(np.asarray(mm.to_numpy(m)))
+    return (tag(Ms), "minimize_bb_cpu", f"{seed}_L{L}", {
+        "E_aJ": (Ed + Ex) * 1e18, "E_demag_aJ": Ed * 1e18, "E_exch_aJ": Ex * 1e18,
+        "branch": lab, "m_avg": mavg, "mz_max": mzmax, "steps": int(steps),
+        "max_torque_A_per_m": float(mm.max_torque(m, mat, h)),
+        "converged": bool(rr.converged), "wall_s": wall})
+
+
+def run_cs_bb_stage(res, workers=6):
+    from concurrent.futures import ProcessPoolExecutor
+    jobs = sorted([(Ms, L, seed) for Ms in MS_LIST for L in L_NM for seed in SEEDS],
+                  key=lambda j: -j[1])
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        for t, solver, key, rec in ex.map(cs_bb_cpu_job, jobs):
+            blk = res.setdefault("claude_sd", {}).setdefault(t, {}).setdefault(
+                solver, {"backend": "CPU float64 (micromag.minimize_bb, BB = mumax3 Minimize)",
+                         "points": {}})
+            blk["points"][key] = rec
+            print(f"[Claude-SD bb cpu] {t} {key}: E={rec['E_aJ']:.4f} aJ ({rec['branch']}, "
+                  f"{rec['steps']} steps)", flush=True)
+            OUT_JSON.write_text(json.dumps(res, indent=1), encoding="utf-8")
+    # GPU float64 MinimizeBBGPU (same seeds, same stop)
+    mm = load_mm()
+    for Ms in MS_LIST:
+        mat = mm.Material()
+        mat.Ms = Ms; mat.A_exchange = AEX; mat.K_uniaxial = 0.0; mat.alpha = ALPHA
+        rec = {}
+        for L in L_NM:
+            N = int(round(L * 1e-9 / D))
+            g = mm.StructuredGrid(N, N, NZ, D, D, D)
+            demag = mm.DemagFieldGPU(g); exch = mm.ExchangeFieldGPU(g)
+            fields = mm.FieldSumGPU(); fields.add(exch)
+            for seed in SEEDS:
+                arr0 = read_ovf(WORK / f"sp1_{tag(Ms)}_minimize.out" / f"seed_{seed}_L{L:03d}.ovf")
+                arr0 /= np.linalg.norm(arr0, axis=-1, keepdims=True)
+                m = mm.VectorField3D(g); mm.from_numpy(m, arr0)
+                r = mm.MinimizeBBGPU(g); o = mm.MinimizeBBGPUOptions()
+                t0 = time.perf_counter()
+                r.upload(m); steps = r.run(mat, demag, fields, o); r.download(m)
+                wall = time.perf_counter() - t0
+                Ed = demag.energy(m, mat); Ex = exch.energy(m, mat)
+                lab, mavg, mzmax = classify(np.asarray(mm.to_numpy(m)))
+                rec[f"{seed}_L{L}"] = {"E_aJ": (Ed + Ex) * 1e18, "E_demag_aJ": Ed * 1e18,
+                                       "E_exch_aJ": Ex * 1e18, "branch": lab, "m_avg": mavg,
+                                       "mz_max": mzmax, "steps": int(steps),
+                                       "max_torque_A_per_m": float(r.max_torque),
+                                       "converged": bool(r.converged), "wall_s": wall}
+                print(f"[Claude-SD bb gpu] {tag(Ms)} {seed}_L{L}: E={rec[f'{seed}_L{L}']['E_aJ']:.4f} aJ "
+                      f"({lab}, {steps} steps)", flush=True)
+        res["claude_sd"][tag(Ms)]["minimize_bb_gpu"] = {
+            "backend": "GPU float64 (MinimizeBBGPU, BB = mumax3 Minimize)", "points": rec}
+        OUT_JSON.write_text(json.dumps(res, indent=1), encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
 def crossing(L, Es, Ev):
     L = np.asarray(L, float); dE = np.asarray(Ev) - np.asarray(Es)
     idx = np.where(np.diff(np.sign(dE)) != 0)[0]
@@ -323,6 +401,8 @@ if __name__ == "__main__":
         run_cs_stage(res)
     if stage in ("all", "cs_cpu"):
         run_cs_cpu_stage(res)
+    if stage in ("all", "cs_bb"):
+        run_cs_bb_stage(res)
     summarize(res)
     OUT_JSON.write_text(json.dumps(res, indent=1), encoding="utf-8")
     print(f"wrote {OUT_JSON}")

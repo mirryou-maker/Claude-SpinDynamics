@@ -1,0 +1,98 @@
+=== idle start 2026-12-10T14:10:26+09:00
+[local] 2026-12-10T14:10:26  CPU 17.3% (<= 15.0%)  -> BUSY
+  GPU0: util 0.0%  mem 756.0 MiB
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.3.0 local throughput retime (Table 2/S5))
+0 %, 756 MiB, 35, 195 MHz
+=== Claude-SD (4 builds)
+build       scenario     cells   ms/step   ms/eval      IQR
+------------------------------------------------------------
+cuFFT_f64   S2           10000     0.613     0.153    0.004
+cuFFT_f64   S1           65536     3.762     0.940    0.001
+cuFFT_f64   X1          129600    11.860     2.965    0.033
+cuFFT_f64   X2          200704    15.765     3.941    0.004
+cuFFT_f64   X3          262144    17.939     4.485    0.002
+cuFFT_f64   X4          409600    37.755     9.439    0.007
+cuFFT_f64   S3          540000    60.746    15.187    0.006
+cuFFT_f64   S5         2500000   271.743    67.936    0.015
+cuFFT_f32   S2           10000     0.163     0.041    0.001
+cuFFT_f32   S1           65536     0.596     0.149    0.003
+cuFFT_f32   X1          129600     1.361     0.340    0.001
+cuFFT_f32   X2          200704     2.282     0.570    0.002
+cuFFT_f32   X3          262144     2.688     0.672    0.002
+cuFFT_f32   X4          409600     5.208     1.302    0.000
+cuFFT_f32   S3          540000     7.681     1.920    0.001
+cuFFT_f32   S5         2500000    49.744    12.436    0.002
+VkFFT_f64   S2           10000     0.997     0.249    0.016
+VkFFT_f64   S1           65536     4.047     1.012    0.009
+VkFFT_f64   X1          129600     8.732     2.183    0.014
+VkFFT_f64   X2          200704    13.047     3.262    0.005
+VkFFT_f64   X3          262144    15.799     3.950    0.014
+VkFFT_f64   X4          409600    27.265     6.816    0.018
+VkFFT_f64   S3          540000    39.706     9.927    0.004
+VkFFT_f64   S5         2500000   207.358    51.840    0.228
+VkFFT_f32   S2           10000     0.655     0.164    0.007
+VkFFT_f32   S1           65536     1.164     0.291    0.008
+VkFFT_f32   X1          129600     1.758     0.439    0.005
+VkFFT_f32   X2          200704     2.469     0.617    0.013
+VkFFT_f32   X3          262144     3.515     0.879    0.008
+VkFFT_f32   X4          409600     7.988     1.997    0.006
+VkFFT_f32   S3          540000    10.906     2.726    0.011
+VkFFT_f32   S5         2500000    51.737    12.934    0.045
+
+appended to D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\results\all_solvers_v130_20261209.json
+=== idle after-cs 2026-12-10T14:44:53+09:00
+[local] 2026-12-10T14:44:53  CPU 15.0% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 762.0 MiB
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.3.0 local throughput retime (Table 2/S5))
+0 %, 762 MiB, 46, 195 MHz
+=== mumax3 + MuMax-CO
+solver    scenario    cells   ms/step   ms/eval      IQR  (RK4 f32, 5 reps)
+----------------------------------------------------------------------
+mumax3    S2          10000     0.883     0.221    0.009
+mumax-co  S2          10000     0.840     0.210    0.007
+mumax3    S1          65536     1.157     0.289    0.013
+mumax-co  S1          65536     1.113     0.278    0.005
+mumax3    X1         129600     1.540     0.385    0.004
+mumax-co  X1         129600     1.497     0.374    0.004
+mumax3    X2         200704     1.999     0.500    0.015
+mumax-co  X2         200704     1.963     0.491    0.012
+mumax3    X3         262144     2.142     0.536    0.046
+mumax-co  X3         262144     2.137     0.534    0.022
+mumax3    X4         409600     3.741     0.935    0.054
+mumax-co  X4         409600     3.752     0.938    0.031
+mumax3    S3         540000     6.407     1.602    0.146
+mumax-co  S3         540000     6.246     1.561    0.157
+mumax3    S5        2500000    45.507    11.377    4.032
+mumax-co  S5        2500000    43.881    10.970    0.739
+
+appended to D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\results\all_solvers_v130_20261209.json
+=== idle after-mumax 2026-12-10T15:00:56+09:00
+[local] 2026-12-10T15:00:57  CPU 14.2% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 762.0 MiB
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.3.0 local throughput retime (Table 2/S5))
+0 %, 762 MiB, 45, 195 MHz
+=== mumax+
+mumax+ 1.2.1  precision=f32  (DormandPrince fixed-dt, 6 evals/step)
+scenario     cells   ms/step   ms/eval      IQR
+--------------------------------------------------
+S2           10000     3.549     0.592    0.147
+S1           65536     4.436     0.739    0.031
+X1          129600     5.756     0.959    0.027
+X2          200704     7.811     1.302    0.085
+X3          262144     8.401     1.400    0.153
+X4          409600    13.404     2.234    0.347
+S3          540000    19.112     3.185    0.139
+S5         2500000   110.534    18.422    0.694
+
+appended to D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\results\all_solvers_v130_20261209.json
+=== idle after-mumaxplus 2026-12-10T15:01:47+09:00
+[local] 2026-12-10T15:01:47  CPU 14.5% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 762.0 MiB
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.3.0 local throughput retime (Table 2/S5))
+0 %, 762 MiB, 44, 195 MHz
+=== idle end 2026-12-10T15:01:55+09:00
+[local] 2026-12-10T15:01:55  CPU 14.7% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 762.0 MiB
+  lock: D:/Claude-Code-R/Claude-SpinDynamics (Claude-SD v1.3.0 local throughput retime (Table 2/S5))
+0 %, 762 MiB, 42, 195 MHz
+=== DONE 2026-12-10T15:02:02+09:00

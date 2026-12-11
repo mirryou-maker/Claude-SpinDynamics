@@ -2,6 +2,10 @@
 
 # Fair comparison of replica batching (best-vs-best) — 2026-12-01
 
+> **Current data (Claude-SD v1.3.0, 2026-12-09 and 2026-12-11): `results_v130/`.** `run_timing_v130.sh` ran the
+> measurements, `compare_v130.py` compares them with the earlier campaigns described below, and
+> `make_table_s10.py` writes the rows of SI Table S10. The text below documents the 2026-12-01 campaigns.
+
 Purpose: the manuscript (`paper/tex/main.tex`, abstract line 63, main text lines 440–470) states that replica batching is
 43–155× (RTX 5060 Ti) / 30–74× (RTX 3070 Ti) faster than "single-replica (R=1) run time × R",
 i.e. relative to **sequential execution**. We compared it, on the same GPU, with the stronger alternatives

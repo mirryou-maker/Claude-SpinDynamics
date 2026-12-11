@@ -1,0 +1,89 @@
+== idle start 2026-12-09T16:35:13+09:00
+NVIDIA GeForce RTX 3070 Ti, 580.196.07, 0 %, 58 MiB, 43, 210 MHz
+top - 16:35:13 up  8:20,  2 users,  load average: 0.96, 0.36, 0.82
+Tasks: 387 total,   1 running, 386 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  15829.8 total,    277.0 free,   1411.0 used,  14473.7 buff/cache     
+2026-12-09T16:34:21+09:00 synced from master 8bfeead (code = b21fcb9; builds from 12-09 08:16 valid)
+=== crosssolver
+
+grid       cells  dim    CS_f64    CS_f32    mumax3  f32/mmx  f64/mmx
+-------------------------------------------------------------------------------
+S2         10000   2D     0.616     0.165     0.323     0.51     1.91
+C0         10000   3D     0.855     0.218     0.359     0.61     2.38
+C1         16384   3D     1.249     0.269     0.420     0.64     2.98
+C2         32400   3D     3.608     0.488     0.555     0.88     6.50
+C3         50176   3D     4.745     0.887     0.771     1.15     6.16
+S1         65536   3D     4.521     0.974     0.784     1.24     5.77
+X1        129600   3D    13.686     2.041     1.551     1.32     8.82
+X3        262144   3D    19.265     4.169     3.313     1.26     5.81
+S3        540000   3D    64.160     9.094     8.115     1.12     7.91
+S5       2500000   3D   293.459    40.936    35.173     1.16     8.34
+
+ratio < 1.0 => Claude-SD faster than mumax3 (same grid, same host).
+
+wrote benchmarks/results/ubuntu98_3070ti/crosssolver_3070ti_20261209_v130.json
+== idle after-cross 2026-12-09T17:00:47+09:00
+NVIDIA GeForce RTX 3070 Ti, 580.196.07, 100 %, 58 MiB, 68, 1905 MHz
+top - 17:00:47 up  8:46,  2 users,  load average: 1.00, 1.00, 1.00
+Tasks: 366 total,   1 running, 365 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.0 us,  0.5 sy,  0.0 ni, 99.5 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  15829.8 total,   1063.8 free,   1404.0 used,  13687.6 buff/cache     
+=== magnum.np
+2026-12-09 17:00:51  magnum.np:INFO [1;37;32mmagnum.np 2.2.0 (benchmarks/run_throughput_magnumnp.py f32 S1 S2 S3 S5)[0m
+magnum.np 2.2.0  torch 2.14.1+cu126  precision=f32  GPU=NVIDIA GeForce RTX 3070 Ti
+scenario     cells   ms/eval      IQR
+2026-12-09 17:00:51  magnum.np:INFO [1;37;32m[State] running on device: cuda:0 (dtype = float32)[0m
+2026-12-09 17:00:51  magnum.np:INFO [1;37;32m[Mesh] 128x128x4 (dx= 3e-09 x 3e-09 x 3e-09)[0m
+2026-12-09 17:00:51  magnum.np:INFO [1;37;32m[LLGSolver] using RKF45 solver (atol = 1e-05)[0m
+2026-12-09 17:00:52  magnum.np:INFO [DEMAG]: Time calculation of demag kernel = 0.19084525108337402 s
+S1           65536     0.705    0.002
+2026-12-09 17:00:55  magnum.np:INFO [1;37;32m[State] running on device: cuda:0 (dtype = float32)[0m
+2026-12-09 17:00:55  magnum.np:INFO [1;37;32m[Mesh] 200x50x1 (dx= 3e-09 x 3e-09 x 3e-09)[0m
+2026-12-09 17:00:55  magnum.np:INFO [1;37;32m[LLGSolver] using RKF45 solver (atol = 1e-05)[0m
+2026-12-09 17:00:55  magnum.np:INFO [DEMAG]: Time calculation of demag kernel = 0.12118220329284668 s
+S2           10000     0.555    0.001
+2026-12-09 17:00:59  magnum.np:INFO [1;37;32m[State] running on device: cuda:0 (dtype = float32)[0m
+2026-12-09 17:00:59  magnum.np:INFO [1;37;32m[Mesh] 300x300x6 (dx= 3e-09 x 3e-09 x 3e-09)[0m
+2026-12-09 17:00:59  magnum.np:INFO [1;37;32m[LLGSolver] using RKF45 solver (atol = 1e-05)[0m
+2026-12-09 17:00:59  magnum.np:INFO [DEMAG]: Time calculation of demag kernel = 0.18725824356079102 s
+S3          540000     5.273    0.002
+2026-12-09 17:01:04  magnum.np:INFO [1;37;32m[State] running on device: cuda:0 (dtype = float32)[0m
+2026-12-09 17:01:04  magnum.np:INFO [1;37;32m[Mesh] 500x500x10 (dx= 3e-09 x 3e-09 x 3e-09)[0m
+2026-12-09 17:01:04  magnum.np:INFO [1;37;32m[LLGSolver] using RKF45 solver (atol = 1e-05)[0m
+2026-12-09 17:01:05  magnum.np:INFO [DEMAG]: Time calculation of demag kernel = 0.4073967933654785 s
+S5         2500000    21.896    0.006
+
+appended to ~/repos/csd_v130/benchmarks/results/ubuntu98_3070ti/magnumnp_records_20261209_v130.json
+2026-12-09 17:01:11  magnum.np:INFO [1;37;32mmagnum.np 2.2.0 (benchmarks/run_throughput_magnumnp.py f64 S1 S2 S3 S5)[0m
+magnum.np 2.2.0  torch 2.14.1+cu126  precision=f64  GPU=NVIDIA GeForce RTX 3070 Ti
+scenario     cells   ms/eval      IQR
+2026-12-09 17:01:11  magnum.np:INFO [1;37;32m[State] running on device: cuda:0 (dtype = float64)[0m
+2026-12-09 17:01:11  magnum.np:INFO [1;37;32m[Mesh] 128x128x4 (dx= 3e-09 x 3e-09 x 3e-09)[0m
+2026-12-09 17:01:11  magnum.np:INFO [1;37;32m[LLGSolver] using RKF45 solver (atol = 1e-05)[0m
+2026-12-09 17:01:12  magnum.np:INFO [DEMAG]: Time calculation of demag kernel = 0.14898133277893066 s
+S1           65536     2.191    0.000
+2026-12-09 17:01:16  magnum.np:INFO [1;37;32m[State] running on device: cuda:0 (dtype = float64)[0m
+2026-12-09 17:01:16  magnum.np:INFO [1;37;32m[Mesh] 200x50x1 (dx= 3e-09 x 3e-09 x 3e-09)[0m
+2026-12-09 17:01:16  magnum.np:INFO [1;37;32m[LLGSolver] using RKF45 solver (atol = 1e-05)[0m
+2026-12-09 17:01:16  magnum.np:INFO [DEMAG]: Time calculation of demag kernel = 0.10303401947021484 s
+S2           10000     0.610    0.001
+2026-12-09 17:01:20  magnum.np:INFO [1;37;32m[State] running on device: cuda:0 (dtype = float64)[0m
+2026-12-09 17:01:20  magnum.np:INFO [1;37;32m[Mesh] 300x300x6 (dx= 3e-09 x 3e-09 x 3e-09)[0m
+2026-12-09 17:01:20  magnum.np:INFO [1;37;32m[LLGSolver] using RKF45 solver (atol = 1e-05)[0m
+2026-12-09 17:01:20  magnum.np:INFO [DEMAG]: Time calculation of demag kernel = 0.15105557441711426 s
+S3          540000    22.209    0.001
+2026-12-09 17:01:31  magnum.np:INFO [1;37;32m[State] running on device: cuda:0 (dtype = float64)[0m
+2026-12-09 17:01:31  magnum.np:INFO [1;37;32m[Mesh] 500x500x10 (dx= 3e-09 x 3e-09 x 3e-09)[0m
+2026-12-09 17:01:31  magnum.np:INFO [1;37;32m[LLGSolver] using RKF45 solver (atol = 1e-05)[0m
+2026-12-09 17:01:31  magnum.np:INFO [DEMAG]: Time calculation of demag kernel = 0.36574578285217285 s
+S5         2500000    92.432    0.001
+
+appended to ~/repos/csd_v130/benchmarks/results/ubuntu98_3070ti/magnumnp_records_20261209_v130.json
+== idle end 2026-12-09T17:01:42+09:00
+NVIDIA GeForce RTX 3070 Ti, 580.196.07, 0 %, 58 MiB, 57, 1920 MHz
+top - 17:01:42 up  8:47,  2 users,  load average: 1.00, 1.01, 1.00
+Tasks: 367 total,   1 running, 366 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  0.5 us,  0.0 sy,  0.0 ni, 99.5 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  15829.8 total,   1781.4 free,   1369.6 used,  13004.5 buff/cache     
+BENCH_DONE

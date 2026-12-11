@@ -1,0 +1,83 @@
+{
+ "what": "mumax3_single",
+ "repeats": 5,
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 2060, 595.112.07, 1860 MHz, 2115 MHz, 7000 MHz, 72, 74.09 W, 99 %, 5 MiB, 6144 MiB, P0\n",
+ "cases": [
+  {
+   "case": "8",
+   "cells": 64,
+   "chunk_steps": 900,
+   "chunks": 10,
+   "thr_all": [
+    4496.227687541852,
+    4534.08642125968,
+    4516.720562020898,
+    4443.0150992243825,
+    4509.830265809336
+   ],
+   "thr_rep_step_per_s": 4509.830265809336,
+   "thr_iqr": 20.492874479045895
+  },
+  {
+   "case": "16",
+   "cells": 256,
+   "chunk_steps": 893,
+   "chunks": 10,
+   "thr_all": [
+    4502.785119163186,
+    4505.598472564908,
+    4475.355311225759,
+    4510.386099944401,
+    4502.19894995948
+   ],
+   "thr_rep_step_per_s": 4502.785119163186,
+   "thr_iqr": 3.3995226054275918
+  },
+  {
+   "case": "32",
+   "cells": 1024,
+   "chunk_steps": 857,
+   "chunks": 10,
+   "thr_all": [
+    4302.104086086161,
+    4305.48447021134,
+    4304.651248402305,
+    4287.311136837098,
+    4304.571861669533
+   ],
+   "thr_rep_step_per_s": 4304.571861669533,
+   "thr_iqr": 2.54716231614384
+  },
+  {
+   "case": "64",
+   "cells": 4096,
+   "chunk_steps": 748,
+   "chunks": 10,
+   "thr_all": [
+    3765.29901845181,
+    3764.1596843679013,
+    3760.0683810180353,
+    3766.340924424426,
+    3762.4244517462203
+   ],
+   "thr_rep_step_per_s": 3764.1596843679013,
+   "thr_iqr": 2.8745667055895865
+  },
+  {
+   "case": "128",
+   "cells": 16384,
+   "chunk_steps": 675,
+   "chunks": 10,
+   "thr_all": [
+    3393.638170259239,
+    3390.971336065285,
+    3389.1186883069963,
+    3392.357680363244,
+    3391.8634722199927
+   ],
+   "thr_rep_step_per_s": 3391.8634722199927,
+   "thr_iqr": 1.3863442979591127
+  }
+ ],
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 2060, 595.112.07, 1875 MHz, 2115 MHz, 7000 MHz, 67, 89.32 W, 92 %, 5 MiB, 6144 MiB, P0\n"
+}
