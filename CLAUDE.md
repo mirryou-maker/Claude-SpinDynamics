@@ -13,7 +13,7 @@ cmake --preset windows-msvc
 # Build
 cmake --build build/windows-msvc --config Release
 
-# Run all CPU tests (87 tests)
+# Run all CPU tests (270 tests)
 ctest --preset windows-msvc
 
 # Run a specific test tag
@@ -32,7 +32,7 @@ cmake --preset windows-msvc-cuda
 # Build
 cmake --build build/windows-msvc-cuda --config Release
 
-# Run GPU tests (118 tests)
+# Run GPU tests (177 tests)
 .\build\windows-msvc-cuda\bin\Release\unit_tests_gpu.exe
 
 # Run µMAG benchmarks
@@ -49,7 +49,7 @@ cmake --build build/windows-msvc-cuda --config Release
 #              pip install --user "pybind11>=2.12,<4" numpy  # Catch2 auto-fetched
 cmake --preset linux-gcc
 cmake --build build/linux-gcc -j$(nproc)
-./build/linux-gcc/bin/unit_tests                        # 231/232 pass (1 MFM peak-loc, FFTW-sensitive)
+./build/linux-gcc/bin/unit_tests                        # all but 1 pass (MFM peak-loc, FFTW-sensitive)
 ```
 
 FFTW resolves via pkg-config (`libfftw3` + `libfftw3_threads`) when no
@@ -304,8 +304,8 @@ results = mm.parameter_sweep(fn, {"D": D_vals, "K": K_vals}, n_jobs=4)
 
 ## Test structure
 
-**CPU** (`tests/unit_tests`, 232 tests): Catch2 v3, tags below.  
-**GPU** (`tests/unit_tests_gpu`, 118 tests): same runner, all tagged `[gpu]`.
+**CPU** (`tests/unit_tests`, 270 tests): Catch2 v3, tags below.  
+**GPU** (`tests/unit_tests_gpu`, 177 tests): same runner, all tagged `[gpu]`.
 
 | Tag | Scope |
 |-----|-------|

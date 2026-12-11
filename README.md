@@ -66,7 +66,7 @@ is mechanical rather than structural:
 - **AMD (ROCm/HIP)** — a HIP backend arm ships in the seam headers
   (`MICROMAG_GPU_BACKEND=hip`). Its runtime, launch, and RNG paths are **validated
   today via HIP-over-CUDA** (`hipcc`, `HIP_PLATFORM=nvidia`); see
-  `tests/hip_seam_check.cpp`. Native AMD (rocFFT/rocRAND) bring-up is in progress.
+  `tests/hip_seam_check.cpp`. No native AMD (rocFFT/rocRAND) build has been made or tested yet.
 - **Intel (oneAPI/SYCL)** — planned via SYCL (AdaptiveCpp/DPC++), which also runs
   on CPU and NVIDIA, so most of it can be validated without Intel silicon.
 
@@ -115,14 +115,14 @@ Full cross-solver numbers (incl. OOMMF f64 anchor) are in
 ```powershell
 cmake --preset windows-msvc
 cmake --build build/windows-msvc --config Release
-ctest --preset windows-msvc   # 232 tests
+ctest --preset windows-msvc   # 270 tests
 ```
 
 ### GPU build (CUDA required)
 ```powershell
 cmake --preset windows-msvc-cuda
 cmake --build build/windows-msvc-cuda --config Release
-.\build\windows-msvc-cuda\bin\Release\unit_tests_gpu.exe   # 113 tests
+.\build\windows-msvc-cuda\bin\Release\unit_tests_gpu.exe   # 177 tests
 ```
 
 ### Linux / WSL build (CPU)
@@ -131,7 +131,7 @@ cmake --build build/windows-msvc-cuda --config Release
 #                pip install --user "pybind11>=2.12,<4" numpy   # Catch2 auto-fetched
 cmake --preset linux-gcc
 cmake --build build/linux-gcc -j$(nproc)
-./build/linux-gcc/bin/unit_tests                        # 231/232 pass*
+./build/linux-gcc/bin/unit_tests                        # all but one test*
 ```
 FFTW is found via pkg-config and pybind11 via `python -m pybind11 --cmakedir`
 when no CMake config package is present (`linux-gcc-cuda` adds the CUDA backend
@@ -147,7 +147,7 @@ portability defect.*
 #                  python3 -m venv .venv && .venv/bin/pip install numpy pybind11 pytest
 cmake --preset macos-clang
 cmake --build build/macos-clang -j"$(sysctl -n hw.ncpu)"
-./build/macos-clang/bin/unit_tests                      # all 242 pass (verified on M-series, AppleClang 21)
+./build/macos-clang/bin/unit_tests                      # 242/242 at commit 36b9c95 (verified on M-series, AppleClang 21)
 export PYTHONPATH=$PWD:$PWD/build/macos-clang/python    # then: python -c "import micromag"
 ```
 AppleClang ships no OpenMP, so the preset points `OpenMP_ROOT` at Homebrew's

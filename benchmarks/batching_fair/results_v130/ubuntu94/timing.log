@@ -1,0 +1,320 @@
++ CSD_PY=~/work/bfair130/csd/build/linux-gcc-cuda/python
++ python bench_csd.py batched results/csd_batched_f64.json
+ macro R=    1 n= 67514     10.24 us/step 9.763e+04 rep*step/s
+ macro R=   16 n= 94596     10.28 us/step 1.556e+06 rep*step/s
+ macro R=   64 n= 79782     12.28 us/step 5.211e+06 rep*step/s
+ macro R=  256 n= 26952     36.95 us/step 6.929e+06 rep*step/s
+ macro R= 1024 n= 26554     37.05 us/step 2.764e+07 rep*step/s
+     8 R=    1 n= 12608     78.65 us/step 1.271e+04 rep*step/s
+     8 R=   16 n=  8161    121.76 us/step 1.314e+05 rep*step/s
+     8 R=   64 n=  6727    148.36 us/step 4.314e+05 rep*step/s
+     8 R=  256 n=  2548    389.17 us/step 6.578e+05 rep*step/s
+     8 R= 1024 n=   745   1337.03 us/step 7.659e+05 rep*step/s
+    16 R=    1 n=  7101    140.75 us/step 7.105e+03 rep*step/s
+    16 R=   16 n=  5881    169.12 us/step 9.461e+04 rep*step/s
+    16 R=   64 n=  2161    459.39 us/step 1.393e+05 rep*step/s
+    16 R=  256 n=   640   1548.38 us/step 1.653e+05 rep*step/s
+    16 R= 1024 n=   167   5913.61 us/step 1.732e+05 rep*step/s
+    32 R=    1 n=  6009    166.32 us/step 6.012e+03 rep*step/s
+    32 R=   16 n=  1976    502.71 us/step 3.183e+04 rep*step/s
+    32 R=   64 n=   583   1702.46 us/step 3.759e+04 rep*step/s
+    32 R=  256 n=   153   6431.18 us/step 3.981e+04 rep*step/s
+    32 R= 1024 n=    50  25383.71 us/step 4.034e+04 rep*step/s
+    64 R=    1 n=  4164    239.46 us/step 4.176e+03 rep*step/s
+    64 R=   16 n=   468   2123.56 us/step 7.535e+03 rep*step/s
+    64 R=   64 n=   124   8003.40 us/step 7.997e+03 rep*step/s
+    64 R=  256 n=    50  31784.71 us/step 8.054e+03 rep*step/s
+    64 R= 1024 n=    50 126700.12 us/step 8.082e+03 rep*step/s
+   128 R=    1 n=  1583    628.50 us/step 1.591e+03 rep*step/s
+   128 R=   16 n=   118   8412.85 us/step 1.902e+03 rep*step/s
+   128 R=   64 n=    50  33414.54 us/step 1.915e+03 rep*step/s
+   128 R=  256 n=    50 132979.78 us/step 1.925e+03 rep*step/s
+   128 R= 1024 n=    50 531961.17 us/step 1.925e+03 rep*step/s
+seq loop 16 trials fresh objects: 6910.0301086659065
+wrote results/csd_batched_f64.json
++ CSD_PY=~/work/bfair130/csd/build/linux-gcc-cuda-f32/python
++ python bench_csd.py batched results/csd_batched_f32.json
+ macro R=    1 n= 91402     10.62 us/step 9.418e+04 rep*step/s
+ macro R=   16 n= 91706     10.66 us/step 1.501e+06 rep*step/s
+ macro R=   64 n= 77019     12.72 us/step 5.030e+06 rep*step/s
+ macro R=  256 n= 26001     38.20 us/step 6.702e+06 rep*step/s
+ macro R= 1024 n= 25748     38.31 us/step 2.673e+07 rep*step/s
+     8 R=    1 n= 15868     62.89 us/step 1.590e+04 rep*step/s
+     8 R=   16 n=  9188    108.60 us/step 1.473e+05 rep*step/s
+     8 R=   64 n=  8698    113.68 us/step 5.630e+05 rep*step/s
+     8 R=  256 n=  3688    269.17 us/step 9.511e+05 rep*step/s
+     8 R= 1024 n=  1126    880.41 us/step 1.163e+06 rep*step/s
+    16 R=    1 n=  9126    109.37 us/step 9.144e+03 rep*step/s
+    16 R=   16 n=  8404    118.24 us/step 1.353e+05 rep*step/s
+    16 R=   64 n=  3542    280.46 us/step 2.282e+05 rep*step/s
+    16 R=  256 n=  1115    889.72 us/step 2.877e+05 rep*step/s
+    16 R= 1024 n=   285   3455.71 us/step 2.963e+05 rep*step/s
+    32 R=    1 n=  9010    110.65 us/step 9.038e+03 rep*step/s
+    32 R=   16 n=  3675    269.05 us/step 5.947e+04 rep*step/s
+    32 R=   64 n=  1177    842.90 us/step 7.593e+04 rep*step/s
+    32 R=  256 n=   300   3306.55 us/step 7.742e+04 rep*step/s
+    32 R= 1024 n=    76  12925.91 us/step 7.922e+04 rep*step/s
+    64 R=    1 n=  8021    123.55 us/step 8.094e+03 rep*step/s
+    64 R=   16 n=  1174    844.42 us/step 1.895e+04 rep*step/s
+    64 R=   64 n=   293   3377.49 us/step 1.895e+04 rep*step/s
+    64 R=  256 n=    75  13186.89 us/step 1.941e+04 rep*step/s
+    64 R= 1024 n=    50  53304.10 us/step 1.921e+04 rep*step/s
+   128 R=    1 n=  3596    276.02 us/step 3.623e+03 rep*step/s
+   128 R=   16 n=   296   3343.75 us/step 4.785e+03 rep*step/s
+   128 R=   64 n=    76  13075.98 us/step 4.894e+03 rep*step/s
+   128 R=  256 n=    50  52889.57 us/step 4.840e+03 rep*step/s
+   128 R= 1024 n=    50 212462.43 us/step 4.820e+03 rep*step/s
+seq loop 16 trials fresh objects: 8919.637239652266
+wrote results/csd_batched_f32.json
++ python bench_mx3.py single results/mx3_single.json
+mx3 single n=   8    221.74 us/step 4.510e+03 rep*step/s
+mx3 single n=  16    222.08 us/step 4.503e+03 rep*step/s
+mx3 single n=  32    232.31 us/step 4.305e+03 rep*step/s
+mx3 single n=  64    265.66 us/step 3.764e+03 rep*step/s
+mx3 single n= 128    294.82 us/step 3.392e+03 rep*step/s
+wrote results/mx3_single.json
++ BENCH_REPEATS=3
++ CSD_PY=~/work/bfair130/csd/build/linux-gcc-cuda/python
++ python bench_csd.py concurrent results/csd_conc_f64_nomps.json nomps
+ macro nomps K=  1 9.486e+04 rep*step/s (span 9.486e+04)
+ macro nomps K=  2 8.585e+04 rep*step/s (span 9.032e+04)
+ macro nomps K=  4 8.332e+04 rep*step/s (span 9.001e+04)
+ macro nomps K=  8 8.239e+04 rep*step/s (span 9.022e+04)
+ macro nomps K= 16 8.183e+04 rep*step/s (span 9.022e+04)
+     8 nomps K=  1 1.238e+04 rep*step/s (span 1.238e+04)
+     8 nomps K=  2 1.127e+04 rep*step/s (span 1.185e+04)
+     8 nomps K=  4 1.094e+04 rep*step/s (span 1.181e+04)
+     8 nomps K=  8 1.081e+04 rep*step/s (span 1.183e+04)
+     8 nomps K= 16 1.071e+04 rep*step/s (span 1.181e+04)
+    16 nomps K=  1 7.047e+03 rep*step/s (span 7.047e+03)
+    16 nomps K=  2 6.374e+03 rep*step/s (span 6.704e+03)
+    16 nomps K=  4 6.204e+03 rep*step/s (span 6.699e+03)
+    16 nomps K=  8 6.119e+03 rep*step/s (span 6.696e+03)
+    16 nomps K= 16 6.074e+03 rep*step/s (span 6.692e+03)
+    32 nomps K=  1 5.989e+03 rep*step/s (span 5.989e+03)
+    32 nomps K=  2 5.418e+03 rep*step/s (span 5.698e+03)
+    32 nomps K=  4 5.269e+03 rep*step/s (span 5.689e+03)
+    32 nomps K=  8 5.198e+03 rep*step/s (span 5.689e+03)
+    32 nomps K= 16 5.158e+03 rep*step/s (span 5.683e+03)
+    64 nomps K=  1 4.160e+03 rep*step/s (span 4.160e+03)
+    64 nomps K=  2 3.746e+03 rep*step/s (span 3.940e+03)
+    64 nomps K=  4 3.646e+03 rep*step/s (span 3.936e+03)
+    64 nomps K=  8 3.605e+03 rep*step/s (span 3.944e+03)
+    64 nomps K= 16 3.606e+03 rep*step/s (span 3.911e+03)
+   128 nomps K=  1 1.586e+03 rep*step/s (span 1.586e+03)
+   128 nomps K=  2 1.405e+03 rep*step/s (span 1.477e+03)
+   128 nomps K=  4 1.370e+03 rep*step/s (span 1.480e+03)
+   128 nomps K=  8 1.351e+03 rep*step/s (span 1.479e+03)
+   128 nomps K= 16 1.343e+03 rep*step/s (span 1.480e+03)
+wrote results/csd_conc_f64_nomps.json
++ BENCH_REPEATS=3
++ NS=8,16,64
++ python bench_mx3.py concurrent results/mx3_conc_nomps.json nomps
+mx3 conc nomps n=8 K=  1 4.504e+03 rep*step/s (span 4.504e+03)
+mx3 conc nomps n=8 K=  2 2.572e+03 rep*step/s (span 2.703e+03)
+mx3 conc nomps n=8 K=  4 2.492e+03 rep*step/s (span 2.654e+03)
+mx3 conc nomps n=8 K=  8 2.516e+03 rep*step/s (span 2.606e+03)
+mx3 conc nomps n=8 K= 16 2.451e+03 rep*step/s (span 2.559e+03)
+mx3 conc nomps n=16 K=  1 4.500e+03 rep*step/s (span 4.500e+03)
+mx3 conc nomps n=16 K=  2 2.450e+03 rep*step/s (span 2.570e+03)
+mx3 conc nomps n=16 K=  4 2.355e+03 rep*step/s (span 2.519e+03)
+mx3 conc nomps n=16 K=  8 2.322e+03 rep*step/s (span 2.507e+03)
+mx3 conc nomps n=16 K= 16 2.338e+03 rep*step/s (span 2.433e+03)
+mx3 conc nomps n=64 K=  1 3.776e+03 rep*step/s (span 3.776e+03)
+mx3 conc nomps n=64 K=  2 2.126e+03 rep*step/s (span 2.235e+03)
+mx3 conc nomps n=64 K=  4 2.079e+03 rep*step/s (span 2.210e+03)
+mx3 conc nomps n=64 K=  8 2.068e+03 rep*step/s (span 2.193e+03)
+mx3 conc nomps n=64 K= 16 2.043e+03 rep*step/s (span 2.165e+03)
+wrote results/mx3_conc_nomps.json
++ mps_on
++ mkdir -p ~/work/bfair130/mps/pipe ~/work/bfair130/mps/log
++ export CUDA_MPS_PIPE_DIRECTORY=~/work/bfair130/mps/pipe CUDA_MPS_LOG_DIRECTORY=~/work/bfair130/mps/log
++ CUDA_MPS_PIPE_DIRECTORY=~/work/bfair130/mps/pipe
++ CUDA_MPS_LOG_DIRECTORY=~/work/bfair130/mps/log
++ nvidia-cuda-mps-control -d
++ BENCH_REPEATS=3
++ K_LIST=1,2,4,8,16,32
++ CSD_PY=~/work/bfair130/csd/build/linux-gcc-cuda/python
++ python bench_csd.py concurrent results/csd_conc_f64_mps.json mps
+ macro mps K=  1 9.291e+04 rep*step/s (span 9.291e+04)
+ macro mps K=  2 1.761e+05 rep*step/s (span 1.853e+05)
+ macro mps K=  4 3.044e+05 rep*step/s (span 3.286e+05)
+ macro mps K=  8 4.675e+05 rep*step/s (span 5.101e+05)
+ macro mps K= 16 4.306e+05 rep*step/s (span 4.750e+05)
+ macro mps K= 32 3.354e+05 rep*step/s (span 3.704e+05)
+     8 mps K=  1 1.170e+04 rep*step/s (span 1.170e+04)
+     8 mps K=  2 2.215e+04 rep*step/s (span 2.331e+04)
+     8 mps K=  4 1.944e+04 rep*step/s (span 2.077e+04)
+     8 mps K=  8 1.954e+04 rep*step/s (span 2.141e+04)
+     8 mps K= 16 1.816e+04 rep*step/s (span 2.003e+04)
+     8 mps K= 32 1.344e+04 rep*step/s (span 1.466e+04)
+    16 mps K=  1 6.813e+03 rep*step/s (span 6.813e+03)
+    16 mps K=  2 1.292e+04 rep*step/s (span 1.359e+04)
+    16 mps K=  4 1.739e+04 rep*step/s (span 1.823e+04)
+    16 mps K=  8 1.979e+04 rep*step/s (span 2.122e+04)
+    16 mps K= 16 1.915e+04 rep*step/s (span 2.089e+04)
+    16 mps K= 32 1.334e+04 rep*step/s (span 1.457e+04)
+    32 mps K=  1 5.842e+03 rep*step/s (span 5.842e+03)
+    32 mps K=  2 1.075e+04 rep*step/s (span 1.132e+04)
+    32 mps K=  4 1.477e+04 rep*step/s (span 1.573e+04)
+    32 mps K=  8 1.653e+04 rep*step/s (span 1.800e+04)
+    32 mps K= 16 1.839e+04 rep*step/s (span 2.005e+04)
+    32 mps K= 32 1.250e+04 rep*step/s (span 1.372e+04)
+    64 mps K=  1 4.092e+03 rep*step/s (span 4.092e+03)
+    64 mps K=  2 5.177e+03 rep*step/s (span 5.392e+03)
+    64 mps K=  4 6.203e+03 rep*step/s (span 6.669e+03)
+    64 mps K=  8 7.062e+03 rep*step/s (span 7.709e+03)
+    64 mps K= 16 7.597e+03 rep*step/s (span 8.363e+03)
+    64 mps K= 32 7.614e+03 rep*step/s (span 8.412e+03)
+   128 mps K=  1 1.569e+03 rep*step/s (span 1.569e+03)
+   128 mps K=  2 1.738e+03 rep*step/s (span 1.830e+03)
+   128 mps K=  4 1.851e+03 rep*step/s (span 1.997e+03)
+   128 mps K=  8 1.854e+03 rep*step/s (span 2.027e+03)
+   128 mps K= 16 1.837e+03 rep*step/s (span 2.026e+03)
+   128 mps K= 32 1.833e+03 rep*step/s (span 2.025e+03)
+wrote results/csd_conc_f64_mps.json
++ BENCH_REPEATS=3
++ K_LIST=1,2,4,8,16,32
++ CSD_PY=~/work/bfair130/csd/build/linux-gcc-cuda-f32/python
++ python bench_csd.py concurrent results/csd_conc_f32_mps.json mps
+ macro mps K=  1 9.202e+04 rep*step/s (span 9.202e+04)
+ macro mps K=  2 1.746e+05 rep*step/s (span 1.838e+05)
+ macro mps K=  4 3.007e+05 rep*step/s (span 3.247e+05)
+ macro mps K=  8 4.676e+05 rep*step/s (span 5.102e+05)
+ macro mps K= 16 3.972e+05 rep*step/s (span 4.381e+05)
+ macro mps K= 32 3.354e+05 rep*step/s (span 3.704e+05)
+     8 mps K=  1 1.492e+04 rep*step/s (span 1.492e+04)
+     8 mps K=  2 2.795e+04 rep*step/s (span 2.942e+04)
+     8 mps K=  4 2.108e+04 rep*step/s (span 2.258e+04)
+     8 mps K=  8 2.083e+04 rep*step/s (span 2.282e+04)
+     8 mps K= 16 1.965e+04 rep*step/s (span 2.165e+04)
+     8 mps K= 32 1.402e+04 rep*step/s (span 1.540e+04)
+    16 mps K=  1 8.812e+03 rep*step/s (span 8.812e+03)
+    16 mps K=  2 1.670e+04 rep*step/s (span 1.758e+04)
+    16 mps K=  4 1.882e+04 rep*step/s (span 1.971e+04)
+    16 mps K=  8 1.957e+04 rep*step/s (span 2.129e+04)
+    16 mps K= 16 1.925e+04 rep*step/s (span 2.110e+04)
+    16 mps K= 32 1.342e+04 rep*step/s (span 1.466e+04)
+    32 mps K=  1 8.798e+03 rep*step/s (span 8.798e+03)
+    32 mps K=  2 1.655e+04 rep*step/s (span 1.742e+04)
+    32 mps K=  4 1.864e+04 rep*step/s (span 1.969e+04)
+    32 mps K=  8 1.966e+04 rep*step/s (span 2.124e+04)
+    32 mps K= 16 1.883e+04 rep*step/s (span 2.052e+04)
+    32 mps K= 32 1.328e+04 rep*step/s (span 1.452e+04)
+    64 mps K=  1 7.899e+03 rep*step/s (span 7.899e+03)
+    64 mps K=  2 1.105e+04 rep*step/s (span 1.149e+04)
+    64 mps K=  4 1.254e+04 rep*step/s (span 1.346e+04)
+    64 mps K=  8 1.493e+04 rep*step/s (span 1.618e+04)
+    64 mps K= 16 1.662e+04 rep*step/s (span 1.816e+04)
+    64 mps K= 32 1.189e+04 rep*step/s (span 1.312e+04)
+   128 mps K=  1 3.547e+03 rep*step/s (span 3.547e+03)
+   128 mps K=  2 4.548e+03 rep*step/s (span 4.785e+03)
+   128 mps K=  4 4.951e+03 rep*step/s (span 5.324e+03)
+   128 mps K=  8 5.052e+03 rep*step/s (span 5.523e+03)
+   128 mps K= 16 4.911e+03 rep*step/s (span 5.410e+03)
+   128 mps K= 32 4.835e+03 rep*step/s (span 5.317e+03)
+wrote results/csd_conc_f32_mps.json
++ BENCH_REPEATS=3
++ NS=8,16,64
++ K_LIST=1,2,4,8,16,32
++ python bench_mx3.py concurrent results/mx3_conc_mps.json mps
+mx3 conc mps n=8 K=  1 4.515e+03 rep*step/s (span 4.515e+03)
+mx3 conc mps n=8 K=  2 8.402e+03 rep*step/s (span 8.748e+03)
+mx3 conc mps n=8 K=  4 6.875e+03 rep*step/s (span 7.336e+03)
+mx3 conc mps n=8 K=  8 6.154e+03 rep*step/s (span 6.605e+03)
+mx3 conc mps n=8 K= 16 6.056e+03 rep*step/s (span 6.378e+03)
+mx3 conc mps n=8 K= 32 4.449e+03 rep*step/s (span 4.697e+03)
+mx3 conc mps n=16 K=  1 4.376e+03 rep*step/s (span 4.376e+03)
+mx3 conc mps n=16 K=  2 7.670e+03 rep*step/s (span 8.049e+03)
+mx3 conc mps n=16 K=  4 6.245e+03 rep*step/s (span 6.625e+03)
+mx3 conc mps n=16 K=  8 5.825e+03 rep*step/s (span 6.216e+03)
+mx3 conc mps n=16 K= 16 5.700e+03 rep*step/s (span 6.038e+03)
+mx3 conc mps n=16 K= 32 4.163e+03 rep*step/s (span 4.331e+03)
+mx3 conc mps n=64 K=  1 3.545e+03 rep*step/s (span 3.545e+03)
+mx3 conc mps n=64 K=  2 6.493e+03 rep*step/s (span 6.818e+03)
+mx3 conc mps n=64 K=  4 5.102e+03 rep*step/s (span 5.396e+03)
+mx3 conc mps n=64 K=  8 4.947e+03 rep*step/s (span 5.297e+03)
+mx3 conc mps n=64 K= 16 4.887e+03 rep*step/s (span 5.037e+03)
+mx3 conc mps n=64 K= 32 3.415e+03 rep*step/s (span 3.565e+03)
+wrote results/mx3_conc_mps.json
++ mps_off
++ echo quit
++ CUDA_MPS_PIPE_DIRECTORY=~/work/bfair130/mps/pipe
++ nvidia-cuda-mps-control
++ unset CUDA_MPS_PIPE_DIRECTORY CUDA_MPS_LOG_DIRECTORY
++ sleep 2
++ BENCH_REPEATS=3
++ K_LIST=1,4,16
++ CSD_PY=~/work/bfair130/csd/build/linux-gcc-cuda-f32/python
++ python bench_csd.py concurrent results/csd_conc_f32_nomps.json nomps
+ macro nomps K=  1 9.439e+04 rep*step/s (span 9.439e+04)
+ macro nomps K=  4 8.272e+04 rep*step/s (span 8.939e+04)
+ macro nomps K= 16 8.113e+04 rep*step/s (span 8.949e+04)
+     8 nomps K=  1 1.592e+04 rep*step/s (span 1.592e+04)
+     8 nomps K=  4 1.397e+04 rep*step/s (span 1.509e+04)
+     8 nomps K= 16 1.365e+04 rep*step/s (span 1.504e+04)
+    16 nomps K=  1 9.118e+03 rep*step/s (span 9.118e+03)
+    16 nomps K=  4 7.963e+03 rep*step/s (span 8.597e+03)
+    16 nomps K= 16 7.817e+03 rep*step/s (span 8.612e+03)
+    32 nomps K=  1 9.020e+03 rep*step/s (span 9.020e+03)
+    32 nomps K=  4 7.883e+03 rep*step/s (span 8.511e+03)
+    32 nomps K= 16 7.729e+03 rep*step/s (span 8.516e+03)
+    64 nomps K=  1 8.114e+03 rep*step/s (span 8.114e+03)
+    64 nomps K=  4 7.114e+03 rep*step/s (span 7.682e+03)
+    64 nomps K= 16 6.974e+03 rep*step/s (span 7.683e+03)
+   128 nomps K=  1 3.617e+03 rep*step/s (span 3.617e+03)
+   128 nomps K=  4 3.152e+03 rep*step/s (span 3.403e+03)
+   128 nomps K= 16 3.086e+03 rep*step/s (span 3.392e+03)
+wrote results/csd_conc_f32_nomps.json
++ python bench_mx3.py tiled results/mx3_tiled.json
+mx3 tiled n=8 g=1x R=   16 grid=64^2 5.938e+04 rep*step/s
+mx3 tiled n=8 g=1x R=   64 grid=128^2 2.117e+05 rep*step/s
+mx3 tiled n=8 g=1x R=  256 grid=256^2 4.112e+05 rep*step/s
+mx3 tiled n=8 g=1x R= 1024 grid=512^2 4.281e+05 rep*step/s
+mx3 tiled n=8 g=3x R=   16 grid=128^2 5.292e+04 rep*step/s
+mx3 tiled n=8 g=3x R=   64 grid=256^2 1.029e+05 rep*step/s
+mx3 tiled n=8 g=3x R=  256 grid=512^2 1.076e+05 rep*step/s
+mx3 tiled n=8 g=3x R= 1024 grid=1024^2 1.049e+05 rep*step/s
+mx3 tiled n=16 g=1x R=   16 grid=128^2 5.336e+04 rep*step/s
+mx3 tiled n=16 g=1x R=   64 grid=256^2 1.035e+05 rep*step/s
+mx3 tiled n=16 g=1x R=  256 grid=512^2 1.075e+05 rep*step/s
+mx3 tiled n=16 g=1x R= 1024 grid=1024^2 1.046e+05 rep*step/s
+mx3 tiled n=16 g=3x R=   16 grid=256^2 2.586e+04 rep*step/s
+mx3 tiled n=16 g=3x R=   64 grid=512^2 2.695e+04 rep*step/s
+mx3 tiled n=16 g=3x R=  256 grid=1024^2 2.623e+04 rep*step/s
+mx3 tiled n=16 g=3x R= 1024 grid=2048^2 2.579e+04 rep*step/s
+mx3 tiled n=32 g=1x R=   16 grid=256^2 2.600e+04 rep*step/s
+mx3 tiled n=32 g=1x R=   64 grid=512^2 2.694e+04 rep*step/s
+mx3 tiled n=32 g=1x R=  256 grid=1024^2 2.618e+04 rep*step/s
+mx3 tiled n=32 g=1x R= 1024 grid=2048^2 2.574e+04 rep*step/s
+mx3 tiled n=32 g=3x R=   16 grid=512^2 6.820e+03 rep*step/s
+mx3 tiled n=32 g=3x R=   64 grid=1024^2 6.618e+03 rep*step/s
+mx3 tiled n=32 g=3x R=  256 grid=2048^2 6.505e+03 rep*step/s
+mx3 tiled n=32 g=3x R= 1024 grid=4096^2 6.446e+03 rep*step/s
+mx3 tiled n=64 g=1x R=   16 grid=512^2 6.799e+03 rep*step/s
+mx3 tiled n=64 g=1x R=   64 grid=1024^2 6.603e+03 rep*step/s
+mx3 tiled n=64 g=1x R=  256 grid=2048^2 6.490e+03 rep*step/s
+mx3 tiled n=64 g=1x R= 1024 grid=4096^2 6.433e+03 rep*step/s
+mx3 tiled n=64 g=3x R=   16 grid=1024^2 1.659e+03 rep*step/s
+mx3 tiled n=64 g=3x R=   64 grid=2048^2 1.630e+03 rep*step/s
+mx3 tiled n=64 g=3x R=  256 grid=4096^2 1.615e+03 rep*step/s
+wrote results/mx3_tiled.json
++ NS=1
++ python bench_mx3.py tiled results/mx3_tiled_n1.json
+mx3 tiled n=1 g=1x R=   16 grid=8^2 7.202e+04 rep*step/s
+mx3 tiled n=1 g=1x R=   64 grid=16^2 2.887e+05 rep*step/s
+mx3 tiled n=1 g=1x R=  256 grid=32^2 1.105e+06 rep*step/s
+mx3 tiled n=1 g=1x R= 1024 grid=64^2 3.855e+06 rep*step/s
+mx3 tiled n=1 g=3x R=   16 grid=16^2 7.193e+04 rep*step/s
+mx3 tiled n=1 g=3x R=   64 grid=32^2 2.764e+05 rep*step/s
+mx3 tiled n=1 g=3x R=  256 grid=64^2 9.622e+05 rep*step/s
+mx3 tiled n=1 g=3x R= 1024 grid=128^2 3.437e+06 rep*step/s
+wrote results/mx3_tiled_n1.json
++ echo TIMING_DONE
+TIMING_DONE
++ mps_off
++ echo quit
++ CUDA_MPS_PIPE_DIRECTORY=~/work/bfair130/mps/pipe
++ nvidia-cuda-mps-control
++ unset CUDA_MPS_PIPE_DIRECTORY CUDA_MPS_LOG_DIRECTORY
++ sleep 2

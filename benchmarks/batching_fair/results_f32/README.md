@@ -49,6 +49,9 @@ We implemented and checked the unverified hypothesis in `../README.md` §6-2 ("`
   - All agree within the binomial error.
   - The f64 batch uses the same seed, so its samples are not independent. The independent comparison is therefore the R=1 single and mumax3 columns.
 
+> Note: the P_sw values above were measured before the random-stream fix and are kept as a record.
+> The values used in the paper's SI are in `benchmarks/batched_finite_T/out/psw_acc/`.
+
 ## Timing (same script and settings, `scripts/run_timing_f32.sh`)
 
 - Measured: the f32/f64 batching R scan, R=1 K processes + MPS (f32 and f64, K ≤ 16), and mumax3 tiling gap 1×, **all re-measured in the same session**.

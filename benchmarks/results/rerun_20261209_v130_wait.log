@@ -1,0 +1,10 @@
+READY 2026-12-10T14:09:44+09:00
+[local] 2026-12-10T14:09:46  CPU 18.6% (<= 15.0%)  -> BUSY
+  GPU0: util 0.0%  mem 755.0 MiB
+  busy: pid 25880 BackgroundDownload.exe 59.1%  <user>\AppData\Local\Temp\mhtlfulz.zvv\resources\app\ServiceHub\Services\Microsoft.VisualStudio.Setup.Se
+locked local for Claude-SpinDynamics until 2026-12-10T20:10:26
+[local] 2026-12-10T14:10:18  CPU 18.2% (<= 15.0%)  -> BUSY
+  GPU0: util 0.0%  mem 756.0 MiB
+  busy: pid 25880 BackgroundDownload.exe 56.3%  <user>\AppData\Local\Temp\mhtlfulz.zvv\resources\app\ServiceHub\Services\Microsoft.VisualStudio.Setup.Se
+released local
+FINISHED rc=0 2026-12-10T15:02:04+09:00

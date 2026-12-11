@@ -18,10 +18,10 @@ plt.rcParams.update({
 _FIG_SCALE = 1.5
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]  # repo root (copied to benchmarks/paper_figs/scirep/figure)
-# Idle-logged primary-GPU campaign of 2026-11-30 (S1-S5 + crossover grids X1-X4;
-# log benchmarks/results/rerun_20261128.log). The 2026-07 store all_solvers.json
+# Primary-GPU campaign of 2026-12-10, v1.3.0 (S1-S5 + crossover grids X1-X4;
+# log benchmarks/results/rerun_20261209_v130.log). The 2026-07 store all_solvers.json
 # is kept for the other figures/tables that cite it.
-data = json.loads((ROOT / "benchmarks/results/all_solvers_v120_20261207.json").read_text())
+data = json.loads((ROOT / "benchmarks/results/all_solvers_v130_20261209.json").read_text())
 OUT = pathlib.Path(__file__).parent
 
 # Appendix A palette, extended with a second Claude-SD f32 variant (VkFFT) as a

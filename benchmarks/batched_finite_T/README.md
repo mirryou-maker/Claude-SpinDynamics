@@ -8,7 +8,7 @@ obtains with the replica-batched GPU engines `BatchedMacrospinGPU` and
 | Paper item | Section here |
 |---|---|
 | Main Fig. 6a, Results (switching probability vs. Fokker–Planck) | 1 |
-| Main Fig. 6b,c, Methods "Rare-event write-error rate", Supplementary Section S11 (Tables S10, S11, Fig. S11) | 2 |
+| Main Fig. 6b,c, Methods "Rare-event write-error rate", Supplementary Section S11 (Tables S11, S12, Fig. S11) | 2 |
 | Supplementary Section S10 "Mesh convergence (NB32)", Fig. S10, main Results | 3 |
 | Supplementary Section S10 batching accuracy and crosstalk, main Results | 4 |
 | Supplementary Section S12 "Finite temperature" (layered grids) | 5 |

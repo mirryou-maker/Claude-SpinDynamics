@@ -18,7 +18,8 @@ HERE = pathlib.Path(__file__).parent
 DATA = json.loads((HERE / "sp1_crosscheck.json").read_text())
 
 MS_TAG = "Ms800"        # muMAG SP#1 permalloy Ms = 800 kA/m (paper text)
-SOLVER = "minimize"     # mumax3 minimize() <-> Claude-SD MinimizeGPU
+SOLVER = "minimize"     # mumax3 minimize() (Barzilai-Borwein)
+CS_SOLVER = "minimize_bb_gpu"   # Claude-SD MinimizeBBGPU: the same algorithm (v1.3.0)
 L = np.array(DATA["protocol"]["L_nm"], dtype=float)
 
 
@@ -34,7 +35,8 @@ def crossing(L, Eu, Ev):
     return L[idx] + frac * (L[idx + 1] - L[idx])
 
 
-Eu_cs, Ev_cs = branch("claude_sd", "S"), branch("claude_sd", "vortex")
+Eu_cs = branch("claude_sd", "S", solver=CS_SOLVER)
+Ev_cs = branch("claude_sd", "vortex", solver=CS_SOLVER)
 Eu_mx, Ev_mx = branch("mumax3", "S"), branch("mumax3", "vortex")
 Lc_cs = crossing(L, Eu_cs, Ev_cs)
 Lc_mx = crossing(L, Eu_mx, Ev_mx)

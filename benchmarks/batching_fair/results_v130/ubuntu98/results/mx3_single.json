@@ -1,0 +1,83 @@
+{
+ "what": "mumax3_single",
+ "repeats": 5,
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.196.07, 1905 MHz, 2100 MHz, 9251 MHz, 58, 92.24 W, 68 %, 58 MiB, 8192 MiB, P2\n",
+ "cases": [
+  {
+   "case": "8",
+   "cells": 64,
+   "chunk_steps": 1031,
+   "chunks": 10,
+   "thr_all": [
+    5159.652453799312,
+    5156.742149263741,
+    5154.585229750862,
+    5130.567960937551,
+    5129.815093895555
+   ],
+   "thr_rep_step_per_s": 5154.585229750862,
+   "thr_iqr": 26.174188326190233
+  },
+  {
+   "case": "16",
+   "cells": 256,
+   "chunk_steps": 887,
+   "chunks": 10,
+   "thr_all": [
+    4408.473821148577,
+    4427.611154490505,
+    4421.523973532759,
+    4414.066276706906,
+    4445.912578103919
+   ],
+   "thr_rep_step_per_s": 4421.523973532759,
+   "thr_iqr": 13.544877783599077
+  },
+  {
+   "case": "32",
+   "cells": 1024,
+   "chunk_steps": 814,
+   "chunks": 10,
+   "thr_all": [
+    4072.98314194967,
+    4064.7358024409154,
+    4061.235184457372,
+    4094.482135169006,
+    4091.506654551721
+   ],
+   "thr_rep_step_per_s": 4072.98314194967,
+   "thr_iqr": 26.770852110805663
+  },
+  {
+   "case": "64",
+   "cells": 4096,
+   "chunk_steps": 739,
+   "chunks": 10,
+   "thr_all": [
+    3680.394001400397,
+    3660.0258998742083,
+    3664.312514925179,
+    3680.626501611912,
+    3685.2029382317655
+   ],
+   "thr_rep_step_per_s": 3680.394001400397,
+   "thr_iqr": 16.313986686732733
+  },
+  {
+   "case": "128",
+   "cells": 16384,
+   "chunk_steps": 733,
+   "chunks": 10,
+   "thr_all": [
+    3677.528908093501,
+    3647.0443473404453,
+    3680.5895983001233,
+    3638.4612831981467,
+    3656.753285092428
+   ],
+   "thr_rep_step_per_s": 3656.753285092428,
+   "thr_iqr": 30.484560753055575
+  }
+ ],
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.196.07, 1920 MHz, 2100 MHz, 9251 MHz, 56, 115.37 W, 95 %, 58 MiB, 8192 MiB, P2\n"
+}
