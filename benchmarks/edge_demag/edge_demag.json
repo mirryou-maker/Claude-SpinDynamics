@@ -1,0 +1,74 @@
+{
+ "run demag=false cpu": {
+  "max_abs_dm": 5.506435666575954e-06,
+  "max_canting": 0.26386391205627135,
+  "cells": 2828,
+  "same_cells": true,
+  "log": [
+   "STEPS None None"
+  ]
+ },
+ "min demag=false cpu": {
+  "max_abs_dm": 2.5648242682474454e-07,
+  "max_canting": 0.263863594695325,
+  "cells": 2828,
+  "same_cells": true,
+  "log": [
+   "STEPS 65 True"
+  ]
+ },
+ "min demag=false gpu_f64": {
+  "max_abs_dm": 2.5648242690801126e-07,
+  "max_canting": 0.263863594695325,
+  "cells": 2828,
+  "same_cells": true,
+  "log": [
+   "STEPS 65 True"
+  ]
+ },
+ "min demag=false gpu_f32": {
+  "max_abs_dm": 1.1920928955078125e-07,
+  "max_canting": 0.263863594695325,
+  "cells": 2828,
+  "same_cells": true,
+  "log": [
+   "STEPS 65 True"
+  ]
+ },
+ "run demag=true cpu": {
+  "max_abs_dm": 0.00018792327170286116,
+  "max_canting": 0.3416071659496106,
+  "cells": 2828,
+  "same_cells": true,
+  "log": [
+   "STEPS None None"
+  ]
+ },
+ "min demag=true cpu": {
+  "max_abs_dm": 0.0001881190296998403,
+  "max_canting": 0.3416059769166591,
+  "cells": 2828,
+  "same_cells": true,
+  "log": [
+   "STEPS 70 True"
+  ]
+ },
+ "min demag=true gpu_f64": {
+  "max_abs_dm": 0.00018811902970300443,
+  "max_canting": 0.3416059769166591,
+  "cells": 2828,
+  "same_cells": true,
+  "log": [
+   "STEPS 70 True"
+  ]
+ },
+ "min demag=true gpu_f32": {
+  "max_abs_dm": 0.00018867850303649902,
+  "max_canting": 0.3416059769166591,
+  "cells": 2828,
+  "same_cells": true,
+  "log": [
+   "STEPS 80 True"
+  ]
+ }
+}

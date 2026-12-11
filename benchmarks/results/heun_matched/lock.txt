@@ -1,0 +1,7 @@
+locked local for D:/Claude-Code-R/Claude-SpinDynamics until 2026-12-11T23:56:48
+[local] 2026-12-11T19:56:40  CPU 32.1% (<= 15.0%)  -> BUSY
+  GPU0: util 2.0%  mem 944.0 MiB
+  busy: pid 26808 rclone.exe 222.5%  ~\AppData\Local\Microsoft\WinGet\Packages\Rclone.Rclone_Microsoft.Winget.Source_8wekyb3d8bbwe\rclon
+  busy: pid 6216 GsNarSvc.exe 59.3%  
+  busy: pid 6372 ASDSvc.exe 54.0%  
+released local

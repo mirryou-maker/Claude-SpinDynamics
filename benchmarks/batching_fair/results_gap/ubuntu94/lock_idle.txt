@@ -1,0 +1,2 @@
+[ubuntu94] 2026-12-11T19:41:39  CPU 0.2% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 5.0 MiB

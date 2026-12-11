@@ -78,7 +78,7 @@ X0 = 0.15; W = 9.7
 TOP_A = 8.6
 
 l1, b1, w1, h1 = box(axA, X0, TOP_A,
-                      ["per-trial loop:  R separate kernel launches per step"],
+                      ["per-trial loop:  $R$ separate sets of launches per step"],
                       C_LOOP, fs=7.6, title_bold_first=True)
 
 # sequential launch strip: a few small rectangles with visible gaps (launch
@@ -110,7 +110,7 @@ axA.text(X0 + W / 2, loop_bottom - 0.68,
 # batched strip: one wide block spanning the same total physical work
 row2_top = loop_bottom - 1.5
 l2, b2, w2, h2 = box(axA, X0, row2_top,
-                      ["replica-batched:  1 kernel launch per step, all $R$ trials at once"],
+                      ["replica-batched:  each launch covers all $R$ trials"],
                       C_BATCH, fs=7.6, title_bold_first=True)
 batch_top = b2 - 0.55
 batch_h = 1.05
@@ -118,7 +118,7 @@ axA.add_patch(Rectangle((X0, batch_top - batch_h), W, batch_h,
                          fc="#4ade80", ec=C_EDGE, lw=1.1))
 axA.text(X0 + W / 2, batch_top - batch_h / 2,
           "rotation update + fields (exchange, Zeeman, demag) + thermal noise\n"
-          r"– all $R$ trials together, one launch",
+          r"– all $R$ trials together in shared launches",
           ha="center", va="center", fontsize=6.8)
 arrow(axA, X0 + w2 / 2, b2, X0 + w2 / 2, batch_top, lw=1.7, color="#15803d")
 batch_bottom = batch_top - batch_h
@@ -126,7 +126,7 @@ axA.text(X0 + W / 2, batch_bottom - 0.28,
          r"$R{=}1$ reproduces the single-trajectory reference to round-off",
          ha="center", va="top", fontsize=6.0, color="0.4", style="italic")
 axA.text(X0 + W / 2, batch_bottom - 0.68,
-         r"one launch per step – decoupled replicas, each with its own $J$, $T$ and noise stream",
+         r"launches per step independent of $R$ – decoupled replicas, each with its own $J$, $T$ and noise stream",
          ha="center", va="top", fontsize=6.8, color="#15803d", weight="bold")
 
 # Crop the view to content now that ALL axA drawing/measuring is finished --
@@ -168,7 +168,7 @@ for r in range(n_rep):
 arrow(axB, X0b + wt / 2, bt, X0b + wt / 2, rep_top, lw=1.7)
 mem_bottom = rep_top - rep_h
 axB.text(X0b + Wb / 2, mem_bottom - 0.35,
-         "one kernel launch per step indexes all $R \\times 3N$ entries – no per-replica\n"
+         "each kernel launch indexes all $R \\times 3N$ entries – no per-replica\n"
          "launches and no PCIe transfer after the initial upload",
          ha="center", va="top", fontsize=7.0, style="italic", color="0.25")
 

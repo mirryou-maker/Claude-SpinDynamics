@@ -1,0 +1,170 @@
+{
+ "what": "mumax3_tiled",
+ "repeats": 3,
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.196.07, 1920 MHz, 2100 MHz, 9251 MHz, 65, 208.97 W, 100 %, 58 MiB, 8192 MiB, P2\n",
+ "cases": [
+  {
+   "case": "32",
+   "gap_cells": 8,
+   "gap_over_size": 0.25,
+   "R": 64,
+   "grid_side": 320,
+   "grid_cells": 102400,
+   "chunk_steps": 718,
+   "chunks": 5,
+   "thr_all": [
+    114857.29856955667,
+    114320.43196007246,
+    114959.53943811641
+   ],
+   "thr_rep_step_per_s": 114857.29856955667,
+   "thr_iqr": 319.55373902198335,
+   "s_per_step": 0.0005572131749315183
+  },
+  {
+   "case": "32",
+   "gap_cells": 8,
+   "gap_over_size": 0.25,
+   "R": 256,
+   "grid_side": 640,
+   "grid_cells": 409600,
+   "chunk_steps": 159,
+   "chunks": 5,
+   "thr_all": [
+    102264.12755810143,
+    102257.67156832798,
+    102255.2461888984
+   ],
+   "thr_rep_step_per_s": 102257.67156832798,
+   "thr_iqr": 4.440684601519024,
+   "s_per_step": 0.002503479651685031
+  },
+  {
+   "case": "32",
+   "gap_cells": 8,
+   "gap_over_size": 0.25,
+   "R": 1024,
+   "grid_side": 1280,
+   "grid_cells": 1638400,
+   "chunk_steps": 39,
+   "chunks": 5,
+   "thr_all": [
+    101788.6972843501,
+    101756.64176286454,
+    101752.05522067555
+   ],
+   "thr_rep_step_per_s": 101756.64176286454,
+   "thr_iqr": 18.32103183728759,
+   "s_per_step": 0.010063225183731471
+  },
+  {
+   "case": "32",
+   "gap_cells": 16,
+   "gap_over_size": 0.5,
+   "R": 64,
+   "grid_side": 384,
+   "grid_cells": 147456,
+   "chunk_steps": 521,
+   "chunks": 5,
+   "thr_all": [
+    83915.1120517223,
+    83463.38640787175,
+    83595.79120824077
+   ],
+   "thr_rep_step_per_s": 83595.79120824077,
+   "thr_iqr": 225.86282192528597,
+   "s_per_step": 0.0007655887823416038
+  },
+  {
+   "case": "32",
+   "gap_cells": 16,
+   "gap_over_size": 0.5,
+   "R": 256,
+   "grid_side": 768,
+   "grid_cells": 589824,
+   "chunk_steps": 114,
+   "chunks": 5,
+   "thr_all": [
+    73269.45980080875,
+    73275.73192242815,
+    73260.87356031255
+   ],
+   "thr_rep_step_per_s": 73269.45980080875,
+   "thr_iqr": 7.429181057799724,
+   "s_per_step": 0.0034939523328814588
+  },
+  {
+   "case": "32",
+   "gap_cells": 16,
+   "gap_over_size": 0.5,
+   "R": 1024,
+   "grid_side": 1536,
+   "grid_cells": 2359296,
+   "chunk_steps": 30,
+   "chunks": 5,
+   "thr_all": [
+    79159.49539046786,
+    79018.74158522185,
+    79012.10318881417
+   ],
+   "thr_rep_step_per_s": 79018.74158522185,
+   "thr_iqr": 73.69610082684085,
+   "s_per_step": 0.012958950996398926
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1.0,
+   "R": 64,
+   "grid_side": 512,
+   "grid_cells": 262144,
+   "chunk_steps": 315,
+   "chunks": 5,
+   "thr_all": [
+    50416.16109099074,
+    50551.79504936916,
+    50583.3846442462
+   ],
+   "thr_rep_step_per_s": 50551.79504936916,
+   "thr_iqr": 83.61177662773116,
+   "s_per_step": 0.0012660282377212767
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1.0,
+   "R": 256,
+   "grid_side": 1024,
+   "grid_cells": 1048576,
+   "chunk_steps": 77,
+   "chunks": 5,
+   "thr_all": [
+    49715.79360669704,
+    49736.68701136715,
+    49731.4096648828
+   ],
+   "thr_rep_step_per_s": 49731.4096648828,
+   "thr_iqr": 10.446702335051668,
+   "s_per_step": 0.0051476521925492725
+  },
+  {
+   "case": "32",
+   "gap_cells": 32,
+   "gap_over_size": 1.0,
+   "R": 1024,
+   "grid_side": 2048,
+   "grid_cells": 4194304,
+   "chunk_steps": 17,
+   "chunks": 5,
+   "thr_all": [
+    45462.310689736034,
+    45491.66703447399,
+    45489.6717329644
+   ],
+   "thr_rep_step_per_s": 45489.6717329644,
+   "thr_iqr": 14.678172368978267,
+   "s_per_step": 0.022510604297413545
+  }
+ ],
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.196.07, 1905 MHz, 2100 MHz, 9251 MHz, 66, 213.82 W, 100 %, 58 MiB, 8192 MiB, P2\n"
+}

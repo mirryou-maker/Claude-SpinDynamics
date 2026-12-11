@@ -1,0 +1,97 @@
+{
+ "what": "batched",
+ "module": "~/work/bfair130/csd/build/linux-gcc-cuda-f32/python",
+ "version": "1.3.0",
+ "repeats": 5,
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 2060, 595.112.07, 300 MHz, 2115 MHz, 405 MHz, 42, 9.12 W, 0 %, 5 MiB, 6144 MiB, P8\n",
+ "cases": [
+  {
+   "case": "macro",
+   "cells": 1,
+   "by_R": {
+    "256": {
+     "n_steps": 18791,
+     "t_all": [
+      0.7408411919604987,
+      0.6953249970101751,
+      0.6986505300155841,
+      0.7007116519962437,
+      0.7007608680287376
+     ],
+     "t_med": 0.7007116519962437,
+     "t_iqr": 0.002110338013153523,
+     "s_per_step": 3.728974785781724e-05,
+     "thr_rep_step_per_s": 6865157.709730489,
+     "thr_iqr": 20675.84182432847
+    },
+    "1024": {
+     "n_steps": 26330,
+     "t_all": [
+      0.9853747489978559,
+      0.9853285939898342,
+      0.9852636799914762,
+      0.9852916240342893,
+      0.9852564629982226
+     ],
+     "t_med": 0.9852916240342893,
+     "t_iqr": 6.491399835795164e-05,
+     "s_per_step": 3.7420874441104796e-05,
+     "thr_rep_step_per_s": 27364405.9711013,
+     "thr_iqr": 1802.8499998824443
+    },
+    "4096": {
+     "n_steps": 25851,
+     "t_all": [
+      0.9684282089583576,
+      0.96776155999396,
+      0.9677213229588233,
+      0.9677538519608788,
+      0.9677274079876952
+     ],
+     "t_med": 0.9677538519608788,
+     "t_iqr": 3.415200626477599e-05,
+     "s_per_step": 3.7435838147881275e-05,
+     "thr_rep_step_per_s": 109413871.9111814,
+     "thr_iqr": 3861.212467811619
+    },
+    "16384": {
+     "n_steps": 8793,
+     "t_all": [
+      0.9666281060199253,
+      0.9659965789760463,
+      0.9660225120023824,
+      0.9736284690443426,
+      0.97495532798348
+     ],
+     "t_med": 0.9666281060199253,
+     "t_iqr": 0.00760595704196021,
+     "s_per_step": 0.00010993154850675826,
+     "thr_rep_step_per_s": 149038198.975181,
+     "thr_iqr": 1172713.8202962393
+    },
+    "65536": {
+     "n_steps": 2790,
+     "t_all": [
+      0.9454437779495493,
+      0.9456563550047576,
+      0.9453936549834907,
+      0.945404811995104,
+      0.9454856420052238
+     ],
+     "t_med": 0.9454437779495493,
+     "t_iqr": 8.08300101198256e-05,
+     "s_per_step": 0.0003388687376163259,
+     "thr_rep_step_per_s": 193396417.91979405,
+     "thr_iqr": 16534.28239963428
+    }
+   }
+  }
+ ],
+ "seq_loop_check_16x16": {
+  "trials": 16,
+  "n_steps": 2000,
+  "wall_s": 3.502727486018557,
+  "thr_rep_step_per_s": 9135.737829371767
+ },
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 2060, 595.112.07, 1905 MHz, 2115 MHz, 6801 MHz, 52, 67.88 W, 99 %, 108 MiB, 6144 MiB, P2\n"
+}
