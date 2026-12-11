@@ -1,0 +1,3 @@
+locked ubuntu94 for Claude-SpinDynamics until 2026-12-12T05:51:21
+[ubuntu94] 2026-12-12T03:51:15  CPU 0.2% (<= 15.0%)  -> IDLE
+  GPU0: util 0.0%  mem 5.0 MiB

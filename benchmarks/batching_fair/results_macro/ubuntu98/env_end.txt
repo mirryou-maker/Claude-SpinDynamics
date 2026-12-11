@@ -1,0 +1,4 @@
+2026. 12. 12. (토) 01:00:51 KST
+ 01:00:51 up 2 days, 16:46, 276 users,  load average: 0.95, 0.51, 0.21
+clocks.current.sm [MHz], temperature.gpu, power.draw [W]
+1920 MHz, 57, 134.24 W
