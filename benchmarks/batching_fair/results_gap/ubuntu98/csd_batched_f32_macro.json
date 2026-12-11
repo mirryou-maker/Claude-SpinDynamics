@@ -1,0 +1,97 @@
+{
+ "what": "batched",
+ "module": "~/work/bfair130/csd/build/linux-gcc-cuda-f32/python",
+ "version": "1.3.0",
+ "repeats": 5,
+ "gpu_before": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.196.07, 210 MHz, 2100 MHz, 405 MHz, 43, 19.58 W, 0 %, 58 MiB, 8192 MiB, P8\n",
+ "cases": [
+  {
+   "case": "macro",
+   "cells": 1,
+   "by_R": {
+    "256": {
+     "n_steps": 25365,
+     "t_all": [
+      0.961453089985298,
+      0.9542729660170153,
+      0.9540212860156316,
+      0.9540050599898677,
+      0.9540117589931469
+     ],
+     "t_med": 0.9540212860156316,
+     "t_iqr": 0.0002612070238683373,
+     "s_per_step": 3.761172032389638e-05,
+     "thr_rep_step_per_s": 6806389.013728573,
+     "thr_iqr": 1863.560744007401
+    },
+    "1024": {
+     "n_steps": 26362,
+     "t_all": [
+      0.990829718997702,
+      0.9908748280140571,
+      0.9908697649952956,
+      0.9908752450137399,
+      0.9910633869876619
+     ],
+     "t_med": 0.9908748280140571,
+     "t_iqr": 5.4800184443593025e-06,
+     "s_per_step": 3.7587240270618964e-05,
+     "thr_rep_step_per_s": 27243287.68559356,
+     "thr_iqr": 150.66859585207
+    },
+    "4096": {
+     "n_steps": 25945,
+     "t_all": [
+      0.9783036579901818,
+      0.978289867984131,
+      0.9782843120046891,
+      0.9783167039859109,
+      0.97830847199657
+     ],
+     "t_med": 0.9783036579901818,
+     "t_iqr": 1.860401243902743e-05,
+     "s_per_step": 3.7706828213150196e-05,
+     "thr_rep_step_per_s": 108627540.26528083,
+     "thr_iqr": 2065.726826032699
+    },
+    "16384": {
+     "n_steps": 13027,
+     "t_all": [
+      0.9621844300127123,
+      0.953697507007746,
+      0.9519244710099883,
+      0.9520165289868601,
+      0.9519127540115733
+     ],
+     "t_med": 0.9520165289868601,
+     "t_iqr": 0.0017730359977576882,
+     "s_per_step": 7.308025861571046e-05,
+     "thr_rep_step_per_s": 224191872.20114523,
+     "thr_iqr": 417535.04032156145
+    },
+    "65536": {
+     "n_steps": 4223,
+     "t_all": [
+      0.9361446380207781,
+      0.9362201129843015,
+      0.9359112560050562,
+      0.9362473080109339,
+      0.936021197005175
+     ],
+     "t_med": 0.9361446380207781,
+     "t_iqr": 0.0001989159791264683,
+     "s_per_step": 0.00022167763154647835,
+     "thr_rep_step_per_s": 295636503.9756359,
+     "thr_iqr": 62818.096975025794
+    }
+   }
+  }
+ ],
+ "seq_loop_check_16x16": {
+  "trials": 16,
+  "n_steps": 2000,
+  "wall_s": 3.669254759006435,
+  "thr_rep_step_per_s": 8721.116984710268
+ },
+ "gpu_after": "name, driver_version, clocks.current.sm [MHz], clocks.max.sm [MHz], clocks.current.memory [MHz], temperature.gpu, power.draw [W], utilization.gpu [%], memory.used [MiB], memory.total [MiB], pstate\nNVIDIA GeForce RTX 3070 Ti, 580.196.07, 1935 MHz, 2100 MHz, 9251 MHz, 50, 88.84 W, 100 %, 240 MiB, 8192 MiB, P2\n"
+}

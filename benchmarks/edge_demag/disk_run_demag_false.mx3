@@ -1,0 +1,13 @@
+SetGridSize(64, 64, 1)
+SetCellSize(2e-9, 2e-9, 1e-9)
+SetGeom(Circle(120e-9))
+Msat = 8e5
+Aex = 15e-12
+Ku1 = 0.8e6
+AnisU = vector(0, 0, 1)
+Dind = 2.0e-3
+alpha = 1.0
+EnableDemag = false
+m = Uniform(0, 0, 1)
+Run(6e-9)
+saveas(m, "final")

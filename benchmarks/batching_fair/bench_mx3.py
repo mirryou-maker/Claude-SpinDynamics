@@ -140,9 +140,12 @@ def tiled(out):
     res = {"what": "mumax3_tiled", "repeats": reps, "gpu_before": fc.gpu_info(),
            "cases": []}
     for n in [int(x) for x in os.environ.get("NS", "8,16,32,64").split(",")]:
-        for gm in (1, 3):
-            gap = gm * n
-            for R in (16, 64, 256, 1024):
+        # GAPS: gap / magnet size (default 1,3); TILE_R: replicas per grid
+        for gm in [float(x) for x in os.environ.get("GAPS", "1,3").split(",")]:
+            gap = int(round(gm * n))
+            if gap < 1 or (gap + n) % 2:
+                continue
+            for R in [int(x) for x in os.environ.get("TILE_R", "16,64,256,1024").split(",")]:
                 tiles = int(round(R ** 0.5))
                 side = tiles * (n + gap)
                 rec = {"case": str(n), "gap_cells": gap, "gap_over_size": gm, "R": R,
@@ -164,7 +167,7 @@ def tiled(out):
                     rec.update(chunk_steps=nc, chunks=chunks, thr_all=thr,
                                thr_rep_step_per_s=med, thr_iqr=iqr(thr),
                                s_per_step=R / med)
-                    print(f"mx3 tiled n={n} g={gm}x R={R:5d} grid={side}^2 "
+                    print(f"mx3 tiled n={n} g={gm:g}x R={R:5d} grid={side}^2 "
                           f"{med:.3e} rep*step/s", flush=True)
                 except Exception as e:
                     rec["error"] = repr(e)[:300]

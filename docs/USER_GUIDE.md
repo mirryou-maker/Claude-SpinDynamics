@@ -48,7 +48,7 @@ C++/CUDA engine and a thin `micromag` Python module. Full theory is in [Part B](
 |---|---|
 | **Double *and* single precision** | Unique among GPU micromagnetic codes — `f64` for reference-grade accuracy, `f32` for 4–6× Tensor-Core speed on Blackwell. (mumax3 / mumax+ / MuMax-CO are f32-only.) |
 | **Two FFT backends** | cuFFT (best on small grids, CUDA-Graph replay) **and** VkFFT (faster on large 3D). Pick per problem. |
-| **Fast on small / 2D problems** | At SP#4 (10 K cells) `f32` is ~5× faster than mumax3 per field-eval — CUDA-Graph eliminates kernel-launch overhead. Crossover with mumax3/MuMax-CO is ~0.1–0.5 M cells. |
+| **Fast on small problems** | At SP#4 (10 K cells) `f32` is 2.0–5.5× faster than mumax3 per field-eval, depending on the GPU and host. mumax3 is faster from 0.03–0.2 M cells on; the CUDA-Graph fork MuMax-CO is faster from 65 K cells on (RTX 5060 Ti). |
 | **Native spin torques & DMI** | Slonczewski STT, Spin–Orbit Torque, Zhang–Li, bulk & interfacial DMI, RKKY, magnetoelastic, surface anisotropy — all GPU, all composable. (mumax3 has no native SOT.) |
 | **Per-cell materials & geometry** | `MaterialField3D` (per-cell Ms/A/K/α/axis), `GeomMask`, `RegionMap` + inter-region exchange — on CPU **and** GPU. |
 | **Auto integrator selection** | `recommend_integrator()` picks RK4 / RK45-DP / Heun / Depondt–Mertens / RelaxGPU / MinimizeBBGPU from α, T, goal, spin torque and a phase-error estimate, and returns the matching mumax3 call (`SetSolver(n)`, `Relax()`, `Minimize()`). |
@@ -170,7 +170,7 @@ CUDA builds use separate directories, so you can keep them side by side.
 |---|---|---|
 | No NVIDIA GPU / development / max portability | `windows-msvc` (CPU) | only FFTW + MSVC runtime; runs anywhere |
 | GPU, need **reference accuracy** or topology-sensitive results (skyrmion charge *Q*, DMI near a phase boundary) | `windows-msvc-cuda` (f64 cuFFT) | double precision; the validation reference |
-| GPU, **small / 2-D** problems or the fastest small runs | `windows-msvc-cuda-f32` (f32 cuFFT) | cuFFT + CUDA-Graph wins on small grids (~5× mumax3 at SP#4) |
+| GPU, fastest runs | `windows-msvc-cuda-f32` (f32 cuFFT) | fastest build at every size; cuFFT + CUDA-Graph is 2.0–5.5× faster than mumax3 at SP#4 |
 | GPU, **large 3-D production** (≳0.1–0.5 M cells) | `windows-msvc-cuda-vkfft-f32` | VkFFT wins on big FFTs; f32 = 4–6× f64 on Blackwell |
 | Large 3-D but need f64 accuracy | `windows-msvc-cuda-vkfft` | VkFFT for size, double precision |
 | **Non-power-of-two** cell counts | either `*-vkfft*` | VkFFT handles non-pow2 better than cuFFT |
@@ -207,8 +207,8 @@ print(mm.cuda_available())                # True for any *-cuda* build, False fo
 
 **Performance & accuracy** (measured; full numbers in `benchmarks/RESULTS_2026.md`):
 
-- Crossover with mumax3 / MuMax-CO is ~0.1–0.5 M cells — below it CS `f32` (CUDA-Graph) is fastest; above it
-  the mumax family edges ahead, with CS within ~1.1×.
+- CS `f32` (CUDA-Graph) is the fastest code only near 10 K cells. From 65 K cells on MuMax-CO (with its graph) is
+  1.1–1.8× faster, and mumax3 is 1.1–1.7× faster from 0.2–0.3 M cells on (RTX 5060 Ti).
 - `f32` is 4–6× faster than `f64` at large 3-D sizes but its relative error plateaus near 1e-6 — validate
   topology-sensitive observables (skyrmion charge *Q*) against an `f64` run.
 - All builds reproduce the µMAG standard problems; they differ in speed and last-bit precision, not physics.
@@ -1394,18 +1394,23 @@ SP#4 Field A, 0.3 ns: GPU RK45 (1047 acc. steps, 2.2 s) is **3.7× faster** than
 ### 10.3 Cross-solver throughput (ms per field-eval)
 
 Because solvers use different-order integrators (RK4 = 4, DOPRI5 = 6, Heun = 2 evals/step), the fair metric
-is ms per field-evaluation. A crossover sits near **0.1–0.5 M cells**:
+is ms per field-evaluation. All codes with the same fixed-step Heun scheme
+(float32, RTX 5060 Ti, v1.3.0; `benchmarks/results/heun_matched/`):
 
-| Scenario | cells | CS cuFFT_f32 | mumax3 | MuMax-CO |
-|---|---|---|---|---|
-| SP#4 2-D | 10 K | **0.042** | 0.223 | 0.211 |
-| medium 3-D | 540 K | 2.61 | 1.71 | **1.66** |
-| large 3-D | 2.5 M | 12.7 | 11.3 | **11.1** |
+| Grid | cells | CS cuFFT_f32 | mumax3 | MuMax-CO (graph) | mumax+ |
+|---|---|---|---|---|---|
+| 200×50×1 (SP#4) | 10 K | **0.042** | 0.232 | 0.048 | 0.397 |
+| 128×128×4 | 65 K | 0.151 | 0.310 | **0.124** | 0.510 |
+| 180×180×4 | 130 K | 0.341 | 0.397 | **0.242** | 0.701 |
+| 256×256×4 | 262 K | 0.673 | 0.555 | **0.435** | 1.030 |
+| 300×300×6 | 540 K | 1.92 | 1.61 | **1.49** | 2.53 |
+| 500×500×10 | 2.5 M | 12.4 | 11.1 | **11.0** | 14.4 |
+| 1024×1024×1 | 1.05 M | 2.19 | 1.28 | **1.22** | 2.48 |
 
-- Small / 2-D → Claude-SD `f32` (CUDA-Graph) is fastest (~5× vs mumax3).
-- Large 3-D → mumax3 / MuMax-CO lead (cuFFT-bound); Claude-SD within ~1.1×.
+- About 10 K cells → Claude-SD `f32` is fastest (5.5× vs mumax3 on this host, 2.0–2.4× on two Linux hosts).
+- Larger grids → MuMax-CO, and above the crossover (0.13–0.2 M cells in 3-D) mumax3, are faster.
 - `f32` is 4–6× faster than `f64` at large 3-D sizes (Blackwell Tensor-Core FFT).
-- Finite-T (Heun↔Heun): Claude-SD 2.1× faster than mumax3 at SP#4, ≈ parity at 0.2 M cells.
+- Finite-T (Heun↔Heun): Claude-SD 2.3× faster than mumax3 at SP#4, mumax3 1.15× faster at 0.2 M cells.
 
 ---
 

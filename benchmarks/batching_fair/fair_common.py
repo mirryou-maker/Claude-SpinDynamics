@@ -90,16 +90,20 @@ def mx3_script(n, J, seed, steps_warm, steps, tiles=1, gap=0, save_final=False,
     if tiles == 1 and gap == 0:
         lines.append("SetGeom(Universe())")
     else:
-        lines.append(f"shape := Rect({n*DX}, {n*DY})")
-        # magnet centred in each pitch-cell; grid centre at origin
-        lines.append(f"geo := Universe().Sub(Universe())")
-        x0 = -N * DX / 2 + (gap / 2 + n / 2) * DX
-        lines.append(f"for i := 0; i < {tiles}; i++ {{")
-        lines.append(f"  for j := 0; j < {tiles}; j++ {{")
-        lines.append(f"    geo = geo.Add(shape.Transl({x0} + i*{pitch*DX}, {x0} + j*{pitch*DY}, 0))")
-        lines.append("  }")
-        lines.append("}")
-        lines.append("SetGeom(geo)")
+        x0 = -N * DX / 2 + (gap // 2 + n / 2) * DX   # whole-cell offset, as in tile_mz
+        if os.environ.get("TILE_GEOM") == "repeat":   # same cells, O(1) shape (many tiles)
+            lines.append(f"SetGeom(Rect({n*DX}, {n*DY}).Repeat({pitch*DX}, {pitch*DY}, 0)"
+                         f".Transl({x0}, {x0}, 0))")
+        else:
+            lines.append(f"shape := Rect({n*DX}, {n*DY})")
+            # magnet centred in each pitch-cell; grid centre at origin
+            lines.append(f"geo := Universe().Sub(Universe())")
+            lines.append(f"for i := 0; i < {tiles}; i++ {{")
+            lines.append(f"  for j := 0; j < {tiles}; j++ {{")
+            lines.append(f"    geo = geo.Add(shape.Transl({x0} + i*{pitch*DX}, {x0} + j*{pitch*DY}, 0))")
+            lines.append("  }")
+            lines.append("}")
+            lines.append("SetGeom(geo)")
     lines += [
         f"Msat = {MS}", f"Aex = {A_EX}", f"Ku1 = {KU}", "AnisU = vector(0, 0, 1)",
         f"alpha = {ALPHA}",

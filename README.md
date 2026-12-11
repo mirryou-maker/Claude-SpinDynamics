@@ -175,9 +175,9 @@ not run-time. Full guidance: [User Guide §2.5](docs/USER_GUIDE.md).
 | `linux-gcc` | CPU | f64 | FFTW | Linux / WSL CPU build (`linux-gcc-cuda` for GPU) |
 | `macos-clang` | CPU | f64 | FFTW | macOS Apple Silicon CPU build (no GPU backend) |
 | `windows-msvc-cuda` | GPU | f64 | cuFFT | reference accuracy, topology-sensitive (skyrmion *Q*) |
-| `windows-msvc-cuda-f32` | GPU | f32 | cuFFT | fastest small / 2-D runs |
+| `windows-msvc-cuda-f32` | GPU | f32 | cuFFT | fastest build at every grid size measured |
 | `windows-msvc-cuda-vkfft` | GPU | f64 | VkFFT | large 3-D, f64 accuracy |
-| `windows-msvc-cuda-vkfft-f32` | GPU | f32 | VkFFT | fastest large 3-D production |
+| `windows-msvc-cuda-vkfft-f32` | GPU | f32 | VkFFT | f32 without cuFFT; slower than cuFFT f32 at every size measured |
 
 Rule of thumb: CPU for portability, GPU for production; f64 for accuracy, f32 for speed; cuFFT for
 small / power-of-two, VkFFT for large 3-D / non-power-of-two. In Python, select a build by pointing
