@@ -1,0 +1,12 @@
+== <node> GPU=0 prec=f64 Sun Dec 13 11:52:11 KST 2026 ==
+cuda True float32 False
+=== row IK=7 mode=cs alpha=0.05 RUN_T=3e-08 GPU_IDX=0 ===
+Traceback (most recent call last):
+  File "<scratch>/recheck_v131/phase/make_phase_dyn_chunk.py", line 135, in <module>
+    cs = cs_row(IK)
+         ^^^^^^^^^^
+  File "<scratch>/recheck_v131/phase/make_phase_dyn_chunk.py", line 79, in cs_row
+    demag = mm.DemagFieldGPU(g); exch = mm.ExchangeFieldGPU(g)
+            ^^^^^^^^^^^^^^^^^^^
+RuntimeError: CUDA: CUDA-capable device(s) is/are busy or unavailable
+== done Sun Dec 13 11:52:13 KST 2026 ==
