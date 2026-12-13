@@ -26,7 +26,7 @@ print('CUDA available:', mm.cuda_available())
 # %%
 grid  = mm.StructuredGrid(200, 50, 1, 2.5e-9, 2.5e-9, 3.0e-9)
 mat   = mm.Material.permalloy()
-H_ext = mm.Vec3(-24.6e3, 4.3e3, 0.0)
+H_ext = mm.Vec3(-19576.0, 3422.0, 0.0)   # A/m = (-24.6, 4.3, 0) mT
 
 print(f'Grid: {grid.nx}x{grid.ny}x{grid.nz} = {grid.size} cells')
 print(f'Ms = {mat.Ms/1e3:.0f} kA/m,  A = {mat.A_exchange*1e12:.0f} pJ/m,  alpha = {mat.alpha}')

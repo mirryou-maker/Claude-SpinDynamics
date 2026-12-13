@@ -59,13 +59,12 @@ namespace micromag {
 // ---------------------------------------------------------------------------
 // P4-style CUDA Graph helpers (same logic as rk4_integrator_gpu.cu)
 // ---------------------------------------------------------------------------
-static bool heun_mat_eq(const Material& a, const Material& b) {
-    return a.Ms == b.Ms && a.A_exchange == b.A_exchange &&
-           a.K_uniaxial == b.K_uniaxial && a.Ku2 == b.Ku2 &&
-           a.alpha == b.alpha &&
-           a.easy_axis.x == b.easy_axis.x &&
-           a.easy_axis.y == b.easy_axis.y &&
-           a.easy_axis.z == b.easy_axis.z;
+static unsigned long long fixed_field_revision(
+    const IDemagGPU& demag, const ExchangeFieldGPU& exch,
+    const ZeemanFieldGPU& zeeman, const UniaxialAnisotropyFieldGPU* aniso) {
+    unsigned long long r = mix_graph_revision(demag.revision(), exch.revision());
+    r = mix_graph_revision(r, zeeman.revision());
+    return mix_graph_revision(r, aniso ? aniso->revision() : 0ull);
 }
 
 static void heun_free_graph(void*& exec_v) {
@@ -246,16 +245,13 @@ void HeunIntegratorGPU::step(
 
     // T=0: try CUDA Graph replay
     if (!thermal) {
-        // H_ext and per-cell material mode are baked into the captured graph's
-        // kernel args; include them in the staleness test so field sweeps/pulses
-        // recapture automatically (no manual invalidate_graph() needed).
-        const Vec3 hext_now = zeeman.H_ext();
-        const bool exch_pc  = exch.has_material_field();
-        const bool aniso_pc = aniso && aniso->has_material_field();
-        bool stale = !gs1_.valid || !heun_mat_eq(gs1_.mat, mat) || gs1_.dt != dt_
-                  || gs1_.hext.x != hext_now.x || gs1_.hext.y != hext_now.y
-                  || gs1_.hext.z != hext_now.z
-                  || gs1_.exch_percell != exch_pc || gs1_.aniso_percell != aniso_pc;
+        // Field parameters and device pointers are baked into the captured
+        // graph's kernel args; the revisions cover every setter and the object
+        // identity, so any change re-captures (no manual invalidate_graph()).
+        const unsigned long long rev =
+            fixed_field_revision(demag, exch, zeeman, aniso);
+        bool stale = !gs1_.valid || !same_material(gs1_.mat, mat) || gs1_.dt != dt_
+                  || gs1_.rev != rev;
         if (stale) {
             auto body = [&] {
                 run_half(mat, state_.d_m(), state_.d_H(), state_.d_ki(),
@@ -271,9 +267,7 @@ void HeunIntegratorGPU::step(
             gs1_.valid = heun_do_capture(s, gs1_.exec, body);
             gs1_.mat   = mat;
             gs1_.dt    = dt_;
-            gs1_.hext  = hext_now;
-            gs1_.exch_percell  = exch_pc;
-            gs1_.aniso_percell = aniso_pc;
+            gs1_.rev   = rev;
             if (!gs1_.valid) { state_.sync(); return; }
         }
         CUDA_CHECK(cudaGraphLaunch(static_cast<cudaGraphExec_t>(gs1_.exec), s));
@@ -353,7 +347,9 @@ void HeunIntegratorGPU::run_half(
 // step — FieldSumGPU overload (optional spin torques, optional noise)
 //
 // T_K=0 without torques: CUDA Graph eligible.
-// T_K=0 with torques: also Graph eligible (torques are deterministic).
+// T_K=0 with torques: direct launch, never captured -- torque magnitudes (J, P,
+//   theta_SH, ...) are kernel args, and a graph would keep replaying the old
+//   value after e.g. stt.J changes (same policy as RK4IntegratorGPU).
 // T_K>0: cuRAND noise — no Graph.
 // ---------------------------------------------------------------------------
 void HeunIntegratorGPU::step(
@@ -374,28 +370,34 @@ void HeunIntegratorGPU::step(
 
     // T=0: try CUDA Graph replay
     if (!thermal) {
-        // Include the FieldSumGPU revision so a field parameter change (e.g. a
-        // ZeemanFieldGPU H_ext sweep) forces a graph re-capture instead of
-        // replaying the stale baked-in field.
-        const unsigned long long fs_rev = extra_fields.revision();
-        bool stale = !gs2_.valid || !heun_mat_eq(gs2_.mat, mat) || gs2_.dt != dt_
-                  || gs2_.fs_rev != fs_rev;
+        auto body = [&] {
+            run_half(mat, state_.d_m(), state_.d_H(), state_.d_ki(),
+                     demag, extra_fields, false, torques);
+            launch_rk4_stage(state_.d_m0(), state_.d_m(), state_.d_ki(), h, N, sv);
+            launch_normalize(state_.d_m0(), N, sv);
+            run_half(mat, state_.d_m0(), state_.d_H(), state_.d_k_acc(),
+                     demag, extra_fields, false, torques);
+            launch_heun_corrector(state_.d_m(), state_.d_ki(), state_.d_k_acc(),
+                                  h * 0.5, N, sv);
+            launch_normalize(state_.d_m(), N, sv);
+        };
+        if (torques && torques->size() > 0) {
+            body();
+            state_.sync();
+            return;
+        }
+
+        // Any change of a field or demag parameter (or a different object)
+        // changes the revision and forces a re-capture.
+        const unsigned long long rev =
+            mix_graph_revision(extra_fields.revision(), demag.revision());
+        bool stale = !gs2_.valid || !same_material(gs2_.mat, mat) || gs2_.dt != dt_
+                  || gs2_.rev != rev;
         if (stale) {
-            auto body = [&] {
-                run_half(mat, state_.d_m(), state_.d_H(), state_.d_ki(),
-                         demag, extra_fields, false, torques);
-                launch_rk4_stage(state_.d_m0(), state_.d_m(), state_.d_ki(), h, N, sv);
-                launch_normalize(state_.d_m0(), N, sv);
-                run_half(mat, state_.d_m0(), state_.d_H(), state_.d_k_acc(),
-                         demag, extra_fields, false, torques);
-                launch_heun_corrector(state_.d_m(), state_.d_ki(), state_.d_k_acc(),
-                                      h * 0.5, N, sv);
-                launch_normalize(state_.d_m(), N, sv);
-            };
             gs2_.valid  = heun_do_capture(s, gs2_.exec, body);
             gs2_.mat    = mat;
             gs2_.dt     = dt_;
-            gs2_.fs_rev = fs_rev;
+            gs2_.rev    = rev;
             if (!gs2_.valid) { state_.sync(); return; }
         }
         CUDA_CHECK(cudaGraphLaunch(static_cast<cudaGraphExec_t>(gs2_.exec), s));

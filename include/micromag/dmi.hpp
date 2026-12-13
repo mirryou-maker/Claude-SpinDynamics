@@ -72,8 +72,8 @@ public:
     Real D() const     { return D_; }
     void set_D(Real D) { D_ = D; }
 
-    // Free-boundary DMI condition dm/dn = (D/2A)(z_hat x n_hat) x m (Rohart-
-    // Thiaville). Default false = condition applied (mumax3 default);
+    // Free-boundary DMI condition dm/dn = -(D/2A)(z_hat x n_hat) x m in the sign
+    // convention of this class (Rohart-Thiaville; see dmi.cpp). Default false = condition applied (mumax3 default);
     // true = legacy naive stencil (mumax3 OpenBC=1).
     bool open_bc() const      { return open_bc_; }
     void set_open_bc(bool ob) { open_bc_ = ob; }

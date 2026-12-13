@@ -17,4 +17,12 @@ struct Material {
     static Material iron();
 };
 
+// Value comparison, used to detect a changed material between steps.
+inline bool same_material(const Material& a, const Material& b) {
+    return a.Ms == b.Ms && a.A_exchange == b.A_exchange &&
+           a.K_uniaxial == b.K_uniaxial && a.Ku2 == b.Ku2 && a.alpha == b.alpha &&
+           a.easy_axis.x == b.easy_axis.x && a.easy_axis.y == b.easy_axis.y &&
+           a.easy_axis.z == b.easy_axis.z;
+}
+
 }  // namespace micromag

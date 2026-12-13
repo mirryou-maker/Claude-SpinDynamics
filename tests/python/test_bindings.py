@@ -263,7 +263,7 @@ def test_minimize_bb_options_defaults():
     o = mm.MinimizeBBOptions()
     assert o.stop_max_dm == pytest.approx(1e-6)
     assert o.samples == 10
-    assert o.h_init == pytest.approx(4e-7 * math.pi * 1e-4, rel=1e-12)   # 1e-4 /T in m/A
+    assert o.h_init == pytest.approx(4e-7 * math.pi * 1e-4, rel=1e-12, abs=0)   # 1e-4 /T in m/A
     o2 = mm.MinimizeBBOptions(stop_max_dm=1e-5, samples=4, record_history=True)
     assert o2.samples == 4 and o2.record_history
 
@@ -277,7 +277,7 @@ def test_minimize_bb_cpu_converges():
     assert res.window_max_dm <= 1e-6
     assert m[0].y > 1 - 1e-9
     assert len(res.history) == res.steps
-    assert res.history[0].h_used == pytest.approx(4e-7 * math.pi * 1e-4, rel=1e-12)
+    assert res.history[0].h_used == pytest.approx(4e-7 * math.pi * 1e-4, rel=1e-12, abs=0)
 
 
 def test_minimize_bb_samples_honoured():
@@ -348,7 +348,7 @@ def test_mx3_gpu_energy_after_relax_includes_demag():
         assert math.isfinite(e_tot) and math.isfinite(e_dem)
         assert e_dem > 0.0
         fresh = mm.DemagFieldGPU(e.grid).energy(e.m, e.mat)
-        assert e_dem == pytest.approx(fresh, rel=1e-5)
+        assert e_dem == pytest.approx(fresh, rel=1e-5, abs=0)
 
 
 def test_mx3_minimize_energy_guard(capsys):
@@ -388,7 +388,7 @@ def test_mx3_gpu_region_msat_matches_cpu():
     gpu = _mx3_engine(src, gpu=True)
     gpu.m = cpu.m                       # same state for both evaluators
     for term in ("demag", "exch", "anis", "total"):
-        assert gpu.field_energy(term) == pytest.approx(cpu.field_energy(term), rel=1e-6), term
+        assert gpu.field_energy(term) == pytest.approx(cpu.field_energy(term), rel=1e-4 if mm.gpu_float32() else 1e-6, abs=0), term
     assert cpu.field_energy("anis") != 0.0
 
 
@@ -460,9 +460,14 @@ def test_mx3_gpu_setgeom_minimize_matches_cpu():
     outside = np.linalg.norm(a, axis=1) < 0.5
     assert outside.any() and np.all(np.linalg.norm(b[outside], axis=1) == 0.0)
     assert np.sqrt(np.mean(np.sum((a - b) ** 2, axis=1))) < 1e-3
-    # run() is refused (the runner reports it as an [mx3 warning] and skips
-    # the statement) — the state stays finite and unchanged.
-    e = _mx3_engine(src + "run(1e-12)\n", gpu=True)
+    # run() is refused: an error by default; in lenient mode the statement is
+    # skipped and the state stays finite and unchanged.
+    from micromag import mx3
+    with pytest.raises(mx3.Mx3Error, match="CPU backend"):
+        _mx3_engine(src + "run(1e-12)\n", gpu=True)
+    it = mx3.Interpreter(mx3.Engine(gpu=True, outdir=tempfile.mkdtemp(), strict=False))
+    it.run_source(src + "run(1e-12)\n")
+    e = it.eng
     c = mm.to_numpy(e.m).reshape(-1, 3)
     assert np.all(np.isfinite(c)) and e.t == 0.0
     assert np.array_equal(c, b)

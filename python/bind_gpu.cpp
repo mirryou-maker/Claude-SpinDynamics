@@ -618,7 +618,8 @@ void bind_gpu(py::module_& m) {
              py::arg("torques"),
              "One adaptive DOPRI5 step with FieldSumGPU + SpinTorqueSumGPU. Returns dt taken.")
         .def_property_readonly("dt",         &RK45IntegratorGPU::dt_current)
-        .def_property_readonly("dt_current", &RK45IntegratorGPU::dt_current)
+        .def_property("dt_current", &RK45IntegratorGPU::dt_current, &RK45IntegratorGPU::set_dt,
+             "Trial size [s] of the next step (settable, e.g. to land on an end time).")
         .def_property_readonly("n_accepted", &RK45IntegratorGPU::n_accepted)
         .def_property_readonly("n_rejected", &RK45IntegratorGPU::n_rejected)
         .def("max_angle_gpu", &RK45IntegratorGPU::max_angle_gpu,

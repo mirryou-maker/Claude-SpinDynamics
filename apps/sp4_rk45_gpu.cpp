@@ -50,7 +50,7 @@ static Vec3 mean_m(const VectorField3D& m) {
 static int run_main() {
     const StructuredGrid grid(200, 50, 1, 2.5e-9, 2.5e-9, 3.0e-9);
     const Material mat = Material::permalloy();
-    const Vec3 Hext{-24.6e3, 4.3e3, 0.0};   // SP#4 Field A
+    const Vec3 Hext{-24.6e-3 / constants::mu_0, 4.3e-3 / constants::mu_0, 0.0};  // SP#4 field A: (-24.6, 4.3, 0) mT
 
     VectorField3D m0(grid);
     m0.set_uniform({1.0, 0.1, 0.0});

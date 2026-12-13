@@ -57,7 +57,7 @@ public:
     void   set_stream(void* s) { stream_ = s; stream_owned_ = false; }
     Real   J()        const    { return J_RKKY_; }
     Real   d()        const    { return d_spacer_; }
-    void   set_J(Real J)       { J_RKKY_ = J; }
+    void   set_J(Real J)       { J_RKKY_ = J; bump_revision(); }
 
 private:
     size_t N_;

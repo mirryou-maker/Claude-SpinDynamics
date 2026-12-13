@@ -8,7 +8,7 @@ alpha = 0.5
 
 defregion(1, circle(60e-9))        // central 60 nm disk = region 1 (rest = region 0)
 
-m = uniform(1, 0, 0)               // background magnetised +x
+m = uniform(1, 0.1, 0)             // background along +x, tilted: an exactly symmetric start can stop on a saddle
 m.SetRegion(1, uniform(0, 0, 1))   // disk magnetised +z
 
 Msat.SetRegion(1, 400e3)           // disk has half the saturation magnetisation

@@ -1,0 +1,4 @@
+Sat Dec 12 03:54:12 AM KST 2026
+ 03:54:12 up 4 days,  7:58,  1 user,  load average: 1.10, 4.67, 8.98
+clocks.current.sm [MHz], temperature.gpu, power.draw [W]
+1860 MHz, 69, 72.16 W

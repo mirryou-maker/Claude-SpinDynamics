@@ -25,26 +25,26 @@
  "mesh_250x64x1_2nm": {
   "claude-sd_f64_RK45": {
    "mx0": 0.9666541,
-   "mx_1ns": -0.9850770448189662,
-   "t_sw_ps": 139.64062406370644,
+   "mx_1ns": -0.9839886,
+   "t_sw_ps": 138.34721395606545,
    "file": "../sp4/ours_double_adapt.out/m.txt"
   },
   "claude-sd_f64_RK4_fixed": {
    "mx0": 0.9666542,
    "mx_1ns": -0.9839886,
-   "t_sw_ps": 138.34735446501503,
+   "t_sw_ps": 138.34735508591663,
    "file": "../sp4/ours_double_fixed.out/m.txt"
   },
   "claude-sd_f32_RK45": {
-   "mx0": 0.9666909,
-   "mx_1ns": -0.9848944235374862,
-   "t_sw_ps": 139.15196374971558,
+   "mx0": 0.966691,
+   "mx_1ns": -0.9839981,
+   "t_sw_ps": 138.35274454903163,
    "file": "../sp4/ours_float32_adapt.out/m.txt"
   },
   "claude-sd_f32_RK4_fixed": {
-   "mx0": 0.966691,
+   "mx0": 0.9666911,
    "mx_1ns": -0.9839981,
-   "t_sw_ps": 138.35296636509452,
+   "t_sw_ps": 138.35299575596324,
    "file": "../sp4/ours_float32_fixed.out/m.txt"
   },
   "mumax3_RK45": {

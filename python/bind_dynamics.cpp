@@ -49,7 +49,8 @@ void bind_dynamics(py::module_& m) {
              },
              py::arg("m"), py::arg("mat"), py::arg("heff"),
              py::arg("stt") = nullptr)
-        .def_property_readonly("dt_current", &RK45Integrator::dt_current)
+        .def_property("dt_current", &RK45Integrator::dt_current, &RK45Integrator::set_dt,
+             "Trial size [s] of the next step (settable, e.g. to land on an end time).")
         .def("set_material_field",
              [](RK45Integrator& self, const MaterialField3D& matf) { self.set_material_field(&matf); },
              py::arg("material_field"), py::keep_alive<1, 2>(),

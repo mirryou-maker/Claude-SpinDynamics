@@ -25,12 +25,12 @@ public:
     SurfaceAnisotropyFieldGPU(const SurfaceAnisotropyFieldGPU&)            = delete;
     SurfaceAnisotropyFieldGPU& operator=(const SurfaceAnisotropyFieldGPU&) = delete;
 
-    void set_mask(const GeomMask& mask) { geom_mask_ = &mask; rebuild_surface_mask(); }
-    void clear_mask()                   { geom_mask_ = nullptr; rebuild_surface_mask(); }
+    void set_mask(const GeomMask& mask) { geom_mask_ = &mask; rebuild_surface_mask(); bump_revision(); }
+    void clear_mask()                   { geom_mask_ = nullptr; rebuild_surface_mask(); bump_revision(); }
 
     Real Ks()    const { return Ks_; }
     Vec3 n_hat() const { return n_; }
-    void set_Ks(Real Ks) { Ks_ = Ks; }
+    void set_Ks(Real Ks) { Ks_ = Ks; bump_revision(); }
     void set_n_hat(Vec3 n);
 
     void accumulate(const VectorField3D& m,

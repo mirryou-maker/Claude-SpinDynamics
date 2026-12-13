@@ -61,8 +61,9 @@ private:
 // ---------------------------------------------------------------------------
 // Dormand-Prince RK4(5) adaptive integrator
 // Advances m by one step whose size is chosen to keep the per-cell RMS
-// error below (rtol * |m| + atol).  Uses the FSAL property so only
-// 6 effective field evaluations are needed per accepted step.
+// error below (rtol * |m| + atol).  7 field evaluations per accepted step: the
+// FSAL shortcut is not used, so fields, torques, material and m may be changed
+// freely between steps.
 // ---------------------------------------------------------------------------
 class RK45Integrator {
 public:
@@ -86,6 +87,8 @@ public:
               const SpinTorqueSum* stt = nullptr);
 
     Real  dt_current()  const { return dt_; }
+    // Trial size of the next step, e.g. to land exactly on an end time.
+    void  set_dt(Real dt);
     Index n_accepted()  const { return n_accepted_; }
     Index n_rejected()  const { return n_rejected_; }
 
@@ -102,8 +105,6 @@ private:
     const MaterialField3D* matf_{nullptr};
     Index   n_accepted_{0};
     Index   n_rejected_{0};
-
-    bool k1_valid_{false};  // true when k1_ already holds f(m) from prev FSAL
 
     std::unique_ptr<VectorField3D> H_;
     std::unique_ptr<VectorField3D> m_tmp_;

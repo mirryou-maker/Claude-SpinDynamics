@@ -35,18 +35,19 @@ python examples/run_mx3_example.py examples/mx3/disk.mx3
 
 | Category | Commands |
 |----------|----------|
-| Grid     | `SetGridSize`, `SetCellSize`, `SetPBC` |
+| Grid     | `SetGridSize`, `SetCellSize`, `SetMesh` |
 | Material | `Msat`, `Aex`, `alpha`, `Ku1`, `anisU`, `Dind`, `Dbulk`, `B_ext`, `EnableDemag` |
-| Init `m` | `uniform`, `vortex`, `random`, `twodomain` |
-| Geometry | `setgeom(ellipse/circle/rect/square/cylinder/cuboid/ellipsoid(...))` — CPU backend only |
-| Regions  | `defregion(id, shape)`, `Msat/Aex/Ku1/alpha/anisU.SetRegion(id, val)`, `m.SetRegion(id, uniform(...))` |
-| Excite   | time-dependent `B_ext = vector(... t ...)` (re-evaluated each step) |
-| Solver   | `MaxErr`, `MaxDt`, `MinDt`, `SetSolver` |
+| Current  | `J`, `Pol`, `xi` (Zhang–Li torque) |
+| Init `m` | `uniform`, `vortex`, `antivortex`, `twodomain`, `NeelSkyrmion`, `BlochSkyrmion`, `RandomMag`, `m.SetCell`, `m.LoadFile` |
+| Geometry | `setgeom(ellipse/circle/rect/square/cylinder/cuboid/ellipsoid(...))` |
+| Regions  | `defregion(id, shape)`, `Msat/Aex/Ku1/anisU/alpha.SetRegion(id, val)`, `m.SetRegion(id, <initial state>)` |
+| Excite   | time-dependent `B_ext = vector(... t ...)` |
+| Solver   | `MaxErr`, `MaxDt`, `MinDt`, `FixDt`, `SetSolver` |
 | Control  | `for init; cond; post { ... }`, `if cond { ... } else { ... }` |
 | Run      | `relax()`, `minimize()`, `run(t)`, `steps(n)` |
-| Output   | `save`, `saveas`, `tableSave`, `autosave`, `tableautosave`, `print` |
+| Output   | `save(m)`, `saveas(m, "name")`, `autosave(m, dt)`, `tableSave`, `tableAutoSave`, `tableAdd(E_*, B_ext)`, `tableAddVar`, `print`, `expect`, `expectV` |
 | Operators| `+ - * /`, `< > <= >= == !=`, `&& \|\| !`, `++ -- += -= *= /=` |
-| Exprs    | numbers, `vector(...)`, `sqrt/sin/cos/exp/abs/pow`, `pi`, `mu0`, `name := expr` |
+| Exprs    | numbers, `vector(...)`, math functions, `pi`, `mu0`, `name := expr`, parameter and `E_*` names, `t`, `m.comp(i).average()` |
 
 Control flow uses Go-style braces, e.g. a hysteresis sweep:
 
@@ -59,14 +60,14 @@ for i := 0; i < 21; i++ {
 }
 ```
 
-Identifiers are case-insensitive (as in mumax3). Unsupported statements emit a
-warning and are skipped, so a partially-covered script still runs as far as it
-can. Output is written as OVF 2.0 files (`<name>NNNNNN.ovf`) and a tab-separated
-table (`<basename>.txt`).
+Identifiers are case-insensitive (as in mumax3). **A statement that cannot be honoured stops the script**
+with the line number and exit code 1, so a script that reaches its end was executed completely.
+`--lenient` (Python: `strict=False`) prints a warning and skips such statements instead; the result can then
+differ from mumax3. Output is written as OVF 2.0 files (`<name>NNNNNN.ovf`) and a tab-separated table
+(`<basename>.txt`).
 
-**Geometry note:** `setgeom(...)` is honoured only on the CPU backend
-(`run_mx3(..., gpu=False)`). The GPU solver normalises every cell, so empty
-cells in a masked shape would diverge; the CPU `normalize()` skips them.
+**Geometry note:** on the GPU backend `setgeom(...)` works with `relax()` and `minimize()`; `run()` and
+`steps()` need the CPU backend (`--cpu`, or `run_mx3(..., gpu=False)`).
 
 See the `micromag.mx3` module docstring for the full reference.
 
@@ -74,7 +75,7 @@ See the `micromag.mx3` module docstring for the full reference.
 
 - **`sp4.mx3`** — µMAG Standard Problem 4 (field A). Relaxes to the S-state,
   then reverses under B = (−24.6, 4.3, 0) mT for 1 ns. Produces
-  ⟨mₓ⟩(1 ns) ≈ −0.97 (cf. µMAG ≈ −0.98).
+  ⟨mₓ⟩(1 ns) = −0.983 (µMAG submissions: −0.9812 to −0.9863).
 - **`relax_demo.mx3`** — small smoke test (16×16×1 square): `minimize()` then a
   short field run.
 - **`loop_test.mx3`** — `for` / `if`-`else` / `:=` / `++` / comparison demo.
@@ -85,8 +86,9 @@ See the `micromag.mx3` module docstring for the full reference.
 - **`regions.mx3`** — `defregion` + `Msat/Ku1/anisU.SetRegion` + `m.SetRegion`
   for a central disk with its own material and initial state.
 
-## Not yet supported
+## Not supported
 
-Geometry on the GPU backend (the GPU solver would need to skip empty Ms=0
-cells), per-region `alpha` on the GPU integrators, `for`-`range` iteration, and
-`expectV` / user-defined script functions. These warn and skip.
+Finite temperature (`Temp`), Slonczewski torque (`FixedLayer`), periodic boundaries as in mumax3, cubic
+anisotropy, saving quantities other than `m`, shape methods, user-defined functions. Each of these is an
+error. Complete table, with the Python API alternative:
+[User Guide, Appendix A](../../docs/USER_GUIDE.md#appendix-a--mumax3-mx3-api-coverage).
