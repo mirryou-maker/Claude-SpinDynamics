@@ -67,7 +67,7 @@ Now working as in mumax3:
 Still unsupported, now as errors: finite temperature, Slonczewski torque, `SetPBC` with non-zero counts,
 cubic and second-order anisotropy, and others — see User Guide, Appendix A.
 
-Check against mumax3 3.11 with the 18 scripts in `examples/mx3` and `notebooks/mx3`: 15 run to the end and
+Check against mumax3 3.12 with the 18 scripts in `examples/mx3` and `notebooks/mx3`: 15 run to the end and
 reach the same final state (largest difference of any component of ⟨m⟩: 1.1 × 10⁻² after 1 ns of SP#4
 dynamics, of which the different gyromagnetic ratios, 1.76086 and 1.7595 × 10¹¹ rad/(T s), and the mumax3
 demag kernel accuracy account for most: with γ equal and `DemagAccuracy = 20` it is 1.7 × 10⁻³; ≤ 5 × 10⁻⁴

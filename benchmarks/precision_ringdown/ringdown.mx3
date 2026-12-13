@@ -1,0 +1,12 @@
+// Low-damping ringdown (see README.md). run_all.sh inserts the solver line.
+SetGridSize(32, 32, 1)
+SetCellSize(5e-9, 5e-9, 5e-9)
+GammaLL = 1.76085963e11
+Msat  = 140e3
+Aex   = 3.65e-12
+alpha = 1e-5
+B_ext = vector(0.1, 0, 0)
+m = uniform(cos(2*pi/180), 0, sin(2*pi/180))
+SOLVER
+tableautosave(5e-12)
+run(100e-9)

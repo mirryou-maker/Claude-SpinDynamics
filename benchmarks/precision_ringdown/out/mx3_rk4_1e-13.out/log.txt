@@ -1,0 +1,30 @@
+//mumax 3.12 [windows_amd64 go1.26.0(gc) CUDA-12.9]
+//commit hash: 6e5c98bb
+//CPU info: Unknown, Error: exec: "wmic": executable file not found in %PATH%
+//GPU info: NVIDIA GeForce RTX 5060 Ti(8150MB), CUDA Driver 13.3, cc=12.0, using cc=120 PTX
+//OS  info: Windows OS, Hostname: <redacted>
+//Timestamp: 2026-12-12 08:27:18
+//(c) Arne Vansteenkiste, Dynamat LAB, Ghent University, Belgium
+//This is free software without any warranty. See license.txt
+//********************************************************************//
+//  If you use mumax in any work or publication,                      //
+//  we kindly ask you to cite the references in references.bib        //
+//********************************************************************//
+//output directory: out/mx3_rk4_1e-13.out/
+SetGridSize(32, 32, 1)
+SetCellSize(5e-9, 5e-9, 5e-9)
+GammaLL = 1.76085963e11
+Msat = 140e3
+Aex = 3.65e-12
+alpha = 1e-5
+B_ext = vector(0.1, 0, 0)
+m = uniform(cos(2*pi/180), 0, sin(2*pi/180))
+SetSolver(4)
+FixDt = 1e-13
+tableautosave(5e-12)
+run(100e-9)
+//********************************************************************//
+//Please cite the following references, relevant for your simulation. //
+//See bibtex file in output folder for justification.                 //
+//********************************************************************//
+//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).
