@@ -1,0 +1,13 @@
+== <node> GPU=1 prec=f64 Sun Dec 13 11:52:19 KST 2026 ==
+cuda True float32 False
+=== row IK=2 mode=cs alpha=0.05 RUN_T=3e-08 GPU_IDX=0 ===
+  CS ik=2 jd=0 D=0.50 t=30.0ns steps=103659 Q=+0.003
+  CS ik=2 jd=1 D=1.14 t=30.0ns steps=103669 Q=+0.015
+  CS ik=2 jd=2 D=1.79 t=30.0ns steps=103697 Q=+0.037
+  CS ik=2 jd=3 D=2.43 t=30.0ns steps=103857 Q=-0.903
+  CS ik=2 jd=4 D=3.07 t=30.0ns steps=104295 Q=-0.866
+  CS ik=2 jd=5 D=3.71 t=30.0ns steps=104904 Q=-0.837
+  CS ik=2 jd=6 D=4.36 t=30.0ns steps=105834 Q=-3.135
+  CS ik=2 jd=7 D=5.00 t=30.0ns steps=107128 Q=-0.192
+wrote phase_dyn_cs_2_seedmx3.json
+== done Sun Dec 13 11:58:05 KST 2026 ==

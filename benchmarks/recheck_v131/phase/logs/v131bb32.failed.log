@@ -1,0 +1,11 @@
+== <node> GPU=0 prec=f32 Sun Dec 13 11:52:12 KST 2026 ==
+cuda False float32 True
+Traceback (most recent call last):
+  File "<scratch>/recheck_v131/phase/phase_relax_minimize.py", line 114, in <module>
+    rows = sweep(kind)
+           ^^^^^^^^^^^
+  File "<scratch>/recheck_v131/phase/phase_relax_minimize.py", line 67, in sweep
+    demag = mm.DemagFieldGPU(g); exch = mm.ExchangeFieldGPU(g)
+            ^^^^^^^^^^^^^^^^^^^
+RuntimeError: CUDA: CUDA-capable device(s) is/are busy or unavailable
+== done Sun Dec 13 11:52:14 KST 2026 ==
