@@ -461,13 +461,14 @@ res = mm.gpu_hysteresis_loop(rk4, mat, demag, fields, zeeman, H_list, m_cpu)
 > a seeded `MinimizeGPU` reports **metastability** (does the seed survive?), while a real-LLG `RK45` run
 > and mumax3's `Minimize()`/damped `Run()` report the **relaxed/ground-state** boundary.
 
-**Case study — the operator *is* the physics.** The Claude-SD showcase maps the same DMI–PMA skyrmion
-phase diagram four ways against mumax3. Pairing *mismatched* operators (Claude-SD `MinimizeGPU` vs
-mumax3 `Minimize()`; Claude-SD `RelaxGPU` vs mumax3 `Minimize()`) gives only **53 %** and **56 %**
-cell-by-cell phase agreement — `MinimizeGPU` over-holds the seed, `RelaxGPU` over-collapses it. Matching
-the *dynamics* — both codes integrating the full LLG at the **same** `α = 0.05` for the same physical
-time — raises agreement to **92 %**, with the skyrmion surviving in a band that tracks $D_c$ in both
-codes. The lesson: report the integrator **and** its damping; a cross-code comparison is only meaningful
+**Case study — matching the operator.** The Claude-SD showcase maps the same DMI–PMA skyrmion phase
+diagram (8 × 8 values of D and K, 192 × 192 × 3 nm film, mumax3 `NeelSkyrmion(1,-1)` seed in both codes)
+three ways against mumax3 (v1.3.1 recheck, `benchmarks/recheck_v131/phase/`). Full LLG dynamics in both codes
+(`RK45IntegratorGPU` vs `Run(30ns)`, same `α = 0.05`) agree in classification at **64 of 64** cells (|ΔQ| < 0.05
+at 63). Barzilai–Borwein minimization (`MinimizeBBGPU` vs `Minimize()`) agrees at **62 of 64** (float64) and
+61 (float32), and the precession-free `RelaxGPU` vs `Minimize()` at **61 of 64**; every disagreement lies in
+the multi-domain region above $D_c(K_\mathrm{eff})$ or in the $K_\mathrm{eff}<0$ row, where the outcome depends
+on the path. The lesson: report the integrator **and** its damping; a cross-code comparison is only meaningful
 when the operator, damping, and demag setting all match (see §4.8).
 
 ### 4.5 Precision & FFT backend
@@ -557,9 +558,8 @@ this matches the existing per-cell exchange/anisotropy/cubic/surface-`Ks` suppor
 **Recipe for a converging cross-code comparison.** Agreement requires **all** of: (1) the same effective
 field (DMI sign, free-BC, demag on/off), (2) the same relaxation *operator class and damping* (see §4.4 —
 real-LLG-vs-real-LLG, or minimizer-vs-minimizer, at the same `α`), and (3) the same seed (charge, polarity,
-Néel/Bloch). Match all three and Claude-SD and mumax3 agree (the showcase reaches 92 % cell-by-cell phase
-agreement under matched `α=0.05` LLG dynamics); break any one and the two land in different basins near
-$D_c$.
+Néel/Bloch). Match all three and Claude-SD and mumax3 agree (the showcase classifies 64 of 64 cells alike under
+matched `α=0.05` LLG dynamics, §4.4); break any one and the two can land in different basins near $D_c$.
 
 ### 4.9 Non-uniform layer thickness (z)
 

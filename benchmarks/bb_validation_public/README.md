@@ -167,6 +167,19 @@ Found, with root causes, and recorded as limitations (documented in the user gui
   trajectories select different ones, so it is a poor regression reference.
 - Minor: `E_total` omits the anisotropy term when only a per-region `Ku1` is set.
 
+**Status in the released runner (v1.3.1).** The list above records what this validation found on the tree it
+tested. The released `.mx3` runner handles these cases as follows (user guide, "Not implemented (or partial) in the
+`.mx3` interpreter"; source `python/micromag/mx3.py`):
+
+- `setgeom` on the GPU backend: `minimize()` uses the BB minimiser with a geometry mask and `relax()` does the same
+  (with a warning); `run()` / `steps()` stop with an error and point to the CPU backend.
+- Per-region `Msat` on the GPU: the per-region material is attached to the demag, exchange and anisotropy terms;
+  a term that cannot take it stops the script with an error instead of falling back to the global value.
+- `Msat = 0` regions: `minimize()` treats them as vacuum as mumax3 does; `run()` / `steps()` stop with an error.
+- `SetPBC`: an error by default; in `--lenient` mode the approximation described above is used, with a warning.
+- `NeelSkyrmion` / `BlochSkyrmion` seeds are built as in mumax3.
+- `E_total` includes the anisotropy energy of per-region `Ku1`.
+
 ## C9: NB26 skyrmion seed
 
 A Neel skyrmion seed (R = 30 nm, centre at Lx/4) on a 200x100x1 grid with 3 nm cells (Ms 580 kA/m, A 15 pJ/m,

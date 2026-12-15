@@ -1,3 +1,8 @@
+> **Not the paper's data.** This folder holds the first, development run of the write-error-rate study.
+> The manuscript's figures and tables (tag `paper-data-v1.3.1`) use the later records in
+> [`../batched_finite_T/wer/`](../batched_finite_T/wer/); the two result sets differ in every file.
+> Kept for provenance only.
+
 # F1 — batched rare-event estimation of the STT write-error rate (macrospin)
 
 Code: F1 work tree `D:\Claude-Code-R\Claude-SD-f1` (branch `feat/rare-event-splitting`,
