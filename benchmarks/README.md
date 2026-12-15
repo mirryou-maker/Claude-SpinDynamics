@@ -7,7 +7,7 @@ Entry point for every performance/accuracy claim: **which claim → which docume
 
 | # | Claim | Document | Raw data | Regenerate |
 |---|-------|----------|----------|------------|
-| 1 | Claude-SD matches µMAG/OOMMF/mumax3 to reference accuracy (SP#1/3/4/5, energies < 3e-4) | [`REPORT.md`](REPORT.md) | tables inline + `results/all_solvers.json` | `make_report.py` |
+| 1 | Claude-SD matches µMAG/OOMMF/mumax3 to reference accuracy (SP#1/3/4/5; SP#3 cube energies within 3e-4 K_d V of mumax3; current paper figures in `paper-data-v1.3.1`) | [`REPORT.md`](REPORT.md) | tables inline + `results/all_solvers.json` | `make_report.py` |
 | 2 | CS f32 faster than mumax3 at small grids, competitive at large (Windows/Blackwell campaign) | [`REPORT.md`](REPORT.md), [`RESULTS_2026.md`](RESULTS_2026.md) | `results/all_solvers.json` | `run_throughput_cs.py`, `run_throughput_mumax.py`, `run_throughput_mumaxplus.py` |
 | 3 | CS performance is platform-independent (Linux == Windows, CPU & GPU ~1 %) | [`linux_cpu_parity.md`](linux_cpu_parity.md) | `_parity_linux.json`, `_parity_windows.json`, `_parity_gpu_linux_NVIDIA_L4.json` | `cpu_parity_bench.py`, `gpu_parity_bench.py` |
 | 4 | Small-grid win over mumax3 holds on **native Linux** (Ada/L4: 2.4× @ 10 K, par @ 65 K, ~1.1× @ 4.2 M) | [`linux_crosssolver_results.md`](linux_crosssolver_results.md) | `_crosssolver_linux_L4.json`, `_crosssolver_linux_L4_large.json` | `linux_crosssolver_bench.py` |
