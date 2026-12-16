@@ -303,6 +303,59 @@ __global__ static void interfacial_dmi_kernel_percell(
     H_out[2*N + idx] += prefac * (-(dmxdx + dmydy)) + dHz;
 }
 
+
+// ---------------------------------------------------------------------------
+// Anisotropic interfacial DMI kernel (Dx, Dy; optional per-cell Ms):
+//   H = (2/mu0 Ms)(Dx dmz/dx, Dy dmz/dy, -(Dx dmx/dx + Dy dmy/dy))
+// ---------------------------------------------------------------------------
+__global__ static void aniso_interfacial_dmi_kernel(
+    GReal* __restrict__       H_out,
+    const GReal* __restrict__ m,
+    const double* __restrict__ d_Ms,   // null = uniform Ms_u
+    int nx, int ny, int nz,
+    double inv_2dx, double inv_dx,
+    double inv_2dy, double inv_dy,
+    double Dx, double Dy, double Ms_u,
+    int use_bc, double inv4A, double dxv, double dyv)
+{
+    const int N   = nx * ny * nz;
+    const int idx = blockIdx.x * blockDim.x + threadIdx.x;
+    if (idx >= N) return;
+
+    const double Ms_i = d_Ms ? d_Ms[idx] : Ms_u;
+    if (Ms_i <= 0.0) return;
+    const double mu0Ms = constants::mu_0 * Ms_i;
+    const double pre_x = 2.0 * Dx / mu0Ms;
+    const double pre_y = 2.0 * Dy / mu0Ms;
+
+    const int ix = idx % nx;
+    const int iy = (idx / nx) % ny;
+    const int idx_xm = idx - 1, idx_xp = idx + 1;
+    const int idx_ym = idx - nx, idx_yp = idx + nx;
+    const bool xmin=(ix==0), xmax=(ix==nx-1);
+    const bool ymin=(iy==0), ymax=(iy==ny-1);
+
+    double dmxdx, dmzdx, dmydy, dmzdy;
+    double dHx = 0.0, dHy = 0.0, dHz = 0.0;
+    if (!use_bc) {
+        dmxdx = grad1(m,0,N, idx, idx_xm,idx_xp, xmin,xmax, inv_2dx,inv_dx);
+        dmzdx = grad1(m,2,N, idx, idx_xm,idx_xp, xmin,xmax, inv_2dx,inv_dx);
+        dmydy = grad1(m,1,N, idx, idx_ym,idx_yp, ymin,ymax, inv_2dy,inv_dy);
+        dmzdy = grad1(m,2,N, idx, idx_ym,idx_yp, ymin,ymax, inv_2dy,inv_dy);
+    } else {   // per-axis free-boundary condition: Dx at x faces, Dy at y faces
+        const double mx = m[0*N+idx], my = m[1*N+idx], mz = m[2*N+idx];
+        if (mx*mx + my*my + mz*mz < 0.25) return;       // vacuum cell itself
+        axis_grad_bc(m, N, idx, 1,  !xmin, !xmax, inv_dx, 0, 2, -mz, mx, Dx * inv4A,
+                     (Dx / mu0Ms) / dxv, dmxdx, dmzdx, dHx, dHz);
+        axis_grad_bc(m, N, idx, nx, !ymin, !ymax, inv_dy, 1, 2, -mz, my, Dy * inv4A,
+                     (Dy / mu0Ms) / dyv, dmydy, dmzdy, dHy, dHz);
+    }
+
+    H_out[0*N + idx] += pre_x * dmzdx + dHx;
+    H_out[1*N + idx] += pre_y * dmzdy + dHy;
+    H_out[2*N + idx] += -(pre_x * dmxdx + pre_y * dmydy) + dHz;
+}
+
 // ---------------------------------------------------------------------------
 // Shared constructor / destructor logic
 // ---------------------------------------------------------------------------
@@ -616,6 +669,89 @@ ScalarField3D InterfacialDMIFieldGPU::energy_density(const VectorField3D& m,
             "delegate has no per-cell support; the result would silently "
             "use the uniform value. Clear the per-cell field first.");
     InterfacialDMIField cpu(D_);
+    return cpu.energy_density(m, mat);
+}
+
+// ===========================================================================
+// AnisotropicInterfacialDMIFieldGPU
+// ===========================================================================
+AnisotropicInterfacialDMIFieldGPU::AnisotropicInterfacialDMIFieldGPU(
+        const StructuredGrid& grid, Real Dx, Real Dy)
+    : nx_(grid.nx()), ny_(grid.ny()), nz_(grid.nz()),
+      dx_(grid.dx()), dy_(grid.dy()),
+      N_(static_cast<size_t>(grid.size())),
+      Dx_(Dx), Dy_(Dy)
+{
+    dmi_gpu_alloc(N_, d_m_scratch_, d_H_scratch_, stream_);
+}
+
+AnisotropicInterfacialDMIFieldGPU::~AnisotropicInterfacialDMIFieldGPU() {
+    dmi_gpu_free(d_m_scratch_, d_H_scratch_, stream_, stream_owned_);
+    if (d_Ms_field_) cudaFree(d_Ms_field_);
+}
+
+void AnisotropicInterfacialDMIFieldGPU::accumulate_gpu_ptr(const GReal* d_m,
+                                                             const Material& mat,
+                                                             GReal* d_H_out) const {
+    if (Dx_ == 0.0 && Dy_ == 0.0) return;
+    const cudaStream_t s = static_cast<cudaStream_t>(stream_);
+    const int blk = 256, grd = static_cast<int>((N_+blk-1)/blk);
+    const int use_bc = (!open_bc_ && mat.A_exchange > 0.0) ? 1 : 0;
+    const double inv4A = use_bc ? 1.0 / (4.0 * mat.A_exchange) : 0.0;
+    aniso_interfacial_dmi_kernel<<<grd, blk, 0, s>>>(
+        reinterpret_cast<GReal*>(d_H_out), reinterpret_cast<const GReal*>(d_m),
+        d_Ms_field_,
+        (int)nx_, (int)ny_, (int)nz_,
+        1.0/(2.0*dx_), 1.0/dx_, 1.0/(2.0*dy_), 1.0/dy_,
+        Dx_, Dy_, mat.Ms, use_bc, inv4A, dx_, dy_);
+    MICROMAG_KERNEL_CHECK();
+}
+
+void AnisotropicInterfacialDMIFieldGPU::set_material_field(const MaterialField3D& matf) {
+    bump_revision();
+    if (!d_Ms_field_) CUDA_CHECK(cudaMalloc(&d_Ms_field_, N_ * sizeof(double)));
+    std::vector<double> h_Ms(N_);
+    for (size_t i = 0; i < N_; ++i) h_Ms[i] = static_cast<double>(matf.Ms(static_cast<Index>(i)));
+    const cudaStream_t s = static_cast<cudaStream_t>(stream_);
+    CUDA_CHECK(cudaMemcpyAsync(d_Ms_field_, h_Ms.data(), N_*sizeof(double), cudaMemcpyHostToDevice, s));
+    CUDA_CHECK(cudaStreamSynchronize(s));
+}
+
+void AnisotropicInterfacialDMIFieldGPU::clear_material_field() {
+    bump_revision();
+    if (d_Ms_field_) { cudaFree(d_Ms_field_); d_Ms_field_ = nullptr; }
+}
+
+void AnisotropicInterfacialDMIFieldGPU::accumulate(const VectorField3D& m,
+                                                     const Material& mat,
+                                                     VectorField3D& H_out) const {
+    if (Dx_ == 0.0 && Dy_ == 0.0) return;
+    const cudaStream_t s = static_cast<cudaStream_t>(stream_);
+    auto* dm = static_cast<GReal*>(d_m_scratch_);
+    auto* dH = static_cast<GReal*>(d_H_scratch_);
+
+    std::vector<GReal> h_m;
+    dmi_pack(m, N_, h_m);
+    CUDA_CHECK(cudaMemcpy(dm, h_m.data(), 3*N_*sizeof(GReal), cudaMemcpyHostToDevice));
+    CUDA_CHECK(cudaMemset(dH, 0, 3*N_*sizeof(GReal)));
+
+    accumulate_gpu_ptr(dm, mat, dH);
+
+    std::vector<GReal> h_H(3*N_);
+    CUDA_CHECK(cudaStreamSynchronize(s));
+    CUDA_CHECK(cudaMemcpy(h_H.data(), dH, 3*N_*sizeof(GReal), cudaMemcpyDeviceToHost));
+    dmi_unpack_add(h_H, N_, H_out);
+}
+
+// Energy does not depend on Ms, so the CPU delegate is exact in both modes.
+Real AnisotropicInterfacialDMIFieldGPU::energy(const VectorField3D& m, const Material& mat) const {
+    AnisotropicInterfacialDMIField cpu(Dx_, Dy_);
+    return cpu.energy(m, mat);
+}
+
+ScalarField3D AnisotropicInterfacialDMIFieldGPU::energy_density(const VectorField3D& m,
+                                                                  const Material& mat) const {
+    AnisotropicInterfacialDMIField cpu(Dx_, Dy_);
     return cpu.energy_density(m, mat);
 }
 

@@ -13,7 +13,7 @@ cmake --preset windows-msvc
 # Build
 cmake --build build/windows-msvc --config Release
 
-# Run all CPU tests (272 tests)
+# Run all CPU tests (278 tests)
 ctest --preset windows-msvc
 
 # Run a specific test tag
@@ -32,7 +32,7 @@ cmake --preset windows-msvc-cuda
 # Build
 cmake --build build/windows-msvc-cuda --config Release
 
-# Run GPU tests (184 tests)
+# Run GPU tests (188 tests)
 .\build\windows-msvc-cuda\bin\Release\unit_tests_gpu.exe
 
 # Run µMAG benchmarks
@@ -105,6 +105,7 @@ Each `IEffectiveField` **adds** to `H_out` (never zeros it):
 | `ExchangeField` | exchange.cpp | 6-point Laplacian, Neumann or Periodic BC |
 | `DemagField` | demag.cpp | FFT convolution with Newell tensor, zero-padded to 2N |
 | `DemagFieldPeriodic` | demag_periodic.cpp | Periodic-BC demag, no padding, image-sum kernel |
+| `AnisotropicInterfacialDMIField` | dmi.cpp | Interfacial DMI with Dx, Dy [J/m²]: w = Dx(mz∂ₓmx − mx∂ₓmz) + Dy(mz∂ᵧmy − my∂ᵧmz). Dx=Dy ≡ `InterfacialDMIField`; Dx=−Dy = D2d (antiskyrmions). GPU: `AnisotropicInterfacialDMIFieldGPU` (dmi_gpu.hpp, uniform Dx/Dy, optional per-cell Ms) |
 
 ### Spin torque implementations
 
@@ -304,8 +305,8 @@ results = mm.parameter_sweep(fn, {"D": D_vals, "K": K_vals}, n_jobs=4)
 
 ## Test structure
 
-**CPU** (`tests/unit_tests`, 272 tests): Catch2 v3, tags below.  
-**GPU** (`tests/unit_tests_gpu`, 184 tests): same runner, all tagged `[gpu]`.
+**CPU** (`tests/unit_tests`, 278 tests): Catch2 v3, tags below.  
+**GPU** (`tests/unit_tests_gpu`, 188 tests): same runner, all tagged `[gpu]`.
 
 | Tag | Scope |
 |-----|-------|

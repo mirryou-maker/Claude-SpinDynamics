@@ -140,6 +140,62 @@ private:
     double* d_Ms_field_ = nullptr;
 };
 
+// ---------------------------------------------------------------------------
+// AnisotropicInterfacialDMIFieldGPU  (Dx, Dy)
+// H = (2/μ₀Ms)(Dx ∂mz/∂x, Dy ∂mz/∂y, -(Dx ∂mx/∂x + Dy ∂my/∂y))
+// Dx = Dy reproduces InterfacialDMIFieldGPU; Dx = -Dy is D2d (antiskyrmions).
+// Uniform Dx, Dy; optional per-cell Ms (set_material_field).
+// ---------------------------------------------------------------------------
+class AnisotropicInterfacialDMIFieldGPU : public IEffectiveField, public IEffectiveFieldGPU {
+public:
+    explicit AnisotropicInterfacialDMIFieldGPU(const StructuredGrid& grid,
+                                                Real Dx = 0.0, Real Dy = 0.0);
+    ~AnisotropicInterfacialDMIFieldGPU();
+
+    AnisotropicInterfacialDMIFieldGPU(const AnisotropicInterfacialDMIFieldGPU&)            = delete;
+    AnisotropicInterfacialDMIFieldGPU& operator=(const AnisotropicInterfacialDMIFieldGPU&) = delete;
+
+    void accumulate(const VectorField3D& m, const Material& mat,
+                    VectorField3D& H_out) const override;
+    Real energy(const VectorField3D& m, const Material& mat) const override;
+    ScalarField3D energy_density(const VectorField3D& m,
+                                  const Material& mat) const override;
+    const char* name() const override { return "AnisotropicInterfacialDMIGPU"; }
+
+    void accumulate_gpu_ptr(const GReal* d_m, const Material& mat,
+                             GReal* d_H_out) const override;
+
+    // Single-stream compositor mode (required by FieldSumGPU, see the other DMI fields).
+    void set_stream(void* s) override { stream_ = s; stream_owned_ = false; }
+
+    bool open_bc() const      { return open_bc_; }
+    void set_open_bc(bool ob) { open_bc_ = ob; bump_revision(); }
+
+    Real Dx() const        { return Dx_; }
+    Real Dy() const        { return Dy_; }
+    void set_Dx(Real Dx)   { Dx_ = Dx; bump_revision(); }
+    void set_Dy(Real Dy)   { Dy_ = Dy; bump_revision(); }
+
+    // Per-cell Ms (uniform Dx, Dy kept). clear_material_field() reverts to mat.Ms.
+    void set_material_field(const MaterialField3D& matf);
+    void clear_material_field();
+    bool has_material_field() const { return d_Ms_field_ != nullptr; }
+
+private:
+    Index  nx_, ny_, nz_;
+    Real   dx_, dy_;
+    size_t N_;
+    Real   Dx_, Dy_;
+    bool open_bc_ = false;
+
+    void*   d_m_scratch_ = nullptr;
+    void*   d_H_scratch_ = nullptr;
+    void*   stream_      = nullptr;
+    bool    stream_owned_ = true;
+
+    double* d_Ms_field_ = nullptr;  // [N] per-cell Ms (null = uniform mat.Ms)
+};
+
 }  // namespace micromag
 
 #endif // MICROMAG_CUDA
