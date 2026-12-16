@@ -1,0 +1,21 @@
+[bench_guard] 13:13:52 local busy (CPU 25.4%; ASDSvc.exe(66.6%), GsAgent.exe(53.7%)); waiting
+[bench_guard] 13:15:06 local busy (CPU 37.5%; TiWorker.exe(131.4%), svchost.exe(79.6%), rclone.exe(78.0%), ASDSvc.exe(51.8%)); waiting
+[bench_guard] 13:16:19 local busy (CPU 35.6%; rclone.exe(77.6%), ASDSvc.exe(73.2%), GsNarSvc.exe(51.3%)); waiting
+[bench_guard] 13:17:32 local busy (CPU 28.8%; rclone.exe(67.9%), ASDSvc.exe(53.7%)); waiting
+[bench_guard] 13:18:44 local busy (CPU 26.1%; ASDSvc.exe(61.5%)); waiting
+[bench_guard] 13:19:59 local busy (CPU 29.3%; svchost.exe(52.6%), ASDSvc.exe(52.0%)); waiting
+[bench_guard] 13:21:11 local busy (CPU 28.9%; svchost.exe(59.4%), ASDSvc.exe(55.2%)); waiting
+[bench_guard] 13:22:25 local busy (CPU 28.2%; ASDSvc.exe(59.8%), svchost.exe(51.7%)); waiting
+[bench_guard] 13:23:39 local busy (CPU 31.0%; ASDSvc.exe(68.5%), svchost.exe(57.2%)); waiting
+[bench_guard] 13:24:50 local busy (CPU 52.4%; rclone.exe(642.5%)); waiting
+REFUSED: local not idle after 0.17 h:
+[local] 2026-12-16T13:24:39  CPU 52.4% (<= 15.0%)  -> BUSY
+  GPU0: util 0.0%  mem 2069.0 MiB
+  busy: pid 46412 rclone.exe 642.5%  <path redacted>
+lock: not idle within 10 min -> --force (load recorded in idle_before/after)
+locked local for <repo> until 2026-12-16T16:25:03
+[local] 2026-12-16T13:24:51  CPU 34.5% (<= 15.0%)  -> BUSY
+  GPU0: util 0.0%  mem 2069.0 MiB
+  busy: pid 46412 rclone.exe 209.2%  <path redacted>
+local: <repo>  (layered stack example (Claude-SD layered-z vs uniform grids, CPU))  since 2026-12-16T13:25:03  expires 2026-12-16T16:25:03  pid None
+no active benchmark locks

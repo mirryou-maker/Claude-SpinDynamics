@@ -1,0 +1,14 @@
+seed factor -1.4
+iso InterfacialDMI, x    lambda =  79.318 nm (+26.24%)  sense -1
+aniso Dx=D, along x      lambda =  79.318 nm (+26.24%)  sense -1
+aniso Dy=-D, along y     lambda =  62.584 nm (-0.39%)  sense +1
+aniso Dy=+D, along y     lambda =  79.318 nm (+26.24%)  sense -1
+iso InterfacialDMI, y    lambda =  79.318 nm (+26.24%)  sense -1
+seed factor 0.8
+iso InterfacialDMI, x    lambda = 89292395.182 nm (+142113160.74%)  sense -1
+aniso Dx=D, along x      lambda = 89574904.235 nm (+142562787.86%)  sense -1
+aniso Dy=-D, along y     lambda =  57.001 nm (-9.28%)  sense +1
+aniso Dy=+D, along y     lambda = 89591833.544 nm (+142589731.69%)  sense -1
+iso InterfacialDMI, y    lambda = 89108993.523 nm (+141821267.93%)  sense -1
+
+[exited with code 0]

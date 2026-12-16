@@ -1,0 +1,3 @@
+[local] 2026-12-16T13:13:02  CPU 26.8% (<= 15.0%)  -> BUSY
+  GPU0: util 0.0%  mem 2027.0 MiB
+  busy: pid 45528 ASDSvc.exe 109.4%  

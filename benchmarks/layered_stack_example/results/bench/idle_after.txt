@@ -1,0 +1,6 @@
+[local] 2026-12-16T14:25:33  CPU 36.3% (<= 15.0%)  -> BUSY
+  GPU0: util 2.0%  mem 1856.0 MiB
+  busy: pid 37836 GoogleDriveFS.exe 168.4%  <path redacted>
+  busy: pid 45528 ASDSvc.exe 60.0%  
+  busy: pid 5972 GsNarSvc.exe 56.0%  
+  lock: <repo> (layered stack example (Claude-SD layered-z vs uniform grids, CPU))
