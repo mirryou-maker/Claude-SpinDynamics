@@ -75,6 +75,7 @@ from _micromag import (
     # DMI
     BulkDMIField,
     InterfacialDMIField,
+    AnisotropicInterfacialDMIField,
     # Zhang-Li STT
     ZhangLiSTT,
     # Relax / Minimize
@@ -125,6 +126,7 @@ try:
         DemagFieldPeriodicGPU,      # J5: periodic-BC GPU demag
         BulkDMIFieldGPU,            # K2: GPU Bulk DMI (Bloch skyrmion)
         InterfacialDMIFieldGPU,     # K2: GPU Interfacial DMI (Neel skyrmion)
+        AnisotropicInterfacialDMIFieldGPU,  # GPU anisotropic interfacial DMI (Dx, Dy)
         RelaxGPU, RelaxGPUOptions,  # P4: GPU damping-only relax (mumax3 Relax equivalent)
         MinimizeGPU, MinimizeGPUOptions,  # P4: GPU steepest descent + energy line search
         MinimizeBBGPU, MinimizeBBGPUOptions,  # v1.3.0: GPU Barzilai-Borwein (mumax3 Minimize)
@@ -174,7 +176,7 @@ __all__ = [
     # Per-cell material / regions
     "MaterialField3D", "voronoi_grains", "RegionMap",
     # DMI
-    "BulkDMIField", "InterfacialDMIField",
+    "BulkDMIField", "InterfacialDMIField", "AnisotropicInterfacialDMIField",
     # Integrators
     "gamma_0", "llg_torque",
     "RK4Integrator", "RK45Integrator", "RK45Options",
@@ -252,7 +254,7 @@ __all__ = [
     # GPU classes (conditionally available — only in CUDA build)
     "IDemagGPU", "IEffectiveFieldGPU", "FieldSumGPU",
     "DemagFieldGPU", "DemagFieldPeriodicGPU",
-    "BulkDMIFieldGPU", "InterfacialDMIFieldGPU",
+    "BulkDMIFieldGPU", "InterfacialDMIFieldGPU", "AnisotropicInterfacialDMIFieldGPU",
     "RelaxGPU", "RelaxGPUOptions", "MinimizeGPU", "MinimizeGPUOptions",
     "MinimizeBBGPU", "MinimizeBBGPUOptions",
     "ExchangeFieldGPU", "ZeemanFieldGPU", "ZeemanFieldSpatialGPU", "RKKYFieldGPU",

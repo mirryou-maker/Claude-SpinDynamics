@@ -254,6 +254,30 @@ void bind_dynamics(py::module_& m) {
         .def_property_readonly("has_material_field", &InterfacialDMIField::has_material_field)
         .def_property_readonly("name", &InterfacialDMIField::name);
 
+    py::class_<AnisotropicInterfacialDMIField, IEffectiveField,
+               std::shared_ptr<AnisotropicInterfacialDMIField>>(m, "AnisotropicInterfacialDMIField")
+        .def(py::init<Real, Real>(), py::arg("Dx") = Real{0.0}, py::arg("Dy") = Real{0.0},
+             "Anisotropic interfacial DMI. Dx, Dy in [J/m²]; film normal = ẑ. "
+             "w = Dx(mz dx mx - mx dx mz) + Dy(mz dy my - my dy mz). "
+             "Dx=Dy reproduces InterfacialDMIField; Dx=-Dy is D2d-type (antiskyrmions).")
+        .def("accumulate", &AnisotropicInterfacialDMIField::accumulate)
+        .def_property("open_bc", &AnisotropicInterfacialDMIField::open_bc,
+             &AnisotropicInterfacialDMIField::set_open_bc,
+             "False (default): free-boundary DMI condition (per-axis constant). True: naive stencil.")
+        .def("energy",     &AnisotropicInterfacialDMIField::energy)
+        .def("energy_density", &AnisotropicInterfacialDMIField::energy_density,
+             py::arg("m"), py::arg("mat"))
+        .def_property("Dx", &AnisotropicInterfacialDMIField::Dx, &AnisotropicInterfacialDMIField::set_Dx)
+        .def_property("Dy", &AnisotropicInterfacialDMIField::Dy, &AnisotropicInterfacialDMIField::set_Dy)
+        .def("set_material_field",
+             [](AnisotropicInterfacialDMIField& f, const MaterialField3D& matf) { f.set_material_field(&matf); },
+             py::arg("matf"), py::keep_alive<1, 2>(),
+             "Per-cell Ms from a MaterialField3D (uniform Dx, Dy kept). Keep matf alive while attached.")
+        .def("clear_material_field",
+             [](AnisotropicInterfacialDMIField& f) { f.set_material_field(nullptr); })
+        .def_property_readonly("has_material_field", &AnisotropicInterfacialDMIField::has_material_field)
+        .def_property_readonly("name", &AnisotropicInterfacialDMIField::name);
+
     // ------------------------------------------------------------------
     // Zhang-Li STT — current-driven domain wall motion (CIP)
     // ------------------------------------------------------------------

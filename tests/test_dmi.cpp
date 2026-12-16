@@ -3,6 +3,8 @@
 
 #include <cmath>
 #include <memory>
+#include <string>
+#include <algorithm>
 
 #include "micromag/grid.hpp"
 #include "micromag/field.hpp"
@@ -484,3 +486,189 @@ TEST_CASE("InterfacialDMIField: set_material_field applies per-cell Ms", "[dmi]"
     REQUIRE(any);
 }
 
+
+// ===========================================================================
+// AnisotropicInterfacialDMIField (Dx, Dy)
+// ===========================================================================
+namespace {
+VectorField3D aniso_random_m(const StructuredGrid& g, unsigned seed) {
+    VectorField3D m(g);
+    unsigned s = seed;
+    auto rnd = [&]() { s = s * 1664525u + 1013904223u; return (s >> 8) / double(1u << 24) - 0.5; };
+    for (Index i = 0; i < g.size(); ++i) {
+        Vec3 v{rnd(), rnd(), rnd() + 0.2};
+        m[i] = v / std::sqrt(v.dot(v));
+    }
+    return m;
+}
+Material aniso_mat() {
+    Material mat; mat.Ms = 8e5; mat.A_exchange = 1.5e-11; mat.K_uniaxial = 0.0;
+    return mat;
+}
+}  // namespace
+
+TEST_CASE("AnisotropicInterfacialDMI: Dx=Dy reproduces InterfacialDMI (field, both BC modes, energy)",
+          "[dmi][aniso_dmi]") {
+    StructuredGrid g(9, 7, 2, 2e-9, 3e-9, 1e-9);   // dx != dy, nz > 1
+    const auto mat = aniso_mat();
+    const auto m = aniso_random_m(g, 7);
+    const Real D = 2.3e-3;
+    for (bool open : {false, true}) {
+        InterfacialDMIField ref(D);
+        AnisotropicInterfacialDMIField an(D, D);
+        ref.set_open_bc(open); an.set_open_bc(open);
+        VectorField3D Hr(g), Ha(g);
+        Hr.set_uniform({0, 0, 0}); Ha.set_uniform({0, 0, 0});
+        ref.accumulate(m, mat, Hr);
+        an.accumulate(m, mat, Ha);
+        double scale = 0;
+        for (Index i = 0; i < g.size(); ++i) scale = std::max(scale, Hr[i].norm());
+        REQUIRE(scale > 1e3);
+        for (Index i = 0; i < g.size(); ++i) {
+            REQUIRE_THAT(Ha[i].x, WithinAbs(Hr[i].x, 1e-12 * scale));
+            REQUIRE_THAT(Ha[i].y, WithinAbs(Hr[i].y, 1e-12 * scale));
+            REQUIRE_THAT(Ha[i].z, WithinAbs(Hr[i].z, 1e-12 * scale));
+        }
+    }
+    InterfacialDMIField ref(D);
+    AnisotropicInterfacialDMIField an(D, D);
+    REQUIRE_THAT(an.energy(m, mat), WithinRel(ref.energy(m, mat), 1e-12));
+    auto er = ref.energy_density(m, mat), ea = an.energy_density(m, mat);
+    for (Index i = 0; i < g.size(); ++i)
+        REQUIRE_THAT(ea[i], WithinAbs(er[i], 1e-12 * std::abs(D) * 1e9));
+}
+
+TEST_CASE("AnisotropicInterfacialDMI: field is -1/(mu0 Ms V) dE/dm (finite difference, Dx != Dy)",
+          "[dmi][aniso_dmi]") {
+    StructuredGrid g(7, 7, 1, 2e-9, 3e-9, 1e-9);
+    const auto mat = aniso_mat();
+    auto m = aniso_random_m(g, 11);
+    const Real Dx = 3e-3, Dy = -1.1e-3;
+    AnisotropicInterfacialDMIField an(Dx, Dy);
+    an.set_open_bc(true);                      // naive stencil: exact discrete gradient at interior cells
+    VectorField3D H(g); H.set_uniform({0, 0, 0});
+    an.accumulate(m, mat, H);
+    const Real dV = g.cell_volume();
+    const Real fac = -1.0 / (constants::mu_0 * mat.Ms * dV);
+    for (Index ci : {Index(3 + 7 * 3), Index(2 + 7 * 4)}) {
+        for (int c = 0; c < 3; ++c) {
+            const double h = 1e-4;
+            auto mp = m, mm = m;
+            (&mp[ci].x)[c] += h; (&mm[ci].x)[c] -= h;
+            const double dE = (an.energy(mp, mat) - an.energy(mm, mat)) / (2 * h);
+            const double Hfd = fac * dE;
+            const double Hc = (&H[ci].x)[c];
+            REQUIRE(std::abs(Hc) > 1e2);
+            REQUIRE_THAT(Hfd, WithinRel(Hc, 1e-6));
+        }
+    }
+}
+
+TEST_CASE("AnisotropicInterfacialDMI: x and y constants are independent and additive (both BC modes)",
+          "[dmi][aniso_dmi]") {
+    StructuredGrid g(8, 6, 1, 2e-9, 2e-9, 1e-9);
+    const auto mat = aniso_mat();
+    const auto m = aniso_random_m(g, 3);
+    const Real Dx = 2e-3, Dy = -3.5e-3;
+    for (bool open : {false, true}) {
+        AnisotropicInterfacialDMIField both(Dx, Dy), xo(Dx, 0), yo(0, Dy);
+        both.set_open_bc(open); xo.set_open_bc(open); yo.set_open_bc(open);
+        VectorField3D Hb(g), Hx(g), Hy(g);
+        Hb.set_uniform({0, 0, 0}); Hx.set_uniform({0, 0, 0}); Hy.set_uniform({0, 0, 0});
+        both.accumulate(m, mat, Hb); xo.accumulate(m, mat, Hx); yo.accumulate(m, mat, Hy);
+        double scale = 0;
+        for (Index i = 0; i < g.size(); ++i) scale = std::max(scale, Hb[i].norm());
+        for (Index i = 0; i < g.size(); ++i) {
+            REQUIRE_THAT(Hb[i].x, WithinAbs(Hx[i].x + Hy[i].x, 1e-12 * scale));
+            REQUIRE_THAT(Hb[i].y, WithinAbs(Hx[i].y + Hy[i].y, 1e-12 * scale));
+            REQUIRE_THAT(Hb[i].z, WithinAbs(Hx[i].z + Hy[i].z, 1e-12 * scale));
+            // Dx-only field has no H_y; Dy-only has no H_x (away from BC ghost terms, open mode)
+            if (open) { REQUIRE(Hx[i].y == 0.0); REQUIRE(Hy[i].x == 0.0); }
+        }
+        // And the Dx-only field equals the isotropic field with D = Dx in its x part.
+        InterfacialDMIField iso(Dx); iso.set_open_bc(open);
+        VectorField3D Hi(g); Hi.set_uniform({0, 0, 0}); iso.accumulate(m, mat, Hi);
+        for (Index i = 0; i < g.size(); ++i)
+            REQUIRE_THAT(Hx[i].x, WithinAbs(Hi[i].x, 1e-12 * scale));
+    }
+}
+
+TEST_CASE("AnisotropicInterfacialDMI: cycloid energy density Dx*sin(k dx)/dx along x, Dy*sin(k dy)/dy along y",
+          "[dmi][aniso_dmi]") {
+    // Dx = -Dy (D2d): the same-sense cycloid has opposite energy along x and y,
+    // i.e. the chirality is opposite along the two axes.
+    StructuredGrid g(16, 16, 1, 2e-9, 2e-9, 1e-9);
+    const auto mat = aniso_mat();
+    const Real D = 2e-3, k = 0.4e9;
+    VectorField3D mx_cyc(g), my_cyc(g);
+    for (Index iy = 0; iy < 16; ++iy)
+        for (Index ix = 0; ix < 16; ++ix) {
+            mx_cyc.at(ix, iy, 0) = {std::sin(k * ix * 2e-9), 0, std::cos(k * ix * 2e-9)};
+            my_cyc.at(ix, iy, 0) = {0, std::sin(k * iy * 2e-9), std::cos(k * iy * 2e-9)};
+        }
+    AnisotropicInterfacialDMIField d2d(D, -D);
+    const auto ex = d2d.energy_density(mx_cyc, mat), ey = d2d.energy_density(my_cyc, mat);
+    const Real expect = D * std::sin(k * 2e-9) / 2e-9;
+    for (Index iy = 1; iy < 15; ++iy)
+        for (Index ix = 1; ix < 15; ++ix) {
+            REQUIRE_THAT(ex[ix + 16 * iy], WithinRel(+expect, 1e-9));
+            REQUIRE_THAT(ey[ix + 16 * iy], WithinRel(-expect, 1e-9));
+        }
+}
+
+TEST_CASE("AnisotropicInterfacialDMI: free-boundary edge canting per axis (Dx at x faces, Dy at y faces)",
+          "[dmi][aniso_dmi]") {
+    // Uniform +z film: with the BC the field at a face is nonzero only if that
+    // face's own constant is nonzero.
+    StructuredGrid g(5, 5, 1, 2e-9, 2e-9, 1e-9);
+    const auto mat = aniso_mat();
+    VectorField3D m(g); m.set_uniform({0, 0, 1});
+    VectorField3D H(g); H.set_uniform({0, 0, 0});
+    AnisotropicInterfacialDMIField an(2e-3, 0.0);       // Dy = 0
+    an.accumulate(m, mat, H);
+    // x edge cell: in-plane field along x; y edge (interior in x): none
+    REQUIRE(std::abs(H[0 + 5 * 2].x) > 1.0);
+    REQUIRE_THAT(H[2 + 5 * 0].norm(), WithinAbs(0.0, 1e-9));
+    REQUIRE_THAT(H[2 + 5 * 2].norm(), WithinAbs(0.0, 1e-9));
+    // opposite x faces have opposite sign
+    REQUIRE_THAT(H[4 + 5 * 2].x, WithinRel(-H[0 + 5 * 2].x, 1e-12));
+}
+
+TEST_CASE("AnisotropicInterfacialDMI: zero constants, name, accessors, per-cell Ms",
+          "[dmi][aniso_dmi]") {
+    StructuredGrid g(8, 8, 1, 2e-9, 2e-9, 1e-9);
+    const auto mat = aniso_mat();
+    const auto m = aniso_random_m(g, 5);
+    AnisotropicInterfacialDMIField z;
+    VectorField3D H(g); H.set_uniform({0, 0, 0});
+    z.accumulate(m, mat, H);
+    for (Index i = 0; i < H.size(); ++i) REQUIRE(H[i].norm() == 0.0);
+    REQUIRE(z.energy(m, mat) == 0.0);
+    REQUIRE(std::string(z.name()) == "AnisotropicInterfacialDMI");
+    z.set_Dx(1e-3); z.set_Dy(-2e-3);
+    REQUIRE(z.Dx() == 1e-3); REQUIRE(z.Dy() == -2e-3);
+
+    const Real Dx = 2e-3, Dy = -1e-3;
+    AnisotropicInterfacialDMIField ref(Dx, Dy);
+    VectorField3D H_ref(g); H_ref.set_uniform({0, 0, 0}); ref.accumulate(m, mat, H_ref);
+    MaterialField3D matf(g, mat);
+    for (Index j = 0; j < 8; ++j)
+        for (Index i = 4; i < 8; ++i) matf.Ms_field()[i + 8 * j] = 2 * mat.Ms;
+    AnisotropicInterfacialDMIField pc(Dx, Dy);
+    pc.set_material_field(&matf);
+    REQUIRE(pc.has_material_field());
+    VectorField3D H_pc(g); H_pc.set_uniform({0, 0, 0}); pc.accumulate(m, mat, H_pc);
+    bool any = false;
+    for (Index j = 0; j < 8; ++j)
+        for (Index i = 0; i < 8; ++i) {
+            const Index idx = i + 8 * j;
+            const double f = (i < 4) ? 1.0 : 0.5;
+            for (int c = 0; c < 3; ++c) {
+                const double rc = (&H_ref[idx].x)[c];
+                if (std::abs(rc) < 1.0) continue;
+                any = true;
+                REQUIRE_THAT((&H_pc[idx].x)[c], WithinRel(f * rc, 1e-9));
+            }
+        }
+    REQUIRE(any);
+}

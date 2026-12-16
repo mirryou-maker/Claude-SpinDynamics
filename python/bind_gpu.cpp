@@ -304,6 +304,31 @@ void bind_gpu(py::module_& m) {
              "ExchangeFieldGPU/UniaxialAnisotropyFieldGPU.")
         .def_property_readonly("name", &InterfacialDMIFieldGPU::name);
 
+    py::class_<AnisotropicInterfacialDMIFieldGPU, IEffectiveField, IEffectiveFieldGPU,
+               std::shared_ptr<AnisotropicInterfacialDMIFieldGPU>>(
+            m, "AnisotropicInterfacialDMIFieldGPU")
+        .def(py::init<const StructuredGrid&, Real, Real>(),
+             py::arg("grid"), py::arg("Dx") = Real{0}, py::arg("Dy") = Real{0},
+             "GPU anisotropic interfacial DMI (Dx, Dy [J/m^2]). "
+             "H = (2/mu0/Ms)(Dx dmz/dx, Dy dmz/dy, -(Dx dmx/dx + Dy dmy/dy)). "
+             "Dx=Dy == InterfacialDMIFieldGPU; Dx=-Dy is D2d (antiskyrmions). "
+             "Drop-in for AnisotropicInterfacialDMIField; usable in FieldSumGPU.")
+        .def("accumulate",     &AnisotropicInterfacialDMIFieldGPU::accumulate)
+        .def_property("open_bc", &AnisotropicInterfacialDMIFieldGPU::open_bc,
+             &AnisotropicInterfacialDMIFieldGPU::set_open_bc,
+             "False (default): free-boundary DMI condition. True: legacy naive stencil.")
+        .def("energy",         &AnisotropicInterfacialDMIFieldGPU::energy)
+        .def("energy_density", &AnisotropicInterfacialDMIFieldGPU::energy_density,
+             py::arg("m"), py::arg("mat"))
+        .def_property("Dx", &AnisotropicInterfacialDMIFieldGPU::Dx, &AnisotropicInterfacialDMIFieldGPU::set_Dx)
+        .def_property("Dy", &AnisotropicInterfacialDMIFieldGPU::Dy, &AnisotropicInterfacialDMIFieldGPU::set_Dy)
+        .def("set_material_field",
+             [](AnisotropicInterfacialDMIFieldGPU& f, const MaterialField3D& matf) { f.set_material_field(matf); },
+             py::arg("matf"), "Per-cell Ms from a MaterialField3D (uniform Dx, Dy kept).")
+        .def("clear_material_field", &AnisotropicInterfacialDMIFieldGPU::clear_material_field)
+        .def_property_readonly("has_material_field", &AnisotropicInterfacialDMIFieldGPU::has_material_field)
+        .def_property_readonly("name", &AnisotropicInterfacialDMIFieldGPU::name);
+
     // ------------------------------------------------------------------
     // P4: RelaxGPU + MinimizeGPU
     // ------------------------------------------------------------------

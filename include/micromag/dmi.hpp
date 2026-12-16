@@ -91,4 +91,50 @@ private:
     const MaterialField3D* matf_ = nullptr;
 };
 
+// AnisotropicInterfacialDMIField — interfacial DMI with independent constants
+// along x and y (film normal ẑ). Two constants Dx, Dy [J/m^2]:
+//   w = Dx (mz ∂x mx − mx ∂x mz) + Dy (mz ∂y my − my ∂y mz)
+// H_x = (2Dx/μ₀Ms) ∂mz/∂x,  H_y = (2Dy/μ₀Ms) ∂mz/∂y,
+// H_z = -(2/μ₀Ms)(Dx ∂mx/∂x + Dy ∂my/∂y)
+// Dx = Dy = D reproduces InterfacialDMIField(D) exactly (same sign convention,
+// stencil and free-boundary treatment; each axis uses its own constant in the
+// boundary condition). Dx = -Dy is the D2d-type DMI that stabilises
+// antiskyrmions.
+class AnisotropicInterfacialDMIField : public IEffectiveField {
+public:
+    explicit AnisotropicInterfacialDMIField(Real Dx = 0.0, Real Dy = 0.0)
+        : Dx_(Dx), Dy_(Dy) {}
+
+    void accumulate(const VectorField3D& m,
+                    const Material& mat,
+                    VectorField3D& H_out) const override;
+
+    Real energy(const VectorField3D& m,
+                const Material& mat) const override;
+
+    ScalarField3D energy_density(const VectorField3D& m,
+                                  const Material& mat) const override;
+
+    const char* name() const override { return "AnisotropicInterfacialDMI"; }
+
+    Real Dx() const      { return Dx_; }
+    Real Dy() const      { return Dy_; }
+    void set_Dx(Real Dx) { Dx_ = Dx; }
+    void set_Dy(Real Dy) { Dy_ = Dy; }
+
+    // Free-boundary condition (see InterfacialDMIField); per axis it uses that
+    // axis's constant (Dx at x faces, Dy at y faces). true = naive stencil.
+    bool open_bc() const      { return open_bc_; }
+    void set_open_bc(bool ob) { open_bc_ = ob; }
+
+    // Per-cell Ms (uniform Dx, Dy kept), as for InterfacialDMIField.
+    void set_material_field(const MaterialField3D* matf) { matf_ = matf; }
+    bool has_material_field() const { return matf_ != nullptr; }
+
+private:
+    Real Dx_, Dy_;
+    bool open_bc_ = false;
+    const MaterialField3D* matf_ = nullptr;
+};
+
 }  // namespace micromag

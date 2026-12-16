@@ -236,4 +236,108 @@ ScalarField3D InterfacialDMIField::energy_density(const VectorField3D& m,
     return edens;
 }
 
+// ---------------------------------------------------------------------------
+// AnisotropicInterfacialDMIField  (Dx, Dy)
+// Same code path as InterfacialDMIField with the constant chosen per axis.
+// ---------------------------------------------------------------------------
+
+void AnisotropicInterfacialDMIField::accumulate(const VectorField3D& m,
+                                                 const Material& mat,
+                                                 VectorField3D& H_out) const {
+    if (Dx_ == 0.0 && Dy_ == 0.0) return;
+
+    const StructuredGrid& g = m.grid();
+    const bool bc = !open_bc_ && mat.A_exchange > Real{0};
+    const Real qx = bc ? Dx_ / (Real{4} * mat.A_exchange) : Real{0};
+    const Real qy = bc ? Dy_ / (Real{4} * mat.A_exchange) : Real{0};
+
+    const Index nx = g.nx(), ny = g.ny(), nz = g.nz();
+    const Real dx = g.dx(), dy = g.dy();
+    const Index Ntot = nx * ny * nz;
+    #pragma omp parallel for schedule(static) if(Ntot > 4096)
+    for (Index idx = 0; idx < Ntot; ++idx) {
+        const Index ix   = idx % nx;
+        const Index trow = idx / nx;
+        const Index iy   = trow % ny;
+        const Index iz   = trow / ny;
+        const Vec3 mc = m[idx];
+        const Real Ms_c = matf_ ? matf_->Ms(idx) : mat.Ms;
+        const Real pre_x = 2.0 * Dx_ / (constants::mu_0 * Ms_c);
+        const Real pre_y = 2.0 * Dy_ / (constants::mu_0 * Ms_c);
+        const Real bcx = bc ? Dx_ / (constants::mu_0 * Ms_c) : Real{0};
+        const Real bcy = bc ? Dy_ / (constants::mu_0 * Ms_c) : Real{0};
+        Vec3 dH{0, 0, 0};
+        Vec3 gx, gy;
+        if (!bc) {
+            gx = grad_x(m, g, ix, iy, iz);
+            gy = grad_y(m, g, ix, iy, iz);
+        } else {
+            if (mc.dot(mc) < Real{0.25}) continue;   // vacuum cell itself
+            auto vac = [&](Index j) { const Vec3& v = m[j]; return v.dot(v) < Real{0.25}; };
+            auto axis = [&](Index i, Index n, Real d, Index stride, const Vec3& gam,
+                            Real quarterDoverA, Real bc_exch) {
+                const bool lo = (i > 0)     && !vac(idx - stride);
+                const bool hi = (i < n - 1) && !vac(idx + stride);
+                if (lo && hi) return (m[idx + stride] - m[idx - stride]) / (Real{2} * d);
+                if (hi) { dH += gam * (-bc_exch / d);
+                          return (m[idx + stride] - mc) * (Real{0.5} / d) + gam * quarterDoverA; }
+                if (lo) { dH += gam * ( bc_exch / d);
+                          return (mc - m[idx - stride]) * (Real{0.5} / d) + gam * quarterDoverA; }
+                return gam * (Real{2} * quarterDoverA);
+            };
+            gx = axis(ix, nx, dx, Index{1}, Vec3{-mc.z, 0, mc.x}, qx, bcx);
+            gy = axis(iy, ny, dy, nx,       Vec3{0, -mc.z, mc.y}, qy, bcy);
+        }
+
+        Vec3 H_dmi{ pre_x * gx.z, pre_y * gy.z, -(pre_x * gx.x + pre_y * gy.y) };
+        H_out[idx] += H_dmi + dH;
+    }
+}
+
+namespace {
+// w/(unit) at one cell: Dx(mz dxmx - mx dxmz) + Dy(mz dymy - my dymz)
+inline Real aniso_dmi_w(const Vec3& mi, const Vec3& gx, const Vec3& gy,
+                        Real Dx, Real Dy) {
+    return Dx * (mi.z * gx.x - mi.x * gx.z) + Dy * (mi.z * gy.y - mi.y * gy.z);
+}
+}  // namespace
+
+Real AnisotropicInterfacialDMIField::energy(const VectorField3D& m,
+                                             [[maybe_unused]] const Material& mat) const {
+    if (Dx_ == 0.0 && Dy_ == 0.0) return 0.0;
+
+    const StructuredGrid& g = m.grid();
+    const bool uz = g.is_uniform_z();
+    const Real dV = uz ? g.cell_volume() : Real{1};
+    Real E = 0.0;
+
+    for (Index iz = 0; iz < g.nz(); ++iz)
+    for (Index iy = 0; iy < g.ny(); ++iy)
+    for (Index ix = 0; ix < g.nx(); ++ix) {
+        const Index idx = g.linear_index(ix, iy, iz);
+        Vec3 gx = grad_x(m, g, ix, iy, iz);
+        Vec3 gy = grad_y(m, g, ix, iy, iz);
+        const Real w = aniso_dmi_w(m[idx], gx, gy, Dx_, Dy_);
+        E += uz ? w : w * g.cell_volume_at(idx);
+    }
+    return E * dV;
+}
+
+ScalarField3D AnisotropicInterfacialDMIField::energy_density(
+        const VectorField3D& m, [[maybe_unused]] const Material& mat) const {
+    ScalarField3D edens(m.grid());
+    if (Dx_ == 0.0 && Dy_ == 0.0) return edens;
+
+    const StructuredGrid& g = m.grid();
+    for (Index iz = 0; iz < g.nz(); ++iz)
+    for (Index iy = 0; iy < g.ny(); ++iy)
+    for (Index ix = 0; ix < g.nx(); ++ix) {
+        const Index idx = g.linear_index(ix, iy, iz);
+        Vec3 gx = grad_x(m, g, ix, iy, iz);
+        Vec3 gy = grad_y(m, g, ix, iy, iz);
+        edens[idx] = aniso_dmi_w(m[idx], gx, gy, Dx_, Dy_);
+    }
+    return edens;
+}
+
 }  // namespace micromag
