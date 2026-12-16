@@ -1,0 +1,5 @@
+iso Interfacial, x   k_min = -1.0000e+08  discrete theory -9.9917e+07  (|k| continuum 1.0000e+08)  w_min = -1.5000e+05
+aniso(D,-D), x       k_min = -1.0000e+08  discrete theory -9.9917e+07  (|k| continuum 1.0000e+08)  w_min = -1.5000e+05
+aniso(D,-D), y       k_min = +1.0000e+08  discrete theory +9.9917e+07  (|k| continuum 1.0000e+08)  w_min = -1.5000e+05
+aniso(D,+D), y       k_min = -1.0000e+08  discrete theory -9.9917e+07  (|k| continuum 1.0000e+08)  w_min = -1.5000e+05
+aniso(0, D), x       k_min = +0.0000e+00  discrete theory -0.0000e+00  (|k| continuum 1.0000e+08)  w_min = +0.0000e+00
