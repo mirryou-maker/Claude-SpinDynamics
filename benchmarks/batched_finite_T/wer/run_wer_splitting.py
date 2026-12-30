@@ -53,7 +53,7 @@ RAW = {}   # per-group estimates and occupancy traces -> results/<stage>_groups.
 
 
 def rows_from(res, stage, i, seed, wall, dt=DT):
-    tag = f"{res.method}_i{i}_dt{dt:.0e}"
+    tag = f"{res.method}_i{i}_dt{dt:.0e}_s{seed}"     # seed: one key per run
     RAW[tag + "_t"] = res.t
     RAW[tag + "_wer"] = res.wer
     RAW[tag + "_occ"] = res.occupancy
@@ -86,8 +86,11 @@ def write(stage, rows, extra=None):
         w.writeheader()
         for r in rows:
             w.writerow(r)
+    dts = sorted({float(r["dt"]) for r in rows})
     meta = dict(stage=stage, micromag=getattr(mm, "__version__", "?"),
-                Jc0=JC0, Delta=DELTA, tau_N=TAU_N, x_thr=X_THR, dt=DT, tau=TAU,
+                numpy=np.__version__,
+                Jc0=JC0, Delta=DELTA, tau_N=TAU_N, x_thr=X_THR,
+                dt=dts[0] if len(dts) == 1 else dts, tau=TAU,
                 date=time.strftime("%Y-%m-%d %H:%M"), provenance=PROV)
     if extra:
         meta.update(extra)

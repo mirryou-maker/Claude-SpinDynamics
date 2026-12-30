@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(micromag
-    VERSION 1.3.1
+    VERSION 1.3.2
     DESCRIPTION "Micromagnetic simulator"
     LANGUAGES CXX
 )

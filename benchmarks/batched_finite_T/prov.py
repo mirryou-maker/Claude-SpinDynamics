@@ -33,6 +33,14 @@ def _sh(cmd):
         return f"ERR {e}"
 
 
+def _numpy_version():
+    try:
+        import numpy
+        return numpy.__version__
+    except Exception:  # pragma: no cover
+        return "?"
+
+
 def import_micromag(build_dir):
     """Import micromag from an explicit build directory (no path search)."""
     sys.path.insert(0, str(build_dir))
@@ -43,7 +51,9 @@ def import_micromag(build_dir):
     return mm
 
 
-def prov(mm, src_root, build_dir, extra=None):
+def prov(mm, src_root, build_dir, extra=None, required=None):
+    """required: commit prefix the source tree must have (default REQUIRED_COMMIT)."""
+    required = required or REQUIRED_COMMIT
     src_root = Path(src_root)
     commit = (src_root / "SOURCE_COMMIT").read_text().strip() \
         if (src_root / "SOURCE_COMMIT").exists() else "UNKNOWN"
@@ -72,6 +82,7 @@ def prov(mm, src_root, build_dir, extra=None):
         host=socket.gethostname(),
         platform=platform.platform(),
         python=sys.version.split()[0],
+        numpy=_numpy_version(),
         gpu=_sh("nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader"),
         gpu_util_at_start=_sh("nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader"),
         other_gpu_processes=_sh("nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv,noheader"),
