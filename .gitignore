@@ -3,6 +3,8 @@ build/
 out/
 # raw records cited by the paper (verify_tables.py reads them)
 !benchmarks/batched_finite_T/out/
+!benchmarks/stt_regen_20261201/out/
+!benchmarks/philox_stride_erratum/diag_405189c/out/
 
 # Python
 .venv/

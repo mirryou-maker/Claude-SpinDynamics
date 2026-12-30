@@ -1,0 +1,71 @@
+{
+ "kind": "SP5",
+ "tag": "double",
+ "core_8ns_nm": [
+  -1.1295004591187543,
+  -14.505911461495154
+ ],
+ "grid": [
+  40,
+  40,
+  2
+ ],
+ "cell": [
+  2.5e-09,
+  2.5e-09,
+  5e-09
+ ],
+ "Ms": 800000.0,
+ "A": 1.3e-11,
+ "alpha": 0.1,
+ "J": [
+  1000000000000.0,
+  0,
+  0
+ ],
+ "P": 1.0,
+ "xi": 0.05,
+ "thiaville_u": true,
+ "integrator": "RK4IntegratorGPU",
+ "dt": 5e-14,
+ "t_end": 8e-09,
+ "sample": 2e-11,
+ "relax": {
+  "alpha": 1.0,
+  "threshold": 10.0,
+  "max_steps": 300000,
+  "solver": "RelaxGPU"
+ },
+ "wall_s": 589.6873853206635,
+ "provenance": {
+  "source_commit": "36b9c95804ef958c1e0a0f20efabcde1fdd3e7e9",
+  "micromag_version": "1.1.1",
+  "micromag_version_in_source": "1.1.1",
+  "micromag_file": "/home/cyyou/work/stt_regen/csd/build/cuda-f64/python/micromag/__init__.py",
+  "build_dir": "/home/cyyou/work/stt_regen/csd/build/cuda-f64/python",
+  "build_cache": {
+   "CMAKE_BUILD_TYPE": "Release",
+   "CMAKE_CUDA_COMPILER": "/usr/local/cuda/bin/nvcc",
+   "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+   "MICROMAG_CUDA_ARCHS": "75",
+   "MICROMAG_FLOAT32": "OFF",
+   "MICROMAG_VKFFT": "OFF"
+  },
+  "cuda_available": true,
+  "host": "CYY-ubuntu94",
+  "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+  "python": "3.11.16",
+  "gpu": "NVIDIA GeForce RTX 2060, 595.99.02, 6144 MiB",
+  "gpu_util_at_start": "100 %, 4856 MiB",
+  "other_gpu_processes": "3196978, python, 1552 MiB\n3202021, python, 3212 MiB\n3207987, python, 84 MiB",
+  "nvcc": "Build cuda_13.3.r13.3/compiler.38244171_0",
+  "cuda_driver_version": "CUDA Version: 13.2",
+  "date_utc": "2026-12-01T03:56:01+00:00",
+  "argv": [
+   "run_sp5.py",
+   "/home/cyyou/work/stt_regen/csd/build/cuda-f64/python",
+   "/home/cyyou/work/stt_regen/csd",
+   "double"
+  ]
+ }
+}
