@@ -1,0 +1,39 @@
+micromag 1.3.2 cuda True
+=== mx3: running D:\Claude-Code-R\Claude-SpinDynamics\notebooks/mx3/stt_switching.mx3  (backend: GPU) ===
+
+--- stderr ---
+Traceback (most recent call last):
+  File "D:\Claude-Code-R\Claude-SpinDynamics/build/windows-msvc-cuda/python\micromag\mx3.py", line 1618, in _exec_block
+    self._exec_node(node)
+    ~~~~~~~~~~~~~~~^^^^^^
+  File "D:\Claude-Code-R\Claude-SpinDynamics/build/windows-msvc-cuda/python\micromag\mx3.py", line 1632, in _exec_node
+    self._do_assign(node[1], node[2], node[3])
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Claude-Code-R\Claude-SpinDynamics/build/windows-msvc-cuda/python\micromag\mx3.py", line 1734, in _do_assign
+    self._assign_reserved(name, op, rhs_toks)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "D:\Claude-Code-R\Claude-SpinDynamics/build/windows-msvc-cuda/python\micromag\mx3.py", line 1812, in _assign_reserved
+    e.unsupported(f"FixedLayer is not supported{hint}")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Claude-Code-R\Claude-SpinDynamics/build/windows-msvc-cuda/python\micromag\mx3.py", line 589, in unsupported
+    raise Mx3Unsupported(msg)
+micromag.mx3.Mx3Unsupported: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    eng = mm.run_mx3(r'D:\Claude-Code-R\Claude-SpinDynamics\notebooks/mx3/stt_switching.mx3', outdir=r'D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\mx3_compat_20261230\runs\stt_switching\csd.out', strict=True)
+  File "D:\Claude-Code-R\Claude-SpinDynamics/build/windows-msvc-cuda/python\micromag\__init__.py", line 290, in run_mx3
+    return _run(*args, **kwargs)
+  File "D:\Claude-Code-R\Claude-SpinDynamics/build/windows-msvc-cuda/python\micromag\mx3.py", line 2195, in run_mx3
+    Interpreter(eng).run_source(src)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "D:\Claude-Code-R\Claude-SpinDynamics/build/windows-msvc-cuda/python\micromag\mx3.py", line 1612, in run_source
+    self._exec_block(nodes)
+    ~~~~~~~~~~~~~~~~^^^^^^^
+  File "D:\Claude-Code-R\Claude-SpinDynamics/build/windows-msvc-cuda/python\micromag\mx3.py", line 1625, in _exec_block
+    raise _Located(msg + "\n(--lenient / strict=False skips such "
+                   "statements; the result may then differ from mumax3)") from e
+micromag.mx3._Located: line 13: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))  [fixedlayer = ...]
+(--lenient / strict=False skips such statements; the result may then differ from mumax3)

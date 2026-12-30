@@ -1,0 +1,60 @@
+-- The CXX compiler identification is AppleClang 21.0.0.21000401
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Checking for module 'fftw3'
+--   Found fftw3, version 3.3.11
+--   FFTW3:         found via pkg-config (+threads)
+-- Found OpenMP_CXX: -Xclang -fopenmp (found version "5.1")
+-- Found OpenMP: TRUE (found version "5.1")
+--   OpenMP:        enabled (CPU loop parallelism)
+CMake Warning (author) at /opt/homebrew/share/cmake/pybind11/FindPythonLibsNew.cmake:101 (message):
+  Policy CMP0148 is not set: The FindPythonInterp and FindPythonLibs modules
+  are removed.  Run "cmake --help-policy CMP0148" for policy details.  Use
+  the cmake_policy command to set the policy and suppress this warning, or
+  preferably upgrade to using FindPython, either by calling it explicitly
+  before pybind11, or by setting PYBIND11_FINDPYTHON ON before pybind11.
+Call Stack (most recent call first):
+  /opt/homebrew/share/cmake/pybind11/pybind11Tools.cmake:44 (find_package)
+  /opt/homebrew/share/cmake/pybind11/pybind11Common.cmake:243 (include)
+  /opt/homebrew/share/cmake/pybind11/pybind11Config.cmake:257 (include)
+  CMakeLists.txt:420 (find_package)
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (deprecated) at /opt/homebrew/share/cmake/pybind11/FindPythonLibsNew.cmake:110 (cmake_policy):
+  The OLD behavior for policy CMP0148 will be removed from a future version
+  of CMake.
+
+  The cmake-policies(7) manual explains that the OLD behaviors of all
+  policies are deprecated and that a policy should be set to OLD only under
+  specific short-term circumstances.  Projects should be ported to the NEW
+  behavior and not rely on setting a policy to OLD.
+Call Stack (most recent call first):
+  /opt/homebrew/share/cmake/pybind11/pybind11Tools.cmake:44 (find_package)
+  /opt/homebrew/share/cmake/pybind11/pybind11Common.cmake:243 (include)
+  /opt/homebrew/share/cmake/pybind11/pybind11Config.cmake:257 (include)
+  CMakeLists.txt:420 (find_package)
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- Found PythonLibs: /opt/homebrew/opt/python@3.14/Frameworks/Python.framework/Versions/3.14/lib/libpython3.14.dylib
+-- Performing Test HAS_FLTO_THIN
+-- Performing Test HAS_FLTO_THIN - Success
+-- Performing Test HAS_FLTO
+-- Performing Test HAS_FLTO - Success
+--   Catch2:        not found — fetching v3.5.2 via FetchContent
+-- Performing Test HAVE_FLAG__ffile_prefix_map__Users_cyyou_work_csd_mac_build_macos_clang__deps_catch2_src__
+-- Performing Test HAVE_FLAG__ffile_prefix_map__Users_cyyou_work_csd_mac_build_macos_clang__deps_catch2_src__ - Success
+-- 
+-- micromag 1.1.1
+--   Build type:    Release
+--   C++ standard:  20
+--   Python:        ON
+--   Tests:         ON
+--   CUDA:          OFF
+-- 
+-- Configuring done (2.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: ~/work/csd_mac/build/macos-clang

@@ -54,18 +54,17 @@ def u_of(J):
 Jm = np.array(sorted(float(k) for k in mx))
 vm = np.array([mx[f"{J:.3e}"] for J in Jm])
 
-# locate the Walker breakdown precisely from the reference (cuFFT_f64) sweep:
-# the current at which v/u crosses the midpoint between the sub- and
-# above-Walker asymptotes (same criterion as the 1-D model, on the fine grid)
+# Walker breakdown J_W: the current of maximum steady |v_DW| on the
+# reference (cuFFT_f64) sweep, i.e. the end of the steady-drift branch
+# (in the 1-D model the steady velocity is largest at breakdown). The
+# earlier midpoint-between-asymptotes criterion divided the model lines by
+# (1+xi^2) a second time (u_of already contains it) and is not used.
 Jc_ref = np.array(sorted(float(k) for k in cs_multi["cuFFT_f64"]))
 vc_ref = np.array([cs_multi["cuFFT_f64"][f"{J:.3e}"] for J in Jc_ref])
-v_sub_ratio = -xi / alpha / (1 + xi**2)
-v_abv_ratio = -xi / np.sqrt(alpha**2 + xi**2) / (1 + xi**2)
-u_ref = u_of(Jc_ref)
-vu = vc_ref / u_ref
-midpoint = (v_sub_ratio + v_abv_ratio) / 2
-idx_W = int(np.argmin(np.abs(vu - midpoint)))
+idx_W = int(np.argmax(np.abs(vc_ref)))
 J_W = Jc_ref[idx_W]
+J_W_mx = Jm[int(np.argmax(np.abs(vm)))]
+print(f"mumax3 velocity maximum at {J_W_mx/1e12:.2f}e12 A/m2")
 print(f"Walker breakdown (cuFFT_f64 reference): J_W = {J_W/1e12:.2f}e12 A/m2")
 
 fig, (ax_log, ax_lin) = plt.subplots(1, 2, figsize=(15.0, 6.0))

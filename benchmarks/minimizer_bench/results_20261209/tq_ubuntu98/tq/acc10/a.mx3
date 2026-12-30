@@ -1,0 +1,16 @@
+SetGridSize(200, 50, 1)
+SetCellSize(2.500000000e-09, 2.500000000e-09, 3.000000000e-09)
+Msat = 8.000000000e+05
+Aex = 1.300000000e-11
+alpha = 0.5
+DemagAccuracy = 10
+m = Uniform(1.000000000e+00, 1.000000000e-01, 0.000000000e+00)
+tsum := 0.0
+B_ext = vector(0.000000000e+00, 0.000000000e+00, 0.000000000e+00)
+t0 := now()
+n0 := step
+Minimize()
+tsum = tsum + since(t0).Seconds()
+print("STAGE", 0, since(t0).Seconds(), step - n0)
+print("SOLVER_S", tsum)
+print("MAXTORQUE_T", maxtorque.Get()); saveas(m, "m_final")

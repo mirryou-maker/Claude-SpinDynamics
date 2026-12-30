@@ -1,0 +1,36 @@
+### bext_ac
+  -> MATCH []
+### disk
+  -> MATCH []
+### loop_test
+  -> MATCH []
+### regions
+  -> MATCH []
+### relax_demo
+  -> MATCH []
+### sp4
+  -> MISMATCH ['table my |d|=0.0138 at row 42', 'm000001.ovf <m> |d|=0.0109']
+### dw_motion
+  -> MATCH []
+### fmr_macrospin
+  -> MATCH ['row count 5000 vs 5001 (compared at equal t)']
+### skyrmion_sot
+  -> CSD_ERROR ['    raise Mx3Unsupported(msg)', 'micromag.mx3.Mx3Unsupported: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))']
+### sot_thermal
+  -> CSD_ERROR ['    raise Mx3Unsupported(msg)', 'micromag.mx3.Mx3Unsupported: temp is not supported (finite temperature: use the Python API (HeunIntegratorGPU, DepondtMertensGPU))']
+### sp1_phase
+  -> MATCH []
+### sp3_hysteresis
+  -> MISMATCH ['table mx |d|=0.791 at row 16', 'table my |d|=0.377 at row 16']
+### sp3_llg
+  -> MISMATCH ['table mx |d|=0.171 at row 15', 'table my |d|=0.288 at row 15']
+### sp4_field_a
+  -> MATCH ['row count 500 vs 501 (compared at equal t)']
+### stt_switching
+  -> CSD_ERROR ['    raise Mx3Unsupported(msg)', 'micromag.mx3.Mx3Unsupported: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))']
+### test_etotal
+  -> MATCH []
+### test_tbl
+  -> MATCH []
+### walker_breakdown
+  -> MATCH []

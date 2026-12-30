@@ -1,0 +1,3 @@
+FMR: CS 1.9500 GHz (bin 39), mumax3 1.9500 GHz (bin 39), df 0.0500 GHz, Kittel 4.011 GHz
+disp CS: {'n_k': 99, 'max_abs_dev_from_FD_Hz': 360204722.1837902, 'max_abs_dev_from_FD_bins': 0.7204094443675804, 'n_within_one_bin': 99, 'n_within_half_bin': 91}  mumax3: {'n_k': 99, 'max_abs_dev_from_FD_Hz': 256915875.68686152, 'max_abs_dev_from_FD_bins': 0.5164009101305934, 'n_within_one_bin': 99, 'n_within_half_bin': 95}  df 500000000.0 497512437.8109436
+wrote fmr_dispersion_peaks.json

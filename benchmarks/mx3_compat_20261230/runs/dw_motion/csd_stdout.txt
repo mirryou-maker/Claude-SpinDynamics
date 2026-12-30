@@ -1,0 +1,10 @@
+micromag 1.3.2 cuda True
+=== mx3: running D:\Claude-Code-R\Claude-SpinDynamics\notebooks/mx3/dw_motion.mx3  (backend: GPU) ===
+run(5.000e-10)...
+  t=5.0000e-10s  <m>=(-0.0998, +0.0135, +0.0020)
+  saved D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\mx3_compat_20261230\runs\dw_motion\csd.out\m000000.ovf
+=== mx3: done ===
+FINAL_AVG_M -0.09979432302428903 0.01347648837144146 0.0020067795541941925
+
+--- stderr ---
+[mx3 warning] SetSolver(4): integrated with the error-controlled Dormand-Prince RK45 (solver 5); with FixDt, with RK4

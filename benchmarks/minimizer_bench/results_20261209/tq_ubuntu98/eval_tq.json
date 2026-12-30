@@ -1,0 +1,18 @@
+{
+ "default(6)_a.out": {
+  "cs_max_torque_Apm": 122.74650125366878,
+  "mumax3_own_maxtorque_T": 3.439648887549999e-06
+ },
+ "acc6": {
+  "cs_max_torque_Apm": 123.71798064659376,
+  "mumax3_own_maxtorque_T": 8.246270662975436e-06
+ },
+ "acc10": {
+  "cs_max_torque_Apm": 94.18146472476789,
+  "mumax3_own_maxtorque_T": 3.495723843041564e-06
+ },
+ "acc14": {
+  "cs_max_torque_Apm": 73.20443101026648,
+  "mumax3_own_maxtorque_T": 3.7131506358662886e-06
+ }
+}

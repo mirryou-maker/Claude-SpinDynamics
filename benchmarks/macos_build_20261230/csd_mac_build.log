@@ -1,0 +1,220 @@
+[1/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/generators/catch_generator_exception.cpp.o
+[2/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/benchmark/detail/catch_benchmark_function.cpp.o
+[3/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/benchmark/catch_chronometer.cpp.o
+[4/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/benchmark/detail/catch_run_for_at_least.cpp.o
+[5/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/generators/catch_generators.cpp.o
+[6/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/benchmark/detail/catch_stats.cpp.o
+[7/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_common_base.cpp.o
+[8/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_compact.cpp.o
+[9/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/generators/catch_generators_random.cpp.o
+[10/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/benchmark/detail/catch_analyse.cpp.o
+[11/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_automake.cpp.o
+[12/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_console.cpp.o
+[13/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_cumulative_base.cpp.o
+[14/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_registrars.cpp.o
+[15/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_event_listener.cpp.o
+[16/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_streaming_base.cpp.o
+[17/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_multi.cpp.o
+[18/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_helpers.cpp.o
+[19/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_tap.cpp.o
+[20/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_teamcity.cpp.o
+[21/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_config.cpp.o
+[22/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_sonarqube.cpp.o
+[23/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_capture.cpp.o
+[24/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_junit.cpp.o
+[25/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_exception.cpp.o
+[26/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_xml.cpp.o
+[27/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/reporters/catch_reporter_json.cpp.o
+[28/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_generatortracker.cpp.o
+[29/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_registry_hub.cpp.o
+[30/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_reporter_factory.cpp.o
+[31/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_testcase.cpp.o
+[32/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_tag_alias_autoregistrar.cpp.o
+[33/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_approx.cpp.o
+[34/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_assertion_result.cpp.o
+[35/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_get_random_seed.cpp.o
+[36/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/interfaces/catch_interfaces_reporter.cpp.o
+[37/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_totals.cpp.o
+[38/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_registry_hub.cpp.o
+[39/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_message.cpp.o
+[40/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_test_case_info.cpp.o
+[41/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_config.cpp.o
+[42/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_translate_exception.cpp.o
+[43/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_test_spec.cpp.o
+[44/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_context.cpp.o
+[45/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_timer.cpp.o
+[46/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_case_insensitive_comparisons.cpp.o
+[47/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_version.cpp.o
+[48/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_tostring.cpp.o
+[49/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/catch_session.cpp.o
+[50/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_errno_guard.cpp.o
+[51/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_floating_point_helpers.cpp.o
+[52/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_assertion_handler.cpp.o
+[53/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_getenv.cpp.o
+[54/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_debugger.cpp.o
+[55/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_debug_console.cpp.o
+[56/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_enforce.cpp.o
+[57/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_console_colour.cpp.o
+[58/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_decomposer.cpp.o
+[59/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_enum_values_registry.cpp.o
+[60/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_exception_translator_registry.cpp.o
+[61/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_fatal_condition_handler.cpp.o
+[62/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_polyfills.cpp.o
+[63/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_clara.cpp.o
+[64/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_random_number_generator.cpp.o
+[65/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_jsonwriter.cpp.o
+[66/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_leak_detector.cpp.o
+[67/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_message_info.cpp.o
+[68/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_result_type.cpp.o
+[69/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_istream.cpp.o
+[70/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_parse_numbers.cpp.o
+[71/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_output_redirect.cpp.o
+[72/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_lazy_expr.cpp.o
+[73/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_singletons.cpp.o
+[74/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_random_seed_generation.cpp.o
+[75/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_section.cpp.o
+[76/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_reporter_spec_parser.cpp.o
+[77/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_commandline.cpp.o
+[78/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_list.cpp.o
+[79/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_reusable_string_stream.cpp.o
+[80/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_source_line_info.cpp.o
+[81/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_startup_exception_registry.cpp.o
+[82/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_reporter_registry.cpp.o
+[83/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_stdstreams.cpp.o
+[84/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_uncaught_exceptions.cpp.o
+[85/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_test_case_info_hasher.cpp.o
+[86/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_run_context.cpp.o
+[87/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_string_manip.cpp.o
+[88/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_stringref.cpp.o
+[89/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_test_registry.cpp.o
+[90/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_tag_alias_registry.cpp.o
+[91/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_test_failure_exception.cpp.o
+[92/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_test_spec_parser.cpp.o
+[93/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_test_case_tracker.cpp.o
+[94/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_wildcard_pattern.cpp.o
+[95/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_textflow.cpp.o
+[96/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers.cpp.o
+[97/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_test_case_registry_impl.cpp.o
+[98/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/internal/catch_xmlwriter.cpp.o
+[99/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_exception.cpp.o
+[100/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_container_properties.cpp.o
+[101/203] Building CXX object CMakeFiles/micromag_core.dir/src/material.cpp.o
+[102/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_predicate.cpp.o
+[103/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_quantifiers.cpp.o
+[104/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_floating_point.cpp.o
+[105/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_templated.cpp.o
+[106/203] Building CXX object CMakeFiles/micromag_core.dir/src/grid.cpp.o
+[107/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/matchers/internal/catch_matchers_impl.cpp.o
+[108/203] Building CXX object CMakeFiles/micromag_core.dir/src/field.cpp.o
+[109/203] Building CXX object CMakeFiles/micromag_core.dir/src/vtk_writer.cpp.o
+[110/203] Building CXX object CMakeFiles/micromag_core.dir/src/effective_field.cpp.o
+[111/203] Building CXX object CMakeFiles/micromag_core.dir/src/material_field.cpp.o
+[112/203] Building CXX object CMakeFiles/micromag_core.dir/src/zeeman.cpp.o
+[113/203] Building CXX object CMakeFiles/micromag_core.dir/src/anisotropy.cpp.o
+[114/203] Building CXX object CMakeFiles/micromag_core.dir/src/integrator.cpp.o
+[115/203] Building CXX object CMakeFiles/micromag_core.dir/src/spin_torque.cpp.o
+[116/203] Building CXX object CMakeFiles/micromag_core.dir/src/exchange.cpp.o
+[117/203] Building CXX object CMakeFiles/micromag_core.dir/src/fftw_plan_handle.cpp.o
+[118/203] Building CXX object CMakeFiles/micromag_core.dir/src/zeeman_spatial.cpp.o
+[119/203] Building CXX object CMakeFiles/micromag_core.dir/src/rkky.cpp.o
+[120/203] Building CXX object CMakeFiles/micromag_core.dir/src/demag_layered.cpp.o
+[121/203] Building CXX object CMakeFiles/micromag_core.dir/src/thermal_field.cpp.o
+[122/203] Building CXX object CMakeFiles/micromag_core.dir/src/demag.cpp.o
+[123/203] Building CXX object CMakeFiles/micromag_core.dir/src/geom_mask.cpp.o
+[124/203] Building CXX object CMakeFiles/micromag_core.dir/src/demag_periodic.cpp.o
+[125/203] Building CXX object CMakeFiles/micromag_core.dir/src/solver.cpp.o
+[126/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2.dir/catch2/matchers/catch_matchers_string.cpp.o
+[127/203] Linking CXX static library lib/libCatch2.a
+[128/203] Building CXX object CMakeFiles/micromag_core.dir/src/dmi.cpp.o
+[129/203] Building CXX object CMakeFiles/micromag_core.dir/src/mfm.cpp.o
+[130/203] Building CXX object CMakeFiles/micromag_core.dir/src/region_map.cpp.o
+[131/203] Building CXX object CMakeFiles/micromag_core.dir/src/cubic_anisotropy.cpp.o
+[132/203] Building CXX object CMakeFiles/micromag_core.dir/src/topological_charge.cpp.o
+[133/203] Building CXX object CMakeFiles/micromag_core.dir/src/init_mag.cpp.o
+[134/203] Building CXX object CMakeFiles/micromag_core.dir/src/magnetoelastic.cpp.o
+[135/203] Building CXX object CMakeFiles/micromag_core.dir/src/surface_anisotropy.cpp.o
+[136/203] Building CXX object CMakeFiles/micromag_core.dir/src/skyrmion_tools.cpp.o
+[137/203] Building CXX object CMakeFiles/micromag_core.dir/src/ovf_io.cpp.o
+[138/203] Linking CXX static library lib/libmicromag_core.a
+[139/203] Building CXX object CMakeFiles/hello_micromag.dir/apps/hello_micromag.cpp.o
+[140/203] Building CXX object _deps/catch2-build/src/CMakeFiles/Catch2WithMain.dir/catch2/internal/catch_main.cpp.o
+[141/203] Building CXX object CMakeFiles/llg_demo.dir/apps/llg_demo.cpp.o
+[142/203] Building CXX object CMakeFiles/field_demo.dir/apps/field_demo.cpp.o
+[143/203] Building CXX object CMakeFiles/stt_sot_demo.dir/apps/stt_sot_demo.cpp.o
+[144/203] Building CXX object CMakeFiles/sp1.dir/apps/sp1.cpp.o
+[145/203] Building CXX object CMakeFiles/sp4.dir/apps/sp4.cpp.o
+[146/203] Building CXX object CMakeFiles/sp1_phase.dir/apps/sp1_phase.cpp.o
+[147/203] Building CXX object CMakeFiles/sp4_rk45.dir/apps/sp4_rk45.cpp.o
+[148/203] Building CXX object CMakeFiles/sp1_thickness.dir/apps/sp1_thickness.cpp.o
+[149/203] Building CXX object CMakeFiles/sp4_fieldB.dir/apps/sp4_fieldB.cpp.o
+[150/203] Building CXX object CMakeFiles/thermal_equilibrium.dir/apps/thermal_equilibrium.cpp.o
+[151/203] Building CXX object CMakeFiles/thermal_neel_brown.dir/apps/thermal_neel_brown.cpp.o
+[152/203] Building CXX object CMakeFiles/bloch_dw.dir/apps/bloch_dw.cpp.o
+[153/203] Building CXX object CMakeFiles/sp4_thermal.dir/apps/sp4_thermal.cpp.o
+[154/203] Building CXX object CMakeFiles/sp3.dir/apps/sp3.cpp.o
+[155/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_grid.cpp.o
+[156/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_zeeman.cpp.o
+[157/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_field.cpp.o
+[158/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_anisotropy.cpp.o
+[159/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_llg.cpp.o
+[160/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_exchange.cpp.o
+[161/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_spin_torque.cpp.o
+[162/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_stt_gilbert_ll.cpp.o
+[163/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_demag.cpp.o
+[164/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_demag_periodic.cpp.o
+[165/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_demag_farfield.cpp.o
+[166/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_zeeman_spatial.cpp.o
+[167/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_rkky.cpp.o
+[168/203] Building CXX object tests/CMakeFiles/unit_tests.dir/diag_step1.cpp.o
+[169/203] Building CXX object CMakeFiles/_micromag.dir/python/bindings.cpp.o
+[170/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_rk45.cpp.o
+[171/203] Building CXX object CMakeFiles/_micromag.dir/python/bind_gpu.cpp.o
+[172/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_new_apis.cpp.o
+[173/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_thermal.cpp.o
+[174/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_mfm.cpp.o
+[175/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_geom.cpp.o
+[176/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_dmi.cpp.o
+[177/203] Linking CXX executable bin/hello_micromag
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[178/203] Linking CXX static library lib/libCatch2Main.a
+[179/203] Linking CXX executable bin/field_demo
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[180/203] Linking CXX executable bin/llg_demo
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[181/203] Linking CXX executable bin/stt_sot_demo
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[182/203] Linking CXX executable bin/sp1
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[183/203] Linking CXX executable bin/sp1_thickness
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[184/203] Linking CXX executable bin/sp1_phase
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[185/203] Linking CXX executable bin/sp4
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[186/203] Linking CXX executable bin/sp4_fieldB
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[187/203] Linking CXX executable bin/sp4_rk45
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[188/203] Linking CXX executable bin/thermal_equilibrium
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[189/203] Linking CXX executable bin/thermal_neel_brown
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[190/203] Linking CXX executable bin/sp4_thermal
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[191/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_phase_e.cpp.o
+[192/203] Linking CXX executable bin/sp3
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[193/203] Linking CXX executable bin/bloch_dw
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[194/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_magnetoelastic.cpp.o
+[195/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_surface_anisotropy.cpp.o
+[196/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_material_field.cpp.o
+[197/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_layered_dynamics.cpp.o
+[198/203] Building CXX object tests/CMakeFiles/unit_tests.dir/test_layered.cpp.o
+[199/203] Linking CXX executable bin/unit_tests
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
+[200/203] Building CXX object CMakeFiles/_micromag.dir/python/bind_core.cpp.o
+[201/203] Building CXX object CMakeFiles/_micromag.dir/python/bind_dynamics.cpp.o
+[202/203] Building CXX object CMakeFiles/_micromag.dir/python/bind_fields.cpp.o
+[203/203] Linking CXX shared module python/_micromag.cpython-314-darwin.so
+ld: warning: building for macOS-27.0, but linking with dylib '/opt/homebrew/opt/libomp/lib/libomp.dylib' which was built for newer version 27.2
