@@ -1,0 +1,6 @@
+micromag 1.3.2 cuda True
+=== mx3: running D:\Claude-Code-R\Claude-SpinDynamics\notebooks/mx3/test_etotal.mx3  (backend: GPU) ===
+=== mx3: done ===
+FINAL_AVG_M 1.0 0.0 0.0
+
+--- stderr ---

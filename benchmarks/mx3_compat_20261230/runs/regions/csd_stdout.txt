@@ -1,0 +1,9 @@
+micromag 1.3.2 cuda True
+=== mx3: running D:\Claude-Code-R\Claude-SpinDynamics\examples/mx3/regions.mx3  (backend: GPU) ===
+minimize()...
+  t=0.0000e+00s  <m>=(+0.5760, +0.5761, +0.2020)
+  saved D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\mx3_compat_20261230\runs\regions\csd.out\m000000.ovf
+=== mx3: done ===
+FINAL_AVG_M 0.5760487193319627 0.5760573209021523 0.2019757080937013
+
+--- stderr ---

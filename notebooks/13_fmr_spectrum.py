@@ -5,7 +5,7 @@ pulse (mumax3 FMR example equivalent).
 
 Two simulations:
   A. Macrospin (1×1×1 cell) — analytical Kittel comparison, zero demag.
-  B. Permalloy thin film (80×80×1 nm, 4 nm cells) — spatially uniform FMR
+  B. Permalloy thin film (80×80×4 nm, 4 nm cells) — spatially uniform FMR
      mode visible in FFT of <mx>(t).
 
 Kittel formula (no demag, bias B_bias along ẑ, LLG without α correction):

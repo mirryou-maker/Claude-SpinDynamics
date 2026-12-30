@@ -1,0 +1,56 @@
+### bext_ac
+  mumax 0 1.4 s
+  csd   0 0.5 s []
+  -> MATCH []
+### disk
+  mumax 0 0.3 s
+  csd   0 0.4 s []
+  -> MATCH []
+### regions
+  mumax 0 1.1 s
+  csd   0 0.4 s []
+  -> MATCH []
+### relax_demo
+  mumax 0 0.6 s
+  csd   0 0.4 s []
+  -> MATCH []
+### sp4
+  mumax 0 6.3 s
+  csd   0 8.8 s []
+  -> MISMATCH ['table mx |d|=0.0139 at row 7', 'table my |d|=0.0113 at row 42', 'm000001.ovf <m> |d|=0.0109']
+### dw_motion
+  mumax 0 12.5 s
+  csd   0 7.7 s ['[mx3 warning] SetSolver(4): integrated with the error-controlled Dormand-Prince RK45 (solver 5); with FixDt, with RK4']
+  -> MATCH []
+### fmr_macrospin
+  mumax 0 8.1 s
+  csd   0 7.2 s []
+  -> MISMATCH ['row count 5000 vs 5001']
+### skyrmion_sot
+  mumax 0 4.2 s
+  csd   1 0.3 s ['    raise Mx3Unsupported(msg)', 'micromag.mx3.Mx3Unsupported: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))']
+  -> CSD_ERROR ['    raise Mx3Unsupported(msg)', 'micromag.mx3.Mx3Unsupported: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))']
+### sot_thermal
+  mumax 0 33.2 s
+  csd   1 0.3 s ['    raise Mx3Unsupported(msg)', 'micromag.mx3.Mx3Unsupported: temp is not supported (finite temperature: use the Python API (HeunIntegratorGPU, DepondtMertensGPU))']
+  -> CSD_ERROR ['    raise Mx3Unsupported(msg)', 'micromag.mx3.Mx3Unsupported: temp is not supported (finite temperature: use the Python API (HeunIntegratorGPU, DepondtMertensGPU))']
+### sp1_phase
+  mumax 0 5.0 s
+  csd   0 0.7 s []
+  -> MATCH []
+### sp3_hysteresis
+  mumax 0 16.3 s
+  csd   0 4.2 s []
+  -> MISMATCH ['table mx |d|=0.791 at row 16', 'table my |d|=0.377 at row 16']
+### sp3_llg
+  mumax 0 86.3 s
+  csd   0 409.9 s []
+  -> MISMATCH ['table mx |d|=0.171 at row 15', 'table my |d|=0.288 at row 15']
+### sp4_field_a
+  mumax 0 5.1 s
+  csd   0 4.6 s []
+  -> MISMATCH ['row count 500 vs 501', 'table my |d|=0.0101 at row 387']
+### walker_breakdown
+  mumax 0 19.0 s
+  csd   0 8.0 s []
+  -> MATCH []

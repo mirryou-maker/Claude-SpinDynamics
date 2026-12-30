@@ -1,0 +1,1242 @@
+{
+ "loop_test": {
+  "script": "examples/mx3/loop_test.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 0.6,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\loop_test\\loop_test.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[8 8 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[8 8 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 0.6,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\loop_test\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 3,
+    "rows_csd": 3,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 0.0,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 4.400000000015503e-06,
+      "row_of_max": 2
+     },
+     "my": {
+      "max_abs_diff": 3.52156350997466e-09,
+      "row_of_max": 2
+     },
+     "mz": {
+      "max_abs_diff": 8.646199999999549e-05,
+      "row_of_max": 2
+     }
+    },
+    "aligned_by_time": false,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 4.400000000015503e-06,
+      "row_of_max": 2
+     },
+     "my": {
+      "max_abs_diff": 3.52156350997466e-09,
+      "row_of_max": 2
+     },
+     "mz": {
+      "max_abs_diff": 8.646199999999549e-05,
+      "row_of_max": 2
+     }
+    }
+   },
+   "ovf": []
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ },
+ "stt_switching": {
+  "script": "notebooks/mx3/stt_switching.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 36.4,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\stt_switching\\stt_switching.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[1 1 1]_[0 0 0]_[3e-09 3e-09 3e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[1 1 1]_[0 0 0]_[3e-09 3e-09 3e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 1,
+   "wall_s": 0.4,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\stt_switching\\csd.out",
+   "error_lines": [
+    "    raise Mx3Unsupported(msg)",
+    "micromag.mx3.Mx3Unsupported: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))"
+   ]
+  },
+  "verdict": "CSD_ERROR",
+  "reasons": [
+   "    raise Mx3Unsupported(msg)",
+   "micromag.mx3.Mx3Unsupported: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))"
+  ],
+  "compare": null
+ },
+ "test_etotal": {
+  "script": "notebooks/mx3/test_etotal.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 0.4,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\test_etotal\\test_etotal.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[4 4 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[4 4 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 0.3,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\test_etotal\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 1,
+    "rows_csd": 1,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()",
+     "E_total (J)"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz",
+     "E_total"
+    ],
+    "max_abs_dt_s": 0.0,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "my": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "mz": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "E_total": {
+      "max_rel_diff": 0.00041044824633351934,
+      "row_of_max": 0,
+      "mumax_at_max": 1.6228599e-19,
+      "csd_at_max": 1.623526e-19
+     }
+    },
+    "aligned_by_time": false,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "my": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "mz": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "E_total": {
+      "max_rel_diff": 0.00041044824633351934,
+      "row_of_max": 0,
+      "mumax_at_max": 1.6228599e-19,
+      "csd_at_max": 1.623526e-19
+     }
+    }
+   },
+   "ovf": []
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ },
+ "test_tbl": {
+  "script": "notebooks/mx3/test_tbl.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 0.2,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\test_tbl\\test_tbl.out",
+   "tail": [
+    "//See bibtex file in output folder for justification.                 //",
+    "//********************************************************************//",
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014)."
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 0.3,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\test_tbl\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 1,
+    "rows_csd": 1,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 0.0,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "my": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "mz": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     }
+    },
+    "aligned_by_time": false,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "my": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     },
+     "mz": {
+      "max_abs_diff": 0.0,
+      "row_of_max": 0
+     }
+    }
+   },
+   "ovf": []
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ },
+ "bext_ac": {
+  "script": "examples/mx3/bext_ac.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 1.4,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\bext_ac\\bext_ac.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//   * Exl et al., J. Appl. Phys. 115, 17D118 (2014).",
+    "//Using cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[8 8 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 0.5,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\bext_ac\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 11,
+    "rows_csd": 11,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 6.483622946775003e-13,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.001427266,
+      "row_of_max": 1
+     },
+     "my": {
+      "max_abs_diff": 0.001238356,
+      "row_of_max": 6
+     },
+     "mz": {
+      "max_abs_diff": 3.319999999995549e-05,
+      "row_of_max": 1
+     }
+    },
+    "aligned_by_time": true,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.0015264139939215396,
+      "row_of_max": 1
+     },
+     "my": {
+      "max_abs_diff": 0.0008467662648573675,
+      "row_of_max": 1
+     },
+     "mz": {
+      "max_abs_diff": 3.2685168920854046e-05,
+      "row_of_max": 1
+     }
+    }
+   },
+   "ovf": []
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ },
+ "disk": {
+  "script": "examples/mx3/disk.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 0.3,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\disk\\disk.out",
+   "tail": [
+    "//   * Exl et al., J. Appl. Phys. 115, 17D118 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[32 32 1]_[0 0 0]_[4e-09 4e-09 5e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[32 32 1]_[0 0 0]_[4e-09 4e-09 5e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 0.4,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\disk\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": null,
+   "ovf": [
+    {
+     "file": "m000000.ovf",
+     "shape": [
+      1,
+      32,
+      32,
+      3
+     ],
+     "geometry_mask_equal": true,
+     "avg_m_mumax": [
+      -1.043185341957561e-09,
+      3.816341388158958e-09,
+      0.021840611731266887
+     ],
+     "avg_m_csd": [
+      2.9306166432144497e-17,
+      -2.9461225513796053e-18,
+      0.021822102105233106
+     ],
+     "max_abs_avg_diff": 1.8509626033780258e-05,
+     "cell_dm_max": 0.00028741656169029966,
+     "cell_dm_median": 1.5488108772672257e-05,
+     "frac_cells_dm_gt_0p1": 0.0
+    }
+   ]
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ },
+ "regions": {
+  "script": "examples/mx3/regions.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 1.1,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\regions\\regions.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//   * Exl et al., J. Appl. Phys. 115, 17D118 (2014).",
+    "//Using cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[32 32 1]_[0 0 0]_[4e-09 4e-09 5e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 0.4,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\regions\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": null,
+   "ovf": [
+    {
+     "file": "m000000.ovf",
+     "shape": [
+      1,
+      32,
+      32,
+      3
+     ],
+     "geometry_mask_equal": true,
+     "avg_m_mumax": [
+      0.5760505298185308,
+      0.5760223978195427,
+      0.2020134885904099
+     ],
+     "avg_m_csd": [
+      0.5760487193319627,
+      0.5760573209021523,
+      0.2019757080937013
+     ],
+     "max_abs_avg_diff": 3.778049670860595e-05,
+     "cell_dm_max": 0.00025174817695122124,
+     "cell_dm_median": 6.183385182121465e-05,
+     "frac_cells_dm_gt_0p1": 0.0
+    }
+   ]
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ },
+ "relax_demo": {
+  "script": "examples/mx3/relax_demo.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 0.6,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\relax_demo\\relax_demo.out",
+   "tail": [
+    "//   * Exl et al., J. Appl. Phys. 115, 17D118 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[16 16 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[16 16 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 0.4,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\relax_demo\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 1,
+    "rows_csd": 1,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 0.0,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.0004443000000000641,
+      "row_of_max": 0
+     },
+     "my": {
+      "max_abs_diff": 0.00047429999999992756,
+      "row_of_max": 0
+     },
+     "mz": {
+      "max_abs_diff": 0.00022333600000000453,
+      "row_of_max": 0
+     }
+    },
+    "aligned_by_time": false,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.0004443000000000641,
+      "row_of_max": 0
+     },
+     "my": {
+      "max_abs_diff": 0.00047429999999992756,
+      "row_of_max": 0
+     },
+     "mz": {
+      "max_abs_diff": 0.00022333600000000453,
+      "row_of_max": 0
+     }
+    }
+   },
+   "ovf": [
+    {
+     "file": "m000000.ovf",
+     "shape": [
+      1,
+      16,
+      16,
+      3
+     ],
+     "geometry_mask_equal": true,
+     "avg_m_mumax": [
+      0.6992821374442428,
+      0.6992820474551991,
+      0.0
+     ],
+     "avg_m_csd": [
+      0.6992748773520153,
+      0.6992748773520152,
+      0.0
+     ],
+     "max_abs_avg_diff": 7.260092227512338e-06,
+     "cell_dm_max": 0.0001450110816475304,
+     "cell_dm_median": 4.1210750553236403e-05,
+     "frac_cells_dm_gt_0p1": 0.0
+    },
+    {
+     "file": "m000001.ovf",
+     "shape": [
+      1,
+      16,
+      16,
+      3
+     ],
+     "geometry_mask_equal": true,
+     "avg_m_mumax": [
+      0.723308062297292,
+      0.6702117214445025,
+      0.07537652383325621
+     ],
+     "avg_m_csd": [
+      0.7237523263811261,
+      0.6697374130940241,
+      0.07515319163321137
+     ],
+     "max_abs_avg_diff": 0.0004743083504783474,
+     "cell_dm_max": 0.0012770255735323486,
+     "cell_dm_median": 0.000724921539825104,
+     "frac_cells_dm_gt_0p1": 0.0
+    }
+   ]
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ },
+ "sp4": {
+  "script": "examples/mx3/sp4.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 6.3,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp4\\sp4.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[128 32 1]_[0 0 0]_[3.90625e-09 3.90625e-09 3e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[128 32 1]_[0 0 0]_[3.90625e-09 3.90625e-09 3e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 8.8,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp4\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 51,
+    "rows_csd": 51,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 6.765381547383212e-13,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.013940381999999998,
+      "row_of_max": 7
+     },
+     "my": {
+      "max_abs_diff": 0.01131109000000001,
+      "row_of_max": 42
+     },
+     "mz": {
+      "max_abs_diff": 0.003927218999999999,
+      "row_of_max": 29
+     }
+    },
+    "aligned_by_time": true,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.0049878220297381315,
+      "row_of_max": 17
+     },
+     "my": {
+      "max_abs_diff": 0.013829971232219462,
+      "row_of_max": 42
+     },
+     "mz": {
+      "max_abs_diff": 0.003324782166643345,
+      "row_of_max": 40
+     }
+    }
+   },
+   "ovf": [
+    {
+     "file": "m000000.ovf",
+     "shape": [
+      1,
+      32,
+      128,
+      3
+     ],
+     "geometry_mask_equal": true,
+     "avg_m_mumax": [
+      0.9669664636603557,
+      0.12527949207247152,
+      0.0
+     ],
+     "avg_m_csd": [
+      0.9669628136400197,
+      0.1252830002889694,
+      0.0
+     ],
+     "max_abs_avg_diff": 3.6500203359768335e-06,
+     "cell_dm_max": 8.934241009437418e-05,
+     "cell_dm_median": 2.2751748249027194e-06,
+     "frac_cells_dm_gt_0p1": 0.0
+    },
+    {
+     "file": "m000001.ovf",
+     "shape": [
+      1,
+      32,
+      128,
+      3
+     ],
+     "geometry_mask_equal": true,
+     "avg_m_mumax": [
+      -0.9846118950081291,
+      0.12604551377421463,
+      0.04326934704042362
+     ],
+     "avg_m_csd": [
+      -0.9834559631634866,
+      0.1369570480595093,
+      0.04263477907623201
+     ],
+     "max_abs_avg_diff": 0.010911534285294677,
+     "cell_dm_max": 0.030467932229031915,
+     "cell_dm_median": 0.014146196593875986,
+     "frac_cells_dm_gt_0p1": 0.0
+    }
+   ]
+  },
+  "verdict": "MISMATCH",
+  "reasons": [
+   "table my |d|=0.0138 at row 42",
+   "m000001.ovf <m> |d|=0.0109"
+  ]
+ },
+ "dw_motion": {
+  "script": "notebooks/mx3/dw_motion.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 12.5,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\dw_motion\\dw_motion.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[400 20 1]_[0 0 0]_[4e-09 4e-09 4e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[400 20 1]_[0 0 0]_[4e-09 4e-09 4e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 7.7,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\dw_motion\\csd.out",
+   "error_lines": [
+    "[mx3 warning] SetSolver(4): integrated with the error-controlled Dormand-Prince RK45 (solver 5); with FixDt, with RK4"
+   ]
+  },
+  "compare": {
+   "tables": null,
+   "ovf": [
+    {
+     "file": "m000000.ovf",
+     "shape": [
+      1,
+      20,
+      400,
+      3
+     ],
+     "geometry_mask_equal": true,
+     "avg_m_mumax": [
+      -0.09991828796779736,
+      0.012550122274587636,
+      0.002027009726153892
+     ],
+     "avg_m_csd": [
+      -0.09979432302428903,
+      0.01347648837144146,
+      0.0020067795541941925
+     ],
+     "max_abs_avg_diff": 0.0009263660968538232,
+     "cell_dm_max": 0.041250253309601546,
+     "cell_dm_median": 0.00349672174078925,
+     "frac_cells_dm_gt_0p1": 0.0
+    }
+   ]
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ },
+ "fmr_macrospin": {
+  "script": "notebooks/mx3/fmr_macrospin.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 8.1,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\fmr_macrospin\\fmr_macrospin.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[1 1 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[1 1 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 7.2,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\fmr_macrospin\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 5000,
+    "rows_csd": 5001,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 1.0000000002823753e-12,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.0016900559600000003,
+      "row_of_max": 4821
+     },
+     "my": {
+      "max_abs_diff": 0.0017617145,
+      "row_of_max": 4999
+     },
+     "mz": {
+      "max_abs_diff": 7.699999999832841e-07,
+      "row_of_max": 2176
+     }
+    },
+    "aligned_by_time": true,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.0023106882086411434,
+      "row_of_max": 4820
+     },
+     "my": {
+      "max_abs_diff": 0.002377544500173681,
+      "row_of_max": 4998
+     },
+     "mz": {
+      "max_abs_diff": 1.0299999999574538e-06,
+      "row_of_max": 2224
+     }
+    }
+   },
+   "ovf": []
+  },
+  "verdict": "MATCH",
+  "reasons": [
+   "row count 5000 vs 5001 (compared at equal t)"
+  ]
+ },
+ "skyrmion_sot": {
+  "script": "notebooks/mx3/skyrmion_sot.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 4.2,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\skyrmion_sot\\skyrmion_sot.out",
+   "tail": [
+    "//   * Mulkers et al., Phys. Rev. B 95, 144401 (2017).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[100 100 1]_[0 0 0]_[2e-09 2e-09 1e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[100 100 1]_[0 0 0]_[2e-09 2e-09 1e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 1,
+   "wall_s": 0.3,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\skyrmion_sot\\csd.out",
+   "error_lines": [
+    "    raise Mx3Unsupported(msg)",
+    "micromag.mx3.Mx3Unsupported: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))"
+   ]
+  },
+  "verdict": "CSD_ERROR",
+  "reasons": [
+   "    raise Mx3Unsupported(msg)",
+   "micromag.mx3.Mx3Unsupported: FixedLayer is not supported (Slonczewski torque: use the Python API (SlonczewskiSTT, SlonczewskiSTTGPU))"
+  ],
+  "compare": null
+ },
+ "sot_thermal": {
+  "script": "notebooks/mx3/sot_thermal.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 33.2,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sot_thermal\\sot_thermal.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[2 1 1]_[0 0 0]_[3e-09 3e-09 3e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[2 1 1]_[0 0 0]_[3e-09 3e-09 3e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 1,
+   "wall_s": 0.3,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sot_thermal\\csd.out",
+   "error_lines": [
+    "    raise Mx3Unsupported(msg)",
+    "micromag.mx3.Mx3Unsupported: temp is not supported (finite temperature: use the Python API (HeunIntegratorGPU, DepondtMertensGPU))"
+   ]
+  },
+  "verdict": "CSD_ERROR",
+  "reasons": [
+   "    raise Mx3Unsupported(msg)",
+   "micromag.mx3.Mx3Unsupported: temp is not supported (finite temperature: use the Python API (HeunIntegratorGPU, DepondtMertensGPU))"
+  ],
+  "compare": null
+ },
+ "sp1_phase": {
+  "script": "notebooks/mx3/sp1_phase.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 5.0,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp1_phase\\sp1_phase.out",
+   "tail": [
+    "//   * Exl et al., J. Appl. Phys. 115, 17D118 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[24 24 2]_[0 0 0]_[5e-09 5e-09 5e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[24 24 2]_[0 0 0]_[5e-09 5e-09 5e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 0.7,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp1_phase\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 2,
+    "rows_csd": 2,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()",
+     "E_total (J)"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz",
+     "E_total"
+    ],
+    "max_abs_dt_s": 0.0,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.000314359999999958,
+      "row_of_max": 0
+     },
+     "my": {
+      "max_abs_diff": 0.00029049999999997134,
+      "row_of_max": 0
+     },
+     "mz": {
+      "max_abs_diff": 1.5222999999999973e-05,
+      "row_of_max": 1
+     },
+     "E_total": {
+      "max_rel_diff": 0.0017887032056718387,
+      "row_of_max": 1,
+      "mumax_at_max": 4.194659e-18,
+      "csd_at_max": 4.202162e-18
+     }
+    },
+    "aligned_by_time": false,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.000314359999999958,
+      "row_of_max": 0
+     },
+     "my": {
+      "max_abs_diff": 0.00029049999999997134,
+      "row_of_max": 0
+     },
+     "mz": {
+      "max_abs_diff": 1.5222999999999973e-05,
+      "row_of_max": 1
+     },
+     "E_total": {
+      "max_rel_diff": 0.0017887032056718387,
+      "row_of_max": 1,
+      "mumax_at_max": 4.194659e-18,
+      "csd_at_max": 4.202162e-18
+     }
+    }
+   },
+   "ovf": []
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ },
+ "sp3_hysteresis": {
+  "script": "notebooks/mx3/sp3_hysteresis.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 16.3,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp3_hysteresis\\sp3_hysteresis.out",
+   "tail": [
+    "//   * Exl et al., J. Appl. Phys. 115, 17D118 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[100 100 2]_[0 0 0]_[1e-08 1e-08 1e-08]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[100 100 2]_[0 0 0]_[1e-08 1e-08 1e-08]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 4.2,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp3_hysteresis\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 31,
+    "rows_csd": 31,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 0.0,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.79109593,
+      "row_of_max": 16
+     },
+     "my": {
+      "max_abs_diff": 0.37669196,
+      "row_of_max": 16
+     },
+     "mz": {
+      "max_abs_diff": 1.221893115959e-10,
+      "row_of_max": 22
+     }
+    },
+    "aligned_by_time": false,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.79109593,
+      "row_of_max": 16
+     },
+     "my": {
+      "max_abs_diff": 0.37669196,
+      "row_of_max": 16
+     },
+     "mz": {
+      "max_abs_diff": 1.221893115959e-10,
+      "row_of_max": 22
+     }
+    }
+   },
+   "ovf": []
+  },
+  "verdict": "MISMATCH",
+  "reasons": [
+   "table mx |d|=0.791 at row 16",
+   "table my |d|=0.377 at row 16"
+  ]
+ },
+ "sp3_llg": {
+  "script": "notebooks/mx3/sp3_llg.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 86.3,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp3_llg\\sp3_llg.out",
+   "tail": [
+    "//********************************************************************//",
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Using cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[100 100 2]_[0 0 0]_[1e-08 1e-08 1e-08]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 409.9,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp3_llg\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 31,
+    "rows_csd": 31,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 0.0,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.1706415,
+      "row_of_max": 15
+     },
+     "my": {
+      "max_abs_diff": 0.288439872999,
+      "row_of_max": 15
+     },
+     "mz": {
+      "max_abs_diff": 1.527367000176e-10,
+      "row_of_max": 13
+     }
+    },
+    "aligned_by_time": false,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.1706415,
+      "row_of_max": 15
+     },
+     "my": {
+      "max_abs_diff": 0.288439872999,
+      "row_of_max": 15
+     },
+     "mz": {
+      "max_abs_diff": 1.527367000176e-10,
+      "row_of_max": 13
+     }
+    }
+   },
+   "ovf": []
+  },
+  "verdict": "MISMATCH",
+  "reasons": [
+   "table mx |d|=0.171 at row 15",
+   "table my |d|=0.288 at row 15"
+  ]
+ },
+ "sp4_field_a": {
+  "script": "notebooks/mx3/sp4_field_a.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 5.1,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp4_field_a\\sp4_field_a.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[200 50 1]_[0 0 0]_[2.5e-09 2.5e-09 3e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[200 50 1]_[0 0 0]_[2.5e-09 2.5e-09 3e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 4.6,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\sp4_field_a\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 500,
+    "rows_csd": 501,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 3.195241697876993e-13,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.007455800000000012,
+      "row_of_max": 99
+     },
+     "my": {
+      "max_abs_diff": 0.010083500000000009,
+      "row_of_max": 387
+     },
+     "mz": {
+      "max_abs_diff": 0.0023220199999999997,
+      "row_of_max": 295
+     }
+    },
+    "aligned_by_time": true,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.00419638529656563,
+      "row_of_max": 188
+     },
+     "my": {
+      "max_abs_diff": 0.009186138152677215,
+      "row_of_max": 423
+     },
+     "mz": {
+      "max_abs_diff": 0.002024270471581058,
+      "row_of_max": 441
+     }
+    }
+   },
+   "ovf": [
+    {
+     "file": "m000000.ovf",
+     "shape": [
+      1,
+      50,
+      200,
+      3
+     ],
+     "geometry_mask_equal": true,
+     "avg_m_mumax": [
+      -0.9804737980902195,
+      0.15498590907967447,
+      0.03259614839161077
+     ],
+     "avg_m_csd": [
+      -0.9796700167126761,
+      0.16165686092073586,
+      0.032107713470438795
+     ],
+     "max_abs_avg_diff": 0.0066709518410613955,
+     "cell_dm_max": 0.02413137385769782,
+     "cell_dm_median": 0.008454547553579363,
+     "frac_cells_dm_gt_0p1": 0.0
+    }
+   ]
+  },
+  "verdict": "MATCH",
+  "reasons": [
+   "row count 500 vs 501 (compared at equal t)"
+  ]
+ },
+ "walker_breakdown": {
+  "script": "notebooks/mx3/walker_breakdown.mx3",
+  "mumax": {
+   "rc": 0,
+   "wall_s": 19.0,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\walker_breakdown\\walker_breakdown.out",
+   "tail": [
+    "//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).",
+    "//Did not use cached kernel: open D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[200 10 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_0 0.ovf: The system cannot find the file specified.",
+    "//Cached kernel: D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\_mumax_kernel_cache/mumax3kernel_[200 10 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_"
+   ]
+  },
+  "csd": {
+   "rc": 0,
+   "wall_s": 8.0,
+   "outdir": "D:\\Claude-Code-R\\Claude-SpinDynamics\\benchmarks\\mx3_compat_20261230\\runs\\walker_breakdown\\csd.out",
+   "error_lines": []
+  },
+  "compare": {
+   "tables": {
+    "rows_mumax": 51,
+    "rows_csd": 51,
+    "cols_mumax": [
+     "t (s)",
+     "mx ()",
+     "my ()",
+     "mz ()"
+    ],
+    "cols_csd": [
+     "t (s)",
+     "mx",
+     "my",
+     "mz"
+    ],
+    "max_abs_dt_s": 4.9999999999924864e-14,
+    "per_column_rowwise": {
+     "mx": {
+      "max_abs_diff": 0.0003098699999999899,
+      "row_of_max": 50
+     },
+     "my": {
+      "max_abs_diff": 4.45139999999955e-05,
+      "row_of_max": 34
+     },
+     "mz": {
+      "max_abs_diff": 2.8813000000000796e-05,
+      "row_of_max": 47
+     }
+    },
+    "aligned_by_time": true,
+    "per_column": {
+     "mx": {
+      "max_abs_diff": 0.0003098699999999899,
+      "row_of_max": 50
+     },
+     "my": {
+      "max_abs_diff": 4.903779999754221e-05,
+      "row_of_max": 22
+     },
+     "mz": {
+      "max_abs_diff": 2.8813000000465702e-05,
+      "row_of_max": 47
+     }
+    }
+   },
+   "ovf": []
+  },
+  "verdict": "MATCH",
+  "reasons": []
+ }
+}

@@ -1,0 +1,8 @@
+micromag 1.3.2 cuda True
+=== mx3: running D:\Claude-Code-R\Claude-SpinDynamics\notebooks/mx3/walker_breakdown.mx3  (backend: GPU) ===
+run(5.000e-10)...
+  t=5.0000e-10s  <m>=(-0.3827, +0.0483, -0.0100)
+=== mx3: done ===
+FINAL_AVG_M -0.3827063461196053 0.04834228772504901 -0.010042735861945571
+
+--- stderr ---

@@ -1,0 +1,39 @@
+//mumax 3.12 [windows_amd64 go1.26.0(gc) CUDA-12.9]
+//commit hash: 6e5c98bb
+//CPU info: Unknown, Error: exec: "wmic": executable file not found in %PATH%
+//GPU info: NVIDIA GeForce RTX 5060 Ti(8150MB), CUDA Driver 13.3, cc=12.0, using cc=120 PTX
+//OS  info: Windows OS, Hostname: CYYOU-E2-2025
+//Timestamp: 2026-12-30 20:27:05
+//(c) Arne Vansteenkiste, Dynamat LAB, Ghent University, Belgium
+//This is free software without any warranty. See license.txt
+//********************************************************************//
+//  If you use mumax in any work or publication,                      //
+//  we kindly ask you to cite the references in references.bib        //
+//********************************************************************//
+//output directory: relax_demo.out/
+//starting GUI at http://127.0.0.1:35367
+SetGridSize(16, 16, 1)
+SetCellSize(5e-9, 5e-9, 5e-9)
+Msat = 800e3
+Aex = 13e-12
+alpha = 0.5
+m = uniform(1, 1, 0)
+minimize()
+// Calculating demag kernel 0 %
+// Calculating demag kernel 100 %
+save(m)
+B_ext = vector(0, 0, 50e-3)
+alpha = 0.1
+run(2e-10)
+tableSave()
+save(m)
+//********************************************************************//
+//Please cite the following references, relevant for your simulation. //
+//See bibtex file in output folder for justification.                 //
+//********************************************************************//
+//   * Vansteenkiste et al., AIP Adv. 4, 107133 (2014).
+//   * Exl et al., J. Appl. Phys. 115, 17D118 (2014).
+
+--- stderr ---
+//Did not use cached kernel: open D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\mx3_compat_20261230\runs\_mumax_kernel_cache/mumax3kernel_[16 16 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_0 0.ovf: The system cannot find the file specified.
+//Cached kernel: D:\Claude-Code-R\Claude-SpinDynamics\benchmarks\mx3_compat_20261230\runs\_mumax_kernel_cache/mumax3kernel_[16 16 1]_[0 0 0]_[5e-09 5e-09 5e-09]_6_

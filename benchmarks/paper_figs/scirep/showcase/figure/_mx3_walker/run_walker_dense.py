@@ -38,9 +38,9 @@ J_arr = np.concatenate([
 rows = {}
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="mx3walkerdense_", dir=str(HERE)))
 for J in J_arr:
-    scr = tmp / f"wk_{J:.0e}.mx3"
+    scr = tmp / f"wk_{J:.3e}.mx3"
     scr.write_text(TEMPLATE.format(nx=Nx, ny=Ny, J=J))
-    out = tmp / f"wk_{J:.0e}.out"
+    out = tmp / f"wk_{J:.3e}.out"
     subprocess.run([MX3EXE, "-o", str(out), str(scr)], capture_output=True)
     tbl = np.loadtxt(out / "table.txt")
     t, mx_avg = tbl[:, 0], tbl[:, 1]

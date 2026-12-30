@@ -1,0 +1,19 @@
+{
+ "generated": "2026-12-30T20:29:35",
+ "repo_commit": "17e9310",
+ "module": "build/windows-msvc-cuda/python (float64 cuFFT)",
+ "seed_file": "benchmarks\\basin_audit\\mumax3_NeelSkyrmion_1_m1_seed_64x64_3nm.ovf",
+ "K_J_m3": 914285.7142857143,
+ "D_J_m2": 0.0017857142857142857,
+ "seed_E_J": -7.474987395993079e-17,
+ "seed_E_parts_J": {
+  "0": 2.0880531450442077e-17,
+  "1": 1.7345560147868328e-18,
+  "2": -9.524191227872673e-17,
+  "3": -2.1230491464329732e-18
+ },
+ "seed_mean_mz": 0.919887677074712,
+ "perturbed_seeds_n": 100,
+ "perturbed_seed_E_min_J": -7.474987496624921e-17,
+ "perturbed_seed_E_max_J": -7.474987278273715e-17
+}
