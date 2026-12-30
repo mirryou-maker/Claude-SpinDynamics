@@ -206,6 +206,12 @@ def fixed_threshold_splitting(engine, G, t_out, dt, tau, mz_split=0.95, mz_kill=
 
 
 # --------------------------------------------------------------------------
+def _check(ok, msg):
+    """Invariant check that stays active under python -O (unlike assert)."""
+    if not ok:
+        raise RuntimeError(msg)
+
+
 def _segmented_cumsum(x, seg):
     """Inclusive prefix sum of x restarted at every change of the sorted label seg.
 
@@ -272,9 +278,9 @@ def _we_resample(mz, w, grp, G, Rg, edges, rng):
     nbefore = np.cumsum(isp) - isp
     pos = np.empty(Nc, np.int64)
     pos[o[~isp] - Np] = nbefore[~isp]
-    assert np.all(seg[pos] == ck), "WE parent selected outside its bin"
+    _check(np.all(seg[pos] == ck), "WE parent selected outside its bin")
     parent = idx[pos]
-    assert np.all(key[parent] == uk[ck]), "WE parent key mismatch"
+    _check(np.all(key[parent] == uk[ck]), "WE parent key mismatch")
     cw = np.repeat(Wk / nk, nk)
     # children -> slots: first child of a parent stays in the parent's slot
     cs = np.argsort(parent, kind="stable")
@@ -288,8 +294,8 @@ def _we_resample(mz, w, grp, G, Rg, edges, rng):
     free = np.flatnonzero(src < 0)                  # ascending slot = grouped by group
     og = np.argsort(grp[ex_p], kind="stable")
     ex_p, ex_w = ex_p[og], ex_w[og]
-    assert len(free) == len(ex_p), "WE allocation mismatch"
-    assert np.all(grp[free] == grp[ex_p]), "WE child crossed a group"
+    _check(len(free) == len(ex_p), "WE allocation mismatch")
+    _check(np.all(grp[free] == grp[ex_p]), "WE child crossed a group")
     src[free] = ex_p
     neww[free] = ex_w
     return src, neww, len(uk) / G

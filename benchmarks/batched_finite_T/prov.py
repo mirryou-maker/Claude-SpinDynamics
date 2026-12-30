@@ -73,6 +73,7 @@ def prov(mm, src_root, build_dir, extra=None, required=None):
     nvcc = cache.get("CMAKE_CUDA_COMPILER", "nvcc")
     p = dict(
         source_commit=commit,
+        required_commit=required,
         micromag_version=getattr(mm, "__version__", "?"),
         micromag_version_in_source=src_ver,
         micromag_file=str(Path(mm.__file__).resolve()),
