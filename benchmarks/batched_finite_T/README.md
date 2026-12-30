@@ -62,7 +62,11 @@ Pt/Co macrospin, 26 currents, 2000 trials per current, Δt = 1e-13 s (subset
 `*_meta.json`). `wer/results/fpref.csv` is the Fokker–Planck reference
 (`wer/fp_wer.py`; independent of random numbers). `wer/make_figures.py`
 writes the summaries `wer/results/summary_{mc,calib,fp,dt}.csv` and diagnostic
-plots. Groups G = 256, slots per group 256, τ = 25 ps.
+plots. Groups G = 256, slots per group 256, τ = 25 ps. The WER stages were
+run on ubuntu98 from `git archive f3dfc11` (micromag 1.3.2, in-bin parent
+selection in `_we_resample`; NumPy 2.4.6). Each `*_groups.npz` holds one
+entry per run (`<method>_i<i>_dt<dt>_s<seed>_{t,wer,occ}`; `wer` is the
+256-group × t array), so the per-group estimates of every calibration run are kept.
 
 | Quantity | Value |
 |---|---|
@@ -70,18 +74,18 @@ plots. Groups G = 256, slots per group 256, τ = 25 ps.
 | Fixed threshold (discontinue at m_z ≤ −0.5) / MC | 0.946–1.053, \|z\| ≤ 1.79 |
 | Fixed threshold (discontinue at m_z ≤ 0) / MC | 0.818–0.935 (6–18% low), z ≥ −21.1 |
 | Direct MC vs Fokker–Planck | \|z\| ≤ 1.73 |
-| Pooled/FP, WE 1.5 J_c0, Δt = 5e-14 s | 0.988–1.014, \|z\| ≤ 0.74 |
-| Pooled/FP, WE 1.5 J_c0, Δt = 1e-13 s | 0.992–1.018, \|z\| ≤ 1.46 |
-| Pooled/FP, WE 2 J_c0 | 0.991–1.009, \|z\| ≤ 1.04 |
-| Pooled/FP, WE 3 J_c0 | 0.979–1.009, \|z\| ≤ 0.77 |
+| Pooled/FP, WE 1.5 J_c0, Δt = 5e-14 s | 0.988–1.007, \|z\| ≤ 0.74 |
+| Pooled/FP, WE 1.5 J_c0, Δt = 1e-13 s | 1.002–1.027, \|z\| ≤ 1.46 |
+| Pooled/FP, WE 2 J_c0 | 0.978–1.009, \|z\| ≤ 1.04 |
+| Pooled/FP, WE 3 J_c0 | 0.978–1.006, \|z\| ≤ 0.77 |
 | Pooled/FP, fixed threshold 2 J_c0 | 0.766–1.000, \|z\| ≤ 3.58 |
-| Run-to-run dispersion (WE) | 0.66–1.58 |
-| χ² of 8 runs vs FP (WE, 8 dof) | 1.5–17.2 |
-| Fig. 6 WE agreement with FP | within 2.1% down to 7.3e-11 |
-| Tail (< 1e-6) at 2 and 3 J_c0 | up to 2.1% below FP, \|z\| ≤ 0.77 |
-| Δt check at 2 J_c0 (1e-13 vs 5e-14 s) | within 1.5σ (max \|z\| 1.48) |
+| Run-to-run dispersion (WE) | 0.66–1.66 |
+| χ² of 8 runs vs FP (WE, 8 dof) | 1.5–16.0 |
+| Fig. 6 WE agreement with FP | within 2.2% down to 7.3e-11 |
+| Tail (< 1e-6) at 2 and 3 J_c0 | up to 2.2% below FP, \|z\| ≤ 0.92 |
+| Δt check at 2 J_c0 (1e-13 vs 5e-14 s) | within 1.5σ (max \|z\| 1.22) |
 | Minimum occupancy, fixed threshold, i = 1.5/2/3 | 1.000/0.918/0.150 |
-| Variance gain at WER 1.4–1.8e-9 (WE) | 2.5e6–4.2e6 |
+| Variance gain at WER 1.4–1.8e-9 (WE, single runs) | 2.0e6–5.1e6 |
 | Group-weight conservation | 7e-15 |
 
 Figures `figures/Fig6_batched_stt_wer.png` and `figures/FigS11_wer_efficiency.png`

@@ -111,35 +111,35 @@ chk("2/9", "fixed(0) lowers estimate by %", "6--18", rng(100 * (1 - k0.ratio_vs_
 xm = mc.drop_duplicates(["i", "t_ns"])
 chk("2/9", "direct MC vs FP max|z|", "1.73", f(np.max(np.abs(xm.z_mc_vs_fp)), 2))
 for lab, m, ii, dt, cr, cz, cd in (
-        ("WE i=1.5 dt=5e-14", "weighted_ensemble", 1.5, 5e-14, "0.988--1.014", "0.74", "0.88--1.43"),
-        ("WE i=1.5 dt=1e-13", "weighted_ensemble", 1.5, 1e-13, "0.992--1.018", "1.46", "0.67--1.31"),
-        ("WE i=2", "weighted_ensemble", 2.0, 1e-13, "0.991--1.009", "1.04", "0.66--1.39"),
-        ("WE i=3", "weighted_ensemble", 3.0, 1e-13, "0.979--1.009", "0.77", "0.85--1.58"),
+        ("WE i=1.5 dt=5e-14", "weighted_ensemble", 1.5, 5e-14, "0.988--1.007", "0.74", "0.86--1.44"),
+        ("WE i=1.5 dt=1e-13", "weighted_ensemble", 1.5, 1e-13, "1.002--1.027", "1.46", "0.80--1.31"),
+        ("WE i=2", "weighted_ensemble", 2.0, 1e-13, "0.978--1.009", "1.04", "0.66--1.26"),
+        ("WE i=3", "weighted_ensemble", 3.0, 1e-13, "0.978--1.006", "0.77", "0.89--1.66"),
         ("fixed i=2", "roy_splitting", 2.0, 1e-13, "0.766--1.000", "3.58", "0.71--1.64")):
     x = sel(C, m, ii, dt)
     chk("2/9", f"S11b {lab} pooled/FP", cr, rng(x.ratio, 3))
     chk("2/9", f"S11b {lab} max|z|", cz, f(np.max(np.abs(x.z)), 2))
     chk("2/9", f"S11b {lab} dispersion", cd, rng(x.disp, 2))
 CW = C[C.method == "weighted_ensemble"]
-chk("2/9", "WE dispersion all cases", "0.66--1.58", rng(CW.disp, 2))
-chk("2/9", "WE chi2 (8 runs vs FP)", "1.5--17.2", rng(CW.chi2, 1))
+chk("2/9", "WE dispersion all cases", "0.66--1.66", rng(CW.disp, 2))
+chk("2/9", "WE chi2 (8 runs vs FP)", "1.5--16.0", rng(CW.chi2, 1))
 fig = CW[~(np.isclose(CW.i, 1.5) & np.isclose(CW.dt, 1e-13, rtol=1e-6, atol=0))]
-chk("2", "Fig.6 WE max|pooled/FP-1| %", "2.1", f(100 * np.max(np.abs(fig.ratio - 1)), 1))
+chk("2", "Fig.6 WE max|pooled/FP-1| %", "2.2", f(100 * np.max(np.abs(fig.ratio - 1)), 1))
 chk("2", "Fig.6 WE lowest FP WER", "7.3e-11", f"{fig.fp.min():.1e}")
-for ii, cmin, cz in ((2.0, "0.995", "0.32"), (3.0, "0.979", "0.77")):
+for ii, cmin, cz in ((2.0, "0.978", "0.92"), (3.0, "0.978", "0.67")):
     t = CW[np.isclose(CW.i, ii) & (CW.fp < 1e-6)]
     chk("2/9", f"i={ii:g} tail(<1e-6) min ratio", cmin, f(t.ratio.min(), 3))
     chk("2/9", f"i={ii:g} tail max|z|", cz, f(np.max(np.abs(t.z)), 2))
 tl = CW[(CW.i >= 2) & (CW.fp < 1e-6)]
-chk("9", "SI ref: 'up to 2.1% below' (i=2,3 tail)", "2.1", f(100 * (1 - tl.ratio.min()), 1))
-chk("9", "SI ref: tail |z|<=", "0.77", f(np.max(np.abs(tl.z)), 2))
-chk("2/9", "i=2 dt 1e-13 vs 5e-14 max|z|", "1.48", f(np.max(np.abs(sdt.z_between)), 2))
+chk("9", "SI ref: 'up to 2.2% below' (i=2,3 tail)", "2.2", f(100 * (1 - tl.ratio.min()), 1))
+chk("9", "SI ref: tail |z|<=", "0.92", f(np.max(np.abs(tl.z)), 2))
+chk("2/9", "i=2 dt 1e-13 vs 5e-14 max|z|", "1.22", f(np.max(np.abs(sdt.z_between)), 2))
 chk("9", "SI time-step: 'within 1.5 sigma'", "True", str(bool(np.max(np.abs(sdt.z_between)) < 1.5)))
 w_ = sfp[sfp.method == "weighted_ensemble"]; r_ = sfp[sfp.method == "roy_splitting"]
 GAIN = {"0.1-0.5": [(1.5, 1.0), (2.0, 0.5), (3.0, 0.375)], "2e-3": [(1.5, 1.75), (2.0, 1.0), (3.0, 0.5)],
         "3e-6": [(1.5, 2.75), (2.0, 1.5)], "1.5e-9": [(1.5, 4.0), (2.0, 2.125), (3.0, 1.125)]}
-CL = {"0.1-0.5": ("0.41 / 0.28 / 0.56", "0.90 / 0.94 / 1.1"), "2e-3": ("11 / 12 / 3.7", "5.7 / 4.8 / 1.9"),
-      "3e-6": ("2.9e3 / 2.9e3", "2.4e2 / 3.8e2"), "1.5e-9": ("4.2e6 / 2.8e6 / 2.5e6", "1.6e5 / 1.3e5 / 3.5e5")}
+CL = {"0.1-0.5": ("0.41 / 0.28 / 0.56", "0.90 / 0.94 / 1.1"), "2e-3": ("12 / 12 / 3.7", "5.7 / 4.8 / 1.9"),
+      "3e-6": ("2.7e3 / 2.7e3", "2.4e2 / 3.8e2"), "1.5e-9": ("5.1e6 / 2.6e6 / 2.0e6", "1.6e5 / 1.3e5 / 3.5e5")}
 
 
 def g2(x):
@@ -162,22 +162,50 @@ chk("2/9", "min occupancy fixed i=1.5/2/3", "1.000 / 0.918 / 0.150",
 chk("2/9", "'up to 85% empty'", "85", f"{100 * (1 - r_[np.isclose(r_.i, 3)].occupancy_min.min()):.0f}")
 chk("2", "max group-weight deviation (fp.csv raw)", "7e-15", f"{fpraw.weight_sum_maxdev.max():.0e}")
 e = w_[np.isclose(w_.i, 2) & np.isclose(w_.t_ns, 2.125)].iloc[0]
-chk("2/9", "S11 example rel SE %", "5.5", f(100 * e.rel_sem, 1))
-chk("2/9", "S11 example steps for 10%", "4.2e8", f"{e.steps_for_10pct:.1e}".replace("e+0", "e"))
+chk("2/9", "S11 example rel SE %", "5.7", f(100 * e.rel_sem, 1))
+chk("2/9", "S11 example steps for 10%", "4.5e8", f"{e.steps_for_10pct:.1e}".replace("e+0", "e"))
 chk("2/9", "S11 example direct MC steps", "1.2e15", f"{100 * e.wnrv_mc:.1e}".replace("e+", "e"))
 chk("2", "S11 example replica-steps/group", "5.4e6", f"{e.replica_steps_per_group:.1e}".replace("e+0", "e"))
 x = sfp[(sfp.method == "weighted_ensemble")]
 lowwer = x[x.wer_fp_extrap.between(1.3e-9, 1.9e-9)]
-chk("9", "main 'At WER 1.4--1.8e-9' gain range", "2.5--4.2",
+chk("9", "SI Table wereff: single-run WE gain at WER 1.4--1.8e-9 (1e6)", "2.0--5.1",
     f"{lowwer.gain_vs_mc.min() / 1e6:.1f}--{lowwer.gain_vs_mc.max() / 1e6:.1f}")
 chk("9", "main WER range of those points", "1.4--1.8",
     f"{lowwer.wer_fp_extrap.min() * 1e9:.1f}--{lowwer.wer_fp_extrap.max() * 1e9:.1f}")
 x15 = sel(C, "weighted_ensemble", 1.5, 1e-13)
 t3 = x15[x15.t_ns >= 3]
-chk("3", "new i=1.5 dt=1e-13 excess t>=3ns %", "-0.8--1.8", rng(100 * (t3.ratio - 1), 1))
+chk("3", "new i=1.5 dt=1e-13 excess t>=3ns %", "0.2--2.7", rng(100 * (t3.ratio - 1), 1))
 x15b = sel(C, "weighted_ensemble", 1.5, 5e-14)
-chk("9", "Methods: 1.5 Jc0 dt=1e-13 ratio", "0.992--1.018", rng(x15.ratio, 3))
-chk("9", "Methods: 1.5 Jc0 dt=5e-14 ratio", "0.988--1.014", rng(x15b.ratio, 3))
+chk("9", "Methods: 1.5 Jc0 dt=1e-13 ratio", "1.002--1.027", rng(x15.ratio, 3))
+chk("9", "Methods: 1.5 Jc0 dt=5e-14 ratio", "0.988--1.007", rng(x15b.ratio, 3))
+# pooled 95% half-width (t_0.975,7 x sd(run means)/sqrt(8)) relative to the pooled mean, from raw runs
+hwr = []
+for (m, ii, dt, t), g in craw.groupby(["method", "i", "dt", "t_ns"]):
+    hwr.append(dict(method=m, i=ii, dt=dt, t_ns=t, mean=g["mean"].mean(),
+                    hw=100 * 2.3646 * g["mean"].std(ddof=1) / np.sqrt(len(g)) / g["mean"].mean(),
+                    var=g["mean"].var(ddof=1), steps=(g.replica_steps_per_group * g.G).iloc[0]))
+HW = pd.DataFrame(hwr).merge(C[["method", "i", "dt", "t_ns", "fp", "ratio"]], on=["method", "i", "dt", "t_ns"])
+HF = HW[(HW.method == "weighted_ensemble") & ~(np.isclose(HW.i, 1.5) & np.isclose(HW.dt, 1e-13, rtol=1e-6, atol=0))]
+lowp = HF.loc[HF.fp.idxmin()]
+chk("9", "main: pooled 95% half-width % at lowest WER (Fig.6)", "8.2", f(lowp.hw, 1))
+chk("9", "main: lowest-WER half-width is the widest of Fig.6 points", "True", str(bool(lowp.hw >= HF.hw.max())))
+for ii, c_hw, c_fp in ((2.0, "5.4", "8.3e-09"), (3.0, "7.2", "1.5e-09")):
+    t = HF[np.isclose(HF.i, ii) & (HF.fp < 1e-6)]; k = t.ratio.idxmin()
+    chk("9", f"SI: half-width % / WER at largest tail deficit, i={ii:g}", f"{c_hw} / {c_fp}",
+        f"{f(t.loc[k].hw, 1)} / {t.loc[k].fp:.1e}")
+GS = []
+for ii, t, dt in ((1.5, 4.0, 1e-13), (2.0, 2.125, 1e-13), (3.0, 1.125, 1e-13), (1.5, 4.0, 5e-14)):
+    r0 = HW[(HW.method == "weighted_ensemble") & np.isclose(HW.i, ii) & np.isclose(HW.t_ns, t)
+            & np.isclose(HW.dt, dt, rtol=1e-6, atol=0)].iloc[0]
+    GS.append((t * 1e-9 / dt) * (1 - r0.fp) / r0.fp / (r0["var"] / r0["mean"] ** 2 * r0["steps"]))
+chk("9", "SI: scatter-based gain i=1.5/2/3 (1e-13), i=1.5 (5e-14) [1e6]", "2.3 / 2.1 / 1.4 / 2.9",
+    " / ".join(f"{g / 1e6:.1f}" for g in GS))
+chk("9", "main: scatter-based gain range [1e6]", "1.4--2.9", f"{min(GS) / 1e6:.1f}--{max(GS) / 1e6:.1f}")
+s15 = sfp[(sfp.method == "weighted_ensemble") & np.isclose(sfp.i, 1.5) & (sfp.t_ns >= 1.5)]
+chk("9", "SI limitations: single run i=1.5 deficit % from 1.5 ns", "5--17",
+    f"{100 * (1 - s15.ratio_fp.max()):.0f}--{100 * (1 - s15.ratio_fp.min()):.0f}")
+chk("9", "SI limitations: single run i=1.5 z range from 1.5 ns", "-1.8 / -4.0",
+    f"{s15.z_fp.max():.1f} / {s15.z_fp.min():.1f}")
 
 # ---------------------------------------------------------------- 4. NB32 mesh
 recs = [json.loads(p.read_text()) for p in sorted((H / "out/mesh").glob("sweep_*.json"))]
