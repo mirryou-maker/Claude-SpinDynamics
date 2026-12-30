@@ -91,8 +91,8 @@ def prov(mm, src_root, build_dir, extra=None, required=None):
         date_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         argv=sys.argv,
     )
-    if not commit.startswith(REQUIRED_COMMIT):
-        raise RuntimeError(f"build commit {commit} != required {REQUIRED_COMMIT}: refusing to run")
+    if not commit.startswith(required):
+        raise RuntimeError(f"build commit {commit} != required {required}: refusing to run")
     p["diag_variant"] = os.environ.get("CSD_DIAG_VARIANT", "")
     if p["micromag_version"] != src_ver:
         raise RuntimeError(f"stale build: mm.__version__={p['micromag_version']} "
