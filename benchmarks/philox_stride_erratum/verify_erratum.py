@@ -55,7 +55,9 @@ def runs(p, calib=False):
 S1 = [runs(B / "wer_splitting/results/calib.csv", True), runs(H / "diag_405189c/wer/results_extra/prefix_36b9c95.csv"),
       runs(H / "wer/results_extra/prefix_36b9c95_s6000.csv")]
 S3 = [runs(H / "diag_405189c/wer/results/calib.csv", True), runs(H / "diag_405189c/wer/results_extra/fixed_405189c.csv")]
-S8 = [runs(M / "wer/results/calib.csv", True), runs(H / "wer/results_extra/fixed_fdd90d9.csv"),
+# calib.csv of batched_finite_T as of data tag paper-data-v1.3.1-r1 (fdd90d9 build); the
+# batched_finite_T copy was rerun at v1.3.2, so the diagnostic keeps its own copy.
+S8 = [runs(H / "wer/results_extra/calib_fdd90d9_batched_finite_T.csv", True), runs(H / "wer/results_extra/fixed_fdd90d9.csv"),
       runs(H / "wer/results_extra/fixed_fdd90d9_s6000.csv")]
 for lab, S, cm, cs, cz, cn in (("stride1", S1, "+2.5", "1.1", "+2.25", "24"), ("stride3", S3, "-0.9", "1.1", "-0.77", "16"),
                                ("stride8", S8, "-0.7", "1.1", "-0.62", "24")):

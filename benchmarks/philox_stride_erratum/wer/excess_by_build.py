@@ -21,7 +21,7 @@ S = {
                                        runs(H / "results_extra/prefix_36b9c95_s6000.csv")],
  "stride3 (405189c)": [runs(H.parent / "diag_405189c/wer/results/calib.csv", True),
                        runs(H.parent / "diag_405189c/wer/results_extra/fixed_405189c.csv")],
- "stride8 (fdd90d9)": [runs(MW / "results/calib.csv", True), runs(H / "results_extra/fixed_fdd90d9.csv"),
+ "stride8 (fdd90d9)": [runs(H / "results_extra/calib_fdd90d9_batched_finite_T.csv", True), runs(H / "results_extra/fixed_fdd90d9.csv"),
                        runs(H / "results_extra/fixed_fdd90d9_s6000.csv")],
 }
 rows = []; allr = {}

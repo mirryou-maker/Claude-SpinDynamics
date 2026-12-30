@@ -26,7 +26,10 @@ sys.path.insert(0, str(HERE.parent))
 import prov as _P                           # noqa: E402
 if not str(Path(mm.__file__).resolve()).startswith(str(Path(_build).resolve())):
     raise RuntimeError(f"micromag imported from {mm.__file__}, expected {_build}")
-PROV = _P.prov(mm, os.environ["CSD_SRC"], _build)
+# v1.3.2 recompute: the source tree must be the commit named in
+# CSD_REQUIRED_COMMIT (the release carrying the within-bin WE resampling fix).
+PROV = _P.prov(mm, os.environ["CSD_SRC"], _build,
+               required=os.environ["CSD_REQUIRED_COMMIT"])
 from micromag import rare_event            # noqa: E402,F401
 sys.path.insert(0, os.path.join(os.environ["CSD_SRC"], "benchmarks", "stt_fp"))
 from fp_wer import macrospin_params, wer_fp  # noqa: E402,F401

@@ -206,6 +206,30 @@ def fixed_threshold_splitting(engine, G, t_out, dt, tau, mz_split=0.95, mz_kill=
 
 
 # --------------------------------------------------------------------------
+def _check(ok, msg):
+    """Invariant check that stays active under python -O (unlike assert)."""
+    if not ok:
+        raise RuntimeError(msg)
+
+
+def _segmented_cumsum(x, seg):
+    """Inclusive prefix sum of x restarted at every change of the sorted label seg.
+
+    Hillis-Steele doubling scan: log2(max segment length) vectorised passes;
+    every partial sum only adds values of its own segment, so no cross-segment
+    subtraction (and no cancellation) is involved.
+    """
+    s = np.array(x, dtype=float, copy=True)
+    n = len(s)
+    d = 1
+    while d < n:
+        same = seg[d:] == seg[:-d]
+        add = np.where(same, s[:-d], 0.0)
+        s[d:] = s[d:] + add
+        d *= 2
+    return s
+
+
 def _we_resample(mz, w, grp, G, Rg, edges, rng):
     """Vectorised WE split/merge. Returns (src, new_w) over all R slots."""
     R = len(mz)
@@ -229,20 +253,34 @@ def _we_resample(mz, w, grp, G, Rg, edges, rng):
     gstart = np.concatenate([[0], np.cumsum(nocc)[:-1]])
     rank[o2] = np.arange(len(uk)) - gstart[kg[o2]]
     nk = base + (rank < rem)
-    # systematic resampling inside every key on the global "staircase" G_
-    c = np.cumsum(ws)
-    c0 = np.repeat(c[start] - ws[start], cnt)
-    crel = (c - c0) / np.repeat(Wk, cnt)
+    # systematic resampling inside every key. The within-bin cumulative weight
+    # is a segmented prefix sum (no global cumsum, hence no cancellation when
+    # a light bin follows heavy ones), and the parent search is an exact
+    # lexicographic (bin, value) merge, so a child can never pick a parent
+    # from another bin.
+    seg = np.repeat(np.arange(len(uk)), cnt)
+    crel = _segmented_cumsum(ws, seg) / np.repeat(Wk, cnt)
+    np.minimum(crel, 1.0, out=crel)
     last = start + cnt - 1
     crel[last] = 1.0
-    stair = np.repeat(np.arange(len(uk)), cnt) + crel
     ck = np.repeat(np.arange(len(uk)), nk)
     jj = np.arange(nk.sum()) - np.repeat(np.cumsum(nk) - nk, nk)
     U = rng.random(len(uk))
     u = (np.repeat(U, nk) + jj) / np.repeat(nk, nk)
-    pos = np.searchsorted(stair, ck + u, side="right")
-    pos = np.minimum(pos, np.repeat(last, nk))     # guard round-off at the top
+    np.minimum(u, np.nextafter(1.0, 0.0), out=u)    # u < 1 = crel[last]
+    # first parent of the same bin with crel > u (side="right")
+    Np, Nc = len(ws), len(u)
+    allseg = np.concatenate([seg, ck])
+    allval = np.concatenate([crel, u])
+    typ = np.concatenate([np.zeros(Np, np.int8), np.ones(Nc, np.int8)])
+    o = np.lexsort((typ, allval, allseg))           # parents before equal-valued children
+    isp = typ[o] == 0
+    nbefore = np.cumsum(isp) - isp
+    pos = np.empty(Nc, np.int64)
+    pos[o[~isp] - Np] = nbefore[~isp]
+    _check(np.all(seg[pos] == ck), "WE parent selected outside its bin")
     parent = idx[pos]
+    _check(np.all(key[parent] == uk[ck]), "WE parent key mismatch")
     cw = np.repeat(Wk / nk, nk)
     # children -> slots: first child of a parent stays in the parent's slot
     cs = np.argsort(parent, kind="stable")
@@ -256,8 +294,8 @@ def _we_resample(mz, w, grp, G, Rg, edges, rng):
     free = np.flatnonzero(src < 0)                  # ascending slot = grouped by group
     og = np.argsort(grp[ex_p], kind="stable")
     ex_p, ex_w = ex_p[og], ex_w[og]
-    assert len(free) == len(ex_p), "WE allocation mismatch"
-    assert np.all(grp[free] == grp[ex_p]), "WE child crossed a group"
+    _check(len(free) == len(ex_p), "WE allocation mismatch")
+    _check(np.all(grp[free] == grp[ex_p]), "WE child crossed a group")
     src[free] = ex_p
     neww[free] = ex_w
     return src, neww, len(uk) / G

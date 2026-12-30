@@ -87,6 +87,66 @@ def test_we_resample_is_unbiased_per_parent():
     assert abs(est.sum() - w.sum()) < 1e-12
 
 
+def _light_after_heavy(G=64, Rg=64, seed=0):
+    """Heavy low-s bins in every group, followed (in key order) by a light
+    switched-side bin whose weights span many decades: the configuration in
+    which a global cumulative sum loses the light bin to cancellation."""
+    rng = np.random.default_rng(seed)
+    R = G * Rg
+    grp = np.arange(R) // Rg
+    mz = np.empty(R)
+    w = np.empty(R)
+    for g in range(G):
+        sl = slice(g * Rg, (g + 1) * Rg)
+        n_light = Rg // 4
+        mz[sl] = np.r_[1 - rng.random(Rg - n_light) * 1e-3,
+                       -0.9 + 0.05 * rng.random(n_light)]
+        w[sl] = np.r_[rng.random(Rg - n_light) + 0.5,
+                      10.0 ** rng.uniform(-22, -12, n_light)]
+    return mz, w, grp, G, Rg
+
+
+def test_segmented_cumsum_matches_per_segment_cumsum():
+    rng = np.random.default_rng(5)
+    seg = np.sort(rng.integers(0, 40, 1000))
+    x = 10.0 ** rng.uniform(-20, 2, 1000)
+    got = rev._segmented_cumsum(x, seg)
+    ref = np.concatenate([np.cumsum(x[seg == s]) for s in np.unique(seg)])
+    np.testing.assert_allclose(got, ref, rtol=1e-13)
+
+
+def test_we_resample_light_bin_after_heavy_bins_stays_in_bin():
+    edges = rev.default_edges()
+    mz, w, grp, G, Rg = _light_after_heavy()
+    b = np.searchsorted(edges, np.clip(1 - mz, 0, 2), side="right") - 1
+    key = grp * (len(edges) - 1) + b
+    rng = np.random.default_rng(2)
+    for _ in range(50):
+        src, nw, _ = rev._we_resample(mz, w, grp, G, Rg, edges, rng)
+        # each bin's weight is carried only by its own members' children
+        Wb = np.bincount(key, w, minlength=key.max() + 1)
+        np.testing.assert_allclose(np.bincount(key[src], nw, minlength=key.max() + 1),
+                                   Wb, rtol=1e-12, atol=0)
+
+
+def test_we_resample_light_bin_unbiased_per_parent():
+    edges = rev.default_edges()
+    mz, w, grp, G, Rg = _light_after_heavy(G=8, Rg=32, seed=3)
+    R = G * Rg
+    b = np.searchsorted(edges, np.clip(1 - mz, 0, 2), side="right") - 1
+    key = grp * (len(edges) - 1) + b
+    Wb = np.bincount(key, w)[key]
+    rng = np.random.default_rng(4)
+    acc = np.zeros(R)
+    n = 4000
+    for _ in range(n):
+        src, nw, _ = rev._we_resample(mz, w, grp, G, Rg, edges, rng)
+        acc += np.bincount(src, nw, minlength=R)
+    est = acc / n
+    # relative to the bin weight, every parent (light or heavy) keeps its weight
+    assert np.all(np.abs(est - w) / Wb < 5 * 0.5 / np.sqrt(n))
+
+
 @pytest.mark.parametrize("method", ["we", "roy"])
 def test_drivers_on_mock_agree_with_direct_mc(method):
     T = 60
