@@ -3,7 +3,7 @@ z = (new - old) / sqrt(sem_old^2 + sem_new^2). Writes ../wer_pooled_old_vs_new.c
 import sys
 import numpy as np, pandas as pd
 o = pd.read_csv("../../wer_splitting/results/summary_calib.csv")
-n = pd.read_csv("results_extra/summary_calib_fdd90d9_batched_finite_T.csv"  # pre-v1.3.2 copy)
+n = pd.read_csv("results_extra/summary_calib_fdd90d9_batched_finite_T.csv")  # pre-v1.3.2 copy
 k = ["method", "dt", "i", "t_ns"]
 m = o.merge(n, on=k, suffixes=("_old", "_new"))
 m["z_new_vs_old"] = (m.pooled_new - m.pooled_old) / np.sqrt(m.pooled_sem_old**2 + m.pooled_sem_new**2)
