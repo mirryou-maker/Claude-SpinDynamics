@@ -332,11 +332,16 @@ chk("4b", "SI: _s2 half vs rule offset in sigma (Fisher SE), 'about 2'", "2",
 # ---------------------------------------------------------------- 10. NB31 resolved layer vs macrospin
 # (SI S10 "Resolved free layer versus macrospin"; macrospin with shape anisotropy K_eff)
 FIG31 = B / "paper_figs/scirep/showcase/figure"
-d31 = json.loads((B.parent / "paper/showcase/figure/mtj_switching_cache.json").read_text())
-d31pub = json.loads((FIG31 / "mtj_switching_cache.json").read_text())
-chk("10", "public copy == paper/showcase cache", "True", str(d31 == d31pub))
-chk("10", "public script == paper/showcase script", "True",
-    str((FIG31 / "make_mtj_switching.py").read_bytes() == (B.parent / "paper/showcase/figure/make_mtj_switching.py").read_bytes()))
+# The public copy in the repository is the record; the private working copy
+# under paper/ (not in the repository) is compared only where it exists.
+d31 = json.loads((FIG31 / "mtj_switching_cache.json").read_text())
+_priv31 = B.parent / "paper/showcase/figure"
+if (_priv31 / "mtj_switching_cache.json").exists():
+    chk("10", "public copy == paper/showcase cache", "True",
+        str(d31 == json.loads((_priv31 / "mtj_switching_cache.json").read_text())))
+    chk("10", "public script == paper/showcase script", "True",
+        str((FIG31 / "make_mtj_switching.py").read_bytes().replace(b"\r\n", b"\n")
+            == (_priv31 / "make_mtj_switching.py").read_bytes().replace(b"\r\n", b"\n")))
 chk("10", "macrospin has shape anisotropy", "True", str(bool(d31["macrospin_shape_anisotropy"])))
 chk("10", "N_prism x/y/z", "0.02810/0.02810/0.94379", "/".join(f"{v:.5f}" for v in d31["N_prism"]))
 chk("10", "N_prism trace = 1", "True", str(bool(abs(sum(d31["N_prism"]) - 1) < 1e-9)))
